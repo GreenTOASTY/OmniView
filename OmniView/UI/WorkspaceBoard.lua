@@ -24,7 +24,7 @@ local TEXT={
         TIP_PARTS_TURN="Zum Drehen dieses Subelements am Griff ziehen.",TIP_ELEMENT_TURN="Ziehen dreht das ganze Element samt Inhalt. Aufrecht und Vierteldrehungen rasten ein.",SHAPE_DRAW="Frei zeichnen …",SHAPE_free="Eigene Form",SHAPE_DRAW_HINT="Linke Maustaste halten und den Umriss zeichnen · Loslassen übernimmt · Rechtsklick bricht ab",PARTS_STACK="Ebenenreihenfolge",PARTS_NEW_ELEMENT="Neues Element",PARTS_NEW_TITLE="Leeres Element",PARTS_FONT="Schriftgröße",PARTS_AUTO="Automatisch",PARTS_HISTORY_SHOW="Historienhinweis anzeigen",PARTS_HISTORY_HIDE="Historienhinweis ausblenden",PARTS_EDIT="Inhalt gestalten",PARTS_DONE="Fertig",PARTS_PARENT="Hintergrundmenü",PARTS_DATA="Daten",PARTS_CONTENTS="Inhalte",PARTS_ADD_TEXT="+ Text",PARTS_ADD_VALUE="+ Kennzahl",TURN_RESET="Wieder gerade stellen",MENU_REMOVE="Aus Workspace entfernen",HUD_REMOVE="Vom HUD entfernen",PARTS_ADD_ARROW="+ Pfeil",PARTS_LAYERS="Ebenen (vorne zuerst)",SHAPE_FILL="Füllfarbe",SHAPE_STROKE="Linienfarbe",SHAPE_WIDTH="Linienstärke",SHAPE_RADIUS="Eckrundung",BG_SHOW="Hintergrund zeigen",BG_HIDE="Hintergrund ausblenden",CANVAS_BACKGROUND="Hintergrund der Fläche",PIECE_shape="Form %d",SHAPE_KIND_rect="Rechteck",SHAPE_KIND_round="abgerundet",SHAPE_KIND_circle="Kreis",SHAPE_KIND_triangle="Dreieck",SHAPE_KIND_hexagon="Sechseck",SHAPE_KIND_star="Stern",SHAPE_KIND_line="Linie",SHAPE_KIND_path="Linienzug",LAYER_ITEM_LABEL="Text %d",LAYER_ITEM_ARROW="Pfeil %d",PARTS_TEXT="+ Text",PARTS_ELEMENTS="Elemente",PARTS_SHAPE="Elementform",PARTS_ADD_SHAPE="+ Form",
         PARTS_SHOW="Einblenden: %s",PARTS_RESTORE="Hinzufügen: %s",PARTS_RESET="Standardanordnung",PARTS_HIDE="Ausblenden",PARTS_DELETE="Löschen",PARTS_RENAME="Text bearbeiten (Doppelklick)",TEXT_INTERACTIVE_ON="Doppelklick auch bei fixierter Anzeige erlauben",TEXT_INTERACTIVE_OFF="Doppelklick bei fixierter Anzeige abschalten",LAYER_front="Ganz nach vorn",LAYER_up="Eine Ebene nach vorn",LAYER_down="Eine Ebene nach hinten",LAYER_back="Ganz nach hinten",
         PARTS_LEFT="Links ausrichten",PARTS_CENTER="Mittig ausrichten",PARTS_RIGHT="Rechts ausrichten",PARTS_ASK="Text für dieses Element",
-        PART_title="Titel",PIECE_text="Text %d",PIECE_value="Zahl %d",PIECE_chart="Diagramm %d",PIECE_checklist="Checkliste %d",PIECE_table="Tabelle %d",PIECE_sheet="Freie Tabelle %d",PARTS_BG_ALPHA="Hintergrund-Deckkraft",PARTS_BG_PERCENT="%d %%",PART_meta="Zeitraum und Art",PART_period="Zeitraum",PART_viewType="Art",PARTS_FIT_SHAPE="An neue Form anpassen",PARTS_KEEP_POSITION="Positionen beibehalten",PARTS_CHANGE_PERIOD="Zeitraum wählen",PART_value="Kennzahl",PART_chart="Diagramm",PART_caption="Datenstatus",PART_axis="Diagrammachsen",PART_EXTRA="Kennzahl %d",PARTS_ARROW="+ Pfeil",ARROW_right="Nach rechts",ARROW_left="Nach links",ARROW_up="Nach oben",ARROW_down="Nach unten",
+        PART_title="Titel",PART_figName="Name der Figur",PART_figPrev="Knopf: älterer Stand",PART_figNext="Knopf: neuerer Stand",PART_figNames="Namen der Gruppe",PART_figTime="Zeitpunkt der Figur",PART_figRace="Volk und Geschlecht",PART_figLook="Hinweis zum Aussehen",PART_figLeft="Knopf: links drehen",PART_figRight="Knopf: rechts drehen",PART_figOut="Knopf: kleiner",PART_figIn="Knopf: größer",PART_clock="Laufende Zeit",PART_clockState="Zustand der Uhr",PART_clockLast="Letzte Zeitspanne",PART_btnStart="Knopf: Start",PART_btnPause="Knopf: Pause",PART_btnResume="Knopf: Weiter",PART_btnStop="Knopf: Ende",PART_mapName="Name der Karte",PART_mapReset="Knopf: 1:1",PART_mapLegend="Legende der Karte",PART_mapTexts="Beschriftungen auf der Karte",PART_rowNames="Namen der Zeilen",PART_rowValues="Werte der Zeilen",PART_headKey="Überschrift: Eintrag",PART_headValue="Überschrift: Wert",PART_headCount="Überschrift: Anzahl",PART_headShare="Überschrift: Anteil",PART_colKey="Spalte: Eintrag",PART_colValue="Spalte: Wert",PART_colCount="Spalte: Anzahl",PART_colShare="Spalte: Anteil",PART_pieRing="Kreis",PART_pieNames="Namen der Anteile",PART_pieValues="Werte der Anteile",PART_axisFirst="Achse: Anfang",PART_axisTop="Achse: Mitte",PART_axisLast="Achse: Ende",PART_axisTitle="Name der Werteachse",PART_axisTicks="Zahlen der Werteachse",PART_barValues="Werte an den Säulen",PART_plotNames="Namen im Diagramm",PART_toggle="Aufklapp-Knopf",PARTS_SINGLE="Einzelne Teile",PARTS_ONLY="Nur das Diagramm zeigen",PARTS_ONLY_model="Nur die Figur zeigen",PARTS_ONLY_metric="Nur die Zahl zeigen",PARTS_OPEN="Einzelteile anordnen (Doppelklick)",PARTS_WHOLE="Wieder als Ganzes anordnen",PARTS_WORDS_RESET="Eigenen Text entfernen",PART_FRAME_OFF="Knopfrahmen ausblenden",PART_FRAME_ON="Knopfrahmen zeigen",PARTS_WORDS_HINT="Eingabetaste übernimmt. Was du vom angezeigten Text stehen lässt, ändert sich weiter von selbst; {} steht für den ganzen laufenden Text.",PIECE_model="3D-Figur %d",TOPIC_ADD="Einfügen",TOPIC_PIECE="Inhalt bearbeiten",TOPIC_DATA="Inhalt und Daten",TOPIC_PARTS="Teile und Ebenen",TOPIC_TEXT="Schrift",TOPIC_SHOW="Sichtbarkeit",TOPIC_SHARE="Speichern und teilen",PIECE_text="Text %d",PIECE_value="Zahl %d",PIECE_chart="Diagramm %d",PIECE_checklist="Checkliste %d",PIECE_table="Tabelle %d",PIECE_sheet="Freie Tabelle %d",PARTS_BG_ALPHA="Hintergrund-Deckkraft",PARTS_BG_PERCENT="%d %%",PART_meta="Zeitraum und Art",PART_period="Zeitraum",PART_viewType="Art",PARTS_FIT_SHAPE="An neue Form anpassen",PARTS_KEEP_POSITION="Positionen beibehalten",PARTS_CHANGE_PERIOD="Zeitraum wählen",PART_value="Kennzahl",PART_chart="Diagramm",PART_caption="Datenstatus",PART_axis="Diagrammachsen",PART_EXTRA="Kennzahl %d",PARTS_ARROW="+ Pfeil",ARROW_right="Nach rechts",ARROW_left="Nach links",ARROW_up="Nach oben",ARROW_down="Nach unten",
         SHAPE_rect="Rechteck",SHAPE_round="Rund",SHAPE_diamond="Raute",SHAPE_triangle="Dreieck",SHAPE_hexagon="Sechseck",SHAPE_octagon="Achteck",SHAPE_pentagon="Fünfeck",SHAPE_star="Stern",SHAPE_shield="Schild",SHAPE_none="Ohne Fläche",
         PARTS_HINT="Ziehe Subelemente zum Verschieben und ihre Ecke zum Skalieren. Doppelklick bearbeitet Text. Rechtsklick auf den Hintergrund öffnet das Menü zum Hinzufügen. Ist er verdeckt, wähle „Hintergrundmenü“ am Subelement.",
         BOARD_EDIT="Layout bearbeiten",BOARD_DONE="Bearbeitung beenden",BOARD_GRID="Raster",BOARD_CANVAS="Frei",
@@ -61,7 +61,7 @@ local TEXT={
         TIP_PARTS_TURN="Drag this handle to rotate the selected part.",TIP_ELEMENT_TURN="Drag to turn the whole element with its contents. Upright and quarter turns catch.",SHAPE_DRAW="Draw freely …",SHAPE_free="Own shape",SHAPE_DRAW_HINT="Hold the left button and draw the outline · Release to apply · Right click cancels",PARTS_STACK="Layer order",PARTS_NEW_ELEMENT="New element",PARTS_NEW_TITLE="Empty element",PARTS_FONT="Font size",PARTS_AUTO="Automatic",PARTS_HISTORY_SHOW="Show history notice",PARTS_HISTORY_HIDE="Hide history notice",PARTS_EDIT="Design content",PARTS_DONE="Done",PARTS_PARENT="Background menu",PARTS_DATA="Data",PARTS_CONTENTS="Contents",PARTS_ADD_TEXT="+ Text",PARTS_ADD_VALUE="+ Value",TURN_RESET="Set upright again",MENU_REMOVE="Remove from workspace",HUD_REMOVE="Remove from HUD",PARTS_ADD_ARROW="+ Arrow",PARTS_LAYERS="Layers (front first)",SHAPE_FILL="Fill colour",SHAPE_STROKE="Line colour",SHAPE_WIDTH="Line width",SHAPE_RADIUS="Corner rounding",BG_SHOW="Show background",BG_HIDE="Hide background",CANVAS_BACKGROUND="Surface background",PIECE_shape="Shape %d",SHAPE_KIND_rect="rectangle",SHAPE_KIND_round="rounded",SHAPE_KIND_circle="circle",SHAPE_KIND_triangle="triangle",SHAPE_KIND_hexagon="hexagon",SHAPE_KIND_star="star",SHAPE_KIND_line="line",SHAPE_KIND_path="polyline",LAYER_ITEM_LABEL="Text %d",LAYER_ITEM_ARROW="Arrow %d",PARTS_TEXT="+ Text",PARTS_ELEMENTS="Elements",PARTS_SHAPE="Element shape",PARTS_ADD_SHAPE="+ Shape",
         PARTS_SHOW="Show: %s",PARTS_RESTORE="Add back: %s",PARTS_RESET="Default arrangement",PARTS_HIDE="Hide",PARTS_DELETE="Delete",PARTS_RENAME="Edit text (double-click)",TEXT_INTERACTIVE_ON="Allow double-click on a fixed display too",TEXT_INTERACTIVE_OFF="No double-click on a fixed display",LAYER_front="Bring to front",LAYER_up="Bring forward",LAYER_down="Send backward",LAYER_back="Send to back",
         PARTS_LEFT="Align left",PARTS_CENTER="Align centre",PARTS_RIGHT="Align right",PARTS_ASK="Text for this element",
-        PART_title="Title",PIECE_text="Text %d",PIECE_value="Number %d",PIECE_chart="Chart %d",PIECE_checklist="Checklist %d",PIECE_table="Table %d",PIECE_sheet="Hand-filled table %d",PARTS_BG_ALPHA="Background opacity",PARTS_BG_PERCENT="%d %%",PART_meta="Period and kind",PART_period="Period",PART_viewType="Kind",PARTS_FIT_SHAPE="Fit parts to the new shape",PARTS_KEEP_POSITION="Keep positions",PARTS_CHANGE_PERIOD="Choose period",PART_value="Value",PART_chart="Chart",PART_caption="Data status",PART_axis="Chart axes",PART_EXTRA="Value %d",PARTS_ARROW="+ Arrow",ARROW_right="Right",ARROW_left="Left",ARROW_up="Up",ARROW_down="Down",
+        PART_title="Title",PART_figName="Name of the figure",PART_figPrev="Button: older look",PART_figNext="Button: newer look",PART_figNames="Names of the group",PART_figTime="Time of the figure",PART_figRace="Race and sex",PART_figLook="Note about the look",PART_figLeft="Button: turn left",PART_figRight="Button: turn right",PART_figOut="Button: smaller",PART_figIn="Button: larger",PART_clock="Running time",PART_clockState="State of the clock",PART_clockLast="Last span",PART_btnStart="Button: start",PART_btnPause="Button: pause",PART_btnResume="Button: resume",PART_btnStop="Button: stop",PART_mapName="Name of the map",PART_mapReset="Button: 1:1",PART_mapLegend="Map legend",PART_mapTexts="Texts on the map",PART_rowNames="Names of the rows",PART_rowValues="Values of the rows",PART_headKey="Heading: entry",PART_headValue="Heading: value",PART_headCount="Heading: count",PART_headShare="Heading: share",PART_colKey="Column: entry",PART_colValue="Column: value",PART_colCount="Column: count",PART_colShare="Column: share",PART_pieRing="Ring",PART_pieNames="Names of the shares",PART_pieValues="Values of the shares",PART_axisFirst="Axis: start",PART_axisTop="Axis: middle",PART_axisLast="Axis: end",PART_axisTitle="Name of the value axis",PART_axisTicks="Numbers of the value axis",PART_barValues="Values at the bars",PART_plotNames="Names in the chart",PART_toggle="Fold button",PARTS_SINGLE="Single parts",PARTS_ONLY="Show only the chart",PARTS_ONLY_model="Show only the figure",PARTS_ONLY_metric="Show only the number",PARTS_OPEN="Arrange single parts (double-click)",PARTS_WHOLE="Arrange as a whole again",PARTS_WORDS_RESET="Remove own text",PART_FRAME_OFF="Hide button frame",PART_FRAME_ON="Show button frame",PARTS_WORDS_HINT="Enter keeps it. What you leave of the shown text goes on changing by itself; {} stands for the whole live text.",PIECE_model="3D figure %d",TOPIC_ADD="Insert",TOPIC_PIECE="Edit content",TOPIC_DATA="Content and data",TOPIC_PARTS="Parts and layers",TOPIC_TEXT="Text style",TOPIC_SHOW="Visibility",TOPIC_SHARE="Save and share",PIECE_text="Text %d",PIECE_value="Number %d",PIECE_chart="Chart %d",PIECE_checklist="Checklist %d",PIECE_table="Table %d",PIECE_sheet="Hand-filled table %d",PARTS_BG_ALPHA="Background opacity",PARTS_BG_PERCENT="%d %%",PART_meta="Period and kind",PART_period="Period",PART_viewType="Kind",PARTS_FIT_SHAPE="Fit parts to the new shape",PARTS_KEEP_POSITION="Keep positions",PARTS_CHANGE_PERIOD="Choose period",PART_value="Value",PART_chart="Chart",PART_caption="Data status",PART_axis="Chart axes",PART_EXTRA="Value %d",PARTS_ARROW="+ Arrow",ARROW_right="Right",ARROW_left="Left",ARROW_up="Up",ARROW_down="Down",
         SHAPE_rect="Rectangle",SHAPE_round="Round",SHAPE_diamond="Diamond",SHAPE_triangle="Triangle",SHAPE_hexagon="Hexagon",SHAPE_octagon="Octagon",SHAPE_pentagon="Pentagon",SHAPE_star="Star",SHAPE_shield="Shield",SHAPE_none="No surface",
         PARTS_HINT="Drag parts to move them or drag a corner to resize. Double-click to edit text. Right-click the background to add parts. If covered, choose Background menu on a part.",
         BOARD_EDIT="Edit layout",BOARD_DONE="Finish editing",BOARD_GRID="Grid",BOARD_CANVAS="Free",
@@ -118,7 +118,7 @@ S.SetPartIcon=setIcon
 -- Small menu used for pages, the design menu and annotations ---------------------------------------
 -- An entry is {label, action, enabled} or {label, nil, enabled, sub=entries}: a sub menu opens to the
 -- right on hover or click, like a context menu (R2-06). Long flat lists fold into sub menus of 15.
-local MENU_ROWS,MENU_DEPTH=18,4
+local MENU_ROWS,MENU_DEPTH=18,6
 local function folded(entries)
     if #entries<=MENU_ROWS then return entries end
     local out={}
@@ -132,8 +132,52 @@ local function folded(entries)
     end
     return folded(out)
 end
+-- R4-191: a right-click menu in topics, as in programs everybody knows: what is used most stands open at the top,
+-- the rest lies in a sub menu named after what it is about, removing stands last below a line. An entry says with
+-- topic= where it belongs; topics come in this order. A topic with too few entries stays open, nothing is dropped.
+S.MENU_TOPICS={{"add","TOPIC_ADD"},{"piece","TOPIC_PIECE",4},{"data","TOPIC_DATA"},{"map","MAP_OPTIONS"},{"parts","TOPIC_PARTS"},{"text","TOPIC_TEXT"},
+    {"look","LOOK_MENU"},{"show","TOPIC_SHOW"},{"share","TOPIC_SHARE"}}
+function S.MenuTopics(entries)
+    local lists,open,last={},{},{}
+    for _,topic in ipairs(S.MENU_TOPICS) do lists[topic[1]]={} end
+    for _,e in ipairs(entries) do
+        local list=e.topic and lists[e.topic] or e.last and last or open
+        list[#list+1]=e
+    end
+    local first,rest={},{}
+    for _,topic in ipairs(S.MENU_TOPICS) do
+        local list=lists[topic[1]]
+        -- adding and the piece's own actions come before everything else
+        local target=(topic[1]=="add" or topic[1]=="piece") and first or rest
+        if #list>=(topic[3] or 2) then
+            target[#target+1]={T(topic[2]),sub=list,topic=true,key=topic[2],tip=ns.Locale.tip(topic[2])}
+        else for _,e in ipairs(list) do target[#target+1]=e end end
+    end
+    local out={}
+    for _,block in ipairs({first,open,rest,last}) do
+        for i,e in ipairs(block) do
+            e.line=i==1 and #out>0 or nil
+            out[#out+1]=e
+        end
+    end
+    return out
+end
+-- marks all entries of a list for a topic
+local function into(topic,entries,target)
+    target=target or entries
+    for _,e in ipairs(entries) do
+        if not S.MenuLast(e[1]) then e.topic=e.topic or topic end
+        if target~=entries then target[#target+1]=e end
+    end
+    return target
+end
+S.IntoTopic=into
 -- QA-076: deleting and removing always stand at the bottom, so they are found at the same place everywhere
 local LAST={"CTRL_OPTION_DELETE","ROW_DELETE","COLUMN_DELETE","PIECE_DELETE","PARTS_DELETE","NOTE_DELETE","HUD_REMOVE","MENU_REMOVE"}
+function S.MenuLast(label)
+    for _,key in ipairs(LAST) do if T(key)==label then return true end end
+    return false
+end
 local function deletingLast(entries)
     local last={}
     for i,key in ipairs(LAST) do last[T(key)]=i end
@@ -144,7 +188,7 @@ local function deletingLast(entries)
     -- the whole element stands below its pieces
     table.sort(tail,function(a,b) return last[a[1]]<last[b[1]] end)
     if #tail>0 and #out>MENU_ROWS-#tail then out=folded(out) end
-    for _,e in ipairs(tail) do out[#out+1]=e end
+    for i,e in ipairs(tail) do if i==1 and #out>0 then e.line=true end out[#out+1]=e end
     return out
 end
 local fillMenu
@@ -226,6 +270,15 @@ fillMenu=function(root,m,entries,depth)
         end
         menuInfo[b]={sub=e.sub,depth=depth,fn=e[2]}
         if e.key then m.byKey[e.key]=b end
+        -- a thin line between blocks of entries
+        if e.line and not rawget(b,"rule") and b.CreateTexture then
+            b.rule=b:CreateTexture(nil,"OVERLAY")
+            b.rule:SetPoint("TOPLEFT",b,"TOPLEFT",2,3); b.rule:SetPoint("TOPRIGHT",b,"TOPRIGHT",-2,3); b.rule:SetHeight(1)
+        end
+        if rawget(b,"rule") then
+            b.rule:SetColorTexture(Theme.Color("edge"))
+            if e.line and i>1 then b.rule:Show() else b.rule:Hide() end
+        end
         Theme.SetTip(b,e.tip)
         if b.SetWidth then b:SetWidth(width) end
         b:SetLabel(e.sub and e[1].."  ›" or e[1]); b.fn=e[2]
@@ -1494,6 +1547,8 @@ local function partFrame(view,card,n)
         local draft={parts=ns.WorkspaceSpec.copy(original.parts),shape=original.shape}
         change(draft)
         S.AdaptCard(card,a.w,a.h,draft)
+        -- names and values are drawn by the chart itself
+        if P().MULTI[f.id] or f.id=="pieRing" then S.FillCard(card,S.activeWorkspace and S.activeWorkspace() or nil) end
         return function() original.parts=draft.parts end
     end
     f.turn=CreateFrame("Frame",nil,f,Theme.BACKDROP_TEMPLATE)
@@ -1567,6 +1622,12 @@ local function partFrame(view,card,n)
         elseif type(f.id)=="number" and rawget(f,"lastClick") and now-f.lastClick<0.4 then
             f.lastClick=nil
             S.EditPartText(card,f.id,f)
+        elseif rawget(f,"lastClick") and now-f.lastClick<0.4 and S.HasSingleParts(card,f.id) then
+            f.lastClick=nil
+            S.OpenSingleParts(card,f.id)
+        elseif rawget(f,"lastClick") and now-f.lastClick<0.4 and (P().TEXT[f.id] or P().valueIndex(f.id)) then
+            f.lastClick=nil
+            S.EditPartWords(card,f.id,f)
         else
             f.lastClick=now
         end
@@ -1607,8 +1668,9 @@ function S.LayoutPartEditor(view,card)
     end
     local a=card.anchor
     local parts=rawget(card,"resolvedParts") or P().resolve(cardItem(card),card.kind,a.w,a.h,rawget(card,"def"))
-    local ids=P().ids(card.kind,parts)
-    local ranks=parts.ranks or P().ranks(parts,ids)
+    local open=rawget(card,"partOpen")
+    local ids=P().ids(card.kind,parts,open)
+    local ranks=not open and parts.ranks or P().ranks(parts,ids)
     local base=(card:GetFrameLevel() or 1)+P().HIT_LEVEL
     for n,id in ipairs(ids) do
         local f=partFrame(view,card,n)
@@ -1644,6 +1706,57 @@ local function partName(card,id)
     if pc then local rp=partRect(card,id); return T("PIECE_"..((rp and rp.type) or "text"),pc) end
     return T("PART_"..id)
 end
+-- R4-190: names, values, headings and axis texts belong to the chart until they are arranged one by one
+function S.HasSingleParts(card,id)
+    if id~="chart" and id~="axis" then return false end
+    for _,inner in ipairs(P().INNER[card.kind] or {}) do if P().GROUPED[inner]==id and not P().FIXED[inner] then return true end end
+    return false
+end
+function S.OpenSingleParts(card,id)
+    card.partOpen=rawget(card,"partOpen")~=id and id or nil
+    S.LayoutPartEditor(S.views.workspace,card)
+end
+local function liveText(card,id)
+    local v=P().valueIndex(id)
+    local fs=v and rawget(card,"extraValues") and card.extraValues[v] and card.extraValues[v].text
+        or ({axisFirst=rawget(card,"first"),axisTop=rawget(card,"top"),axisLast=rawget(card,"last"),axisTitle=rawget(card,"axisLines") and card.axisLines.title,
+            headKey=rawget(card,"head") and card.head.key,headValue=rawget(card,"head") and card.head.value,headCount=rawget(card,"head") and card.head.n,
+            headShare=rawget(card,"head") and card.head.share})[id] or rawget(card,id)
+    if id=="mapName" and rawget(card,"mapPanel") and rawget(card.mapPanel,"nameLine")=="selector" then fs=card.mapPick end
+    return fs and rawget(fs,"live") or ""
+end
+S.PartLiveText=liveText
+-- The wording of any text. What the player leaves of the live text goes on changing by itself.
+function S.SetPartWords(card,id,text)
+    local a=card.anchor or {}
+    local live=liveText(card,id)
+    if text==live or text=="" then text=nil
+    elseif text and live~="" and not text:find("{}",1,true) then
+        local from,to=text:find(live,1,true)
+        if from then text=text:sub(1,from-1).."{}"..text:sub(to+1) end
+    end
+    if not P().setText(cardItem(card),card.kind,a.w or 1,a.h or 1,id,text,rawget(card,"def")) then S.SetFooter(T("CONTENT_INVALID")); return false end
+    changed(card)
+    if rawget(card,"hudEntry") then S.RefreshHUD() end
+    return true
+end
+function S.EditPartWords(card,id,frame)
+    local own=P().stored(cardItem(card),id)
+    S.SetFooter(T("PARTS_WORDS_HINT"))
+    return S.EditInline(frame or card,own and own.text or liveText(card,id),P().MAX_LABEL_TEXT,function(text) S.SetPartWords(card,id,text) end,nil,true)
+end
+function S.SinglePartEntries(card)
+    local list={}
+    for _,id in ipairs(P().KINDS[card.kind] or {}) do
+        local r=id~="menu" and id~="meta" and (card.kind~="canvas" or id~="chart") and partRect(card,id)
+        if r then
+            local own=P().stored(cardItem(card),id)
+            local gone=own and (own.hide or own.deleted)
+            list[#list+1]={(gone and "– " or "")..T("PART_"..id),function() S.OpenPartMenu(card,id,card) end}
+        end
+    end
+    return list
+end
 function S.PartLayerEntries(card)
     local a=card.anchor
     local parts=rawget(card,"resolvedParts") or P().resolve(cardItem(card),card.kind,a.w,a.h,rawget(card,"def"))
@@ -1669,39 +1782,48 @@ function S.CanAddValue(card)
 end
 function S.PartMenu(card)
     local entries={
-        {T("PARTS_ADD_TEXT"),function() S.AddPartLabel(card) end},
-        {T("PARTS_ADD_ARROW"),function()
+        {T("PARTS_ADD_TEXT"),topic="add",function() S.AddPartLabel(card) end},
+        {T("PARTS_ADD_ARROW"),topic="add",function()
             local a=card.anchor
             if P().addArrow(cardItem(card),card.kind,a.w,a.h,rawget(card,"def")) then refresh() end
         end},
-        {T("PARTS_ADD_VALUE"),tip=ns.Locale.tip("PARTS_ADD_VALUE"),S.CanAddValue(card),sub=S.ValueEntries(card)},
-        {T("PARTS_ELEMENTS"),tip=ns.Locale.tip("PARTS_ELEMENTS"),function() S.OpenPartElements(card,card) end},
-        {T("PARTS_SHAPE"),tip=ns.Locale.tip("PARTS_SHAPE"),function() S.OpenPartShapes(card,card) end},
-        {T("PARTS_DATA"),tip=ns.Locale.tip("PARTS_DATA"),function() S.OpenBuilder(card.index) end},
+        {T("PARTS_ADD_VALUE"),topic="add",tip=ns.Locale.tip("PARTS_ADD_VALUE"),S.CanAddValue(card),sub=S.ValueEntries(card)},
+        {T("PARTS_LAYERS"),topic="parts",sub=S.PartLayerEntries(card)},
+        {T("PARTS_ELEMENTS"),topic="parts",tip=ns.Locale.tip("PARTS_ELEMENTS"),function() S.OpenPartElements(card,card) end},
+        {T("PARTS_SHAPE"),topic="look",tip=ns.Locale.tip("PARTS_SHAPE"),function() S.OpenPartShapes(card,card) end},
+        {T("PARTS_DATA"),topic="data",tip=ns.Locale.tip("PARTS_DATA"),function() S.OpenBuilder(card.index) end},
     }
+    if card.kind~="canvas" then
+        entries[#entries+1]={T("PARTS_SINGLE"),topic="parts",tip=ns.Locale.tip("PARTS_SINGLE"),sub=S.SinglePartEntries(card)}
+        local only=card.kind=="model" and "PARTS_ONLY_model" or card.kind=="metric" and "PARTS_ONLY_metric" or "PARTS_ONLY"
+        entries[#entries+1]={T(only),topic="parts",tip=ns.Locale.tip(only),function()
+            local a=card.anchor
+            if P().only(cardItem(card),card.kind,a.w,a.h,rawget(card,"def")) then changed(card) end
+        end}
+    end
     if hasCanvasContents(card) then
         local shapes={}
         for _,shape in ipairs(ns.WorkspaceCanvas.NEW_SHAPES) do
             shapes[#shapes+1]={T("SHAPE_KIND_"..shape),function() S.AddCanvasPiece(card,shape,true) end}
         end
         shapes[#shapes+1]={T("SHAPE_DRAW"),function() S.DrawCanvasShape(card) end}
-        entries[#entries+1]={T("PARTS_ADD_SHAPE"),sub=shapes}
-        entries[#entries+1]={T("PARTS_CONTENTS"),tip=ns.Locale.tip("PARTS_CONTENTS"),function() S.OpenCanvasContents(card) end}
+        entries[#entries+1]={T("PARTS_ADD_SHAPE"),topic="add",sub=shapes}
+        entries[#entries+1]={T("PARTS_CONTENTS"),topic="parts",tip=ns.Locale.tip("PARTS_CONTENTS"),function() S.OpenCanvasContents(card) end}
     end
     if card.kind=="map" and rawget(card,"def") and (card.def.view=="map" or card.def.view=="heatmap") and not ns.WorkspaceMapView.cutOf(cardItem(card)) then
         local ready=S.CanCutMap(card)
-        entries[#entries+1]={T("MAP_CUT"),function() S.StartMapCut(card) end,ready,
+        entries[#entries+1]={T("MAP_CUT"),function() S.StartMapCut(card) end,ready,topic="map",
             tip=ns.Locale.tip("MAP_CUT")..(ready and "" or "\n"..T("MAP_CUT_WAIT"))}
-        entries[#entries+1]={T("MAP_AREA"),function() S.StartMapCut(card,true) end,ready,
+        entries[#entries+1]={T("MAP_AREA"),function() S.StartMapCut(card,true) end,ready,topic="map",
             tip=ns.Locale.tip("MAP_AREA")..(ready and "" or "\n"..T("MAP_CUT_WAIT"))}
     end
-    for _,entry in ipairs(S.CardBackgroundEntries(card)) do entries[#entries+1]=entry end
-    entries[#entries+1]={T("PARTS_LAYERS"),sub=S.PartLayerEntries(card)}
-    entries[#entries+1]={T("PARTS_DONE"),function() S.EditParts(nil) end}
-    return S.BoardPopup(card,entries,true)
+    into("look",S.CardBackgroundEntries(card),entries)
+    entries[#entries+1]={T("PARTS_DONE"),last=true,function() S.EditParts(nil) end}
+    return S.BoardPopup(card,S.MenuTopics(entries),true)
 end
 function S.EditParts(card)
     local view=S.views.workspace
+    if rawget(view,"partCard") and view.partCard~=card then view.partCard.partOpen=nil end
     if card and not view.editing then view.editing=true end
     view.partCard=card
     refresh()
@@ -2019,6 +2141,13 @@ local function pieceActions(card,index,entries)
         end}
     end
     if p.type=="control" then controlActions(card,p,apply,entries)
+    elseif p.type=="model" then
+        entries[#entries+1]={T("PARTS_SINGLE"),tip=ns.Locale.tip("PARTS_SINGLE"),sub=S.SinglePartEntries(card)}
+        entries[#entries+1]={T("PARTS_ONLY_model"),tip=ns.Locale.tip("PARTS_ONLY_model"),function()
+            local a=card.anchor
+            for _,id in ipairs(P().INNER.model) do P().setHidden(item,card.kind,a.w,a.h,id,true,def) end
+            changed(card)
+        end}
     elseif p.type=="text" then
         entries[#entries+1]=edit(T("CONTENT_TEXT"),p.text,Cv.MAX_TEXT,function(piece,text) piece.text=text end)
     elseif p.type=="sheet" then
@@ -2217,6 +2346,11 @@ local function pieceActions(card,index,entries)
             end
         end
         if p.type=="chart" and not p.series then
+            entries[#entries+1]={T("CONTENT_TITLE"),function()
+                ask("OMNIVIEW_CANVAS_TEXT",T("CONTENT_TITLE"),p.title or S.ChartTitle(p.query),function(text)
+                    if text then apply(function(piece) piece.title=text end) end
+                end,40)
+            end}
             entries[#entries+1]={T(p.bars and "CHART_LINE" or "CHART_BARS"),function()
                 apply(function(piece) piece.bars=not piece.bars or nil end)
             end}
@@ -2241,22 +2375,31 @@ function S.OpenPartMenu(card,id,anchor)
     local w,h=cardSize(card)
     local def=rawget(card,"def")
     if id=="menu" then return end
+    local inner=P().INNER_ID[id]
     local arrow=P().arrowIndex(id)
     local piece=P().pieceIndex(id)
     local element=partRect(card,id)
     local icon=element and element.icon
     local ownShape=piece and element and element.type=="shape"
-    local entries=ownShape and S.ShapeEntries(card,piece) or {}
+    local entries=ownShape and into("look",S.ShapeEntries(card,piece)) or {}
     if piece and not ownShape then
-        pieceActions(card,piece,entries)
+        into("piece",pieceActions(card,piece,entries) or entries)
         entries[#entries+1]={T("PIECE_DELETE"),function() S.DeleteCanvasPiece(card,piece) end}
     end
+    if P().TEXT[id] or P().valueIndex(id) then
+        local own=P().stored(item,id)
+        entries[#entries+1]={T("PARTS_RENAME"),function() S.EditPartWords(card,id,anchor) end}
+        if own and own.text then entries[#entries+1]={T("PARTS_WORDS_RESET"),function() S.SetPartWords(card,id,nil) end} end
+    end
+    if S.HasSingleParts(card,id) and S.views.workspace and rawget(S.views.workspace,"partCard")==card then
+        entries[#entries+1]={T(rawget(card,"partOpen")==id and "PARTS_WHOLE" or "PARTS_OPEN"),function() S.OpenSingleParts(card,id) end}
+    end
     -- R4-70: canvas pieces and their hit frames use this same order.
-    entries[#entries+1]=S.LayerMenu(function(how)
+    if not P().FIXED[id] and not (P().GROUPED[id] and not (element and element.own)) then entries[#entries+1]=S.LayerMenu(function(how)
         if P().moveLayer(item,card.kind,w,h,id,how,def) then changed(card) end
-    end)
+    end) end
     for _,al in ipairs({{"PARTS_LEFT","LEFT"},{"PARTS_CENTER","CENTER"},{"PARTS_RIGHT","RIGHT"}}) do
-        if not arrow and not icon and id~="chart" and id~="axis" and (not piece or element.type=="text" or element.type=="value") then entries[#entries+1]={T(al[1]),function() P().setAlign(item,card.kind,w,h,id,al[2],def); changed(card) end} end
+        if not arrow and not icon and id~="chart" and id~="axis" and not P().FIXED[id] and id~="pieRing" and id~="mapLegend" and not (P().BUTTON[id] and not P().TEXT[id]) and (not piece or element.type=="text" or element.type=="value") then entries[#entries+1]={T(al[1]),topic="text",function() P().setAlign(item,card.kind,w,h,id,al[2],def); changed(card) end} end
     end
     if arrow then
         P().ensure(item,card.kind,w,h,def)
@@ -2273,7 +2416,12 @@ function S.OpenPartMenu(card,id,anchor)
         end} end
         entries[#entries+1]={T("PARTS_DELETE"),function() P().removeLabel(item,id); changed(card) end}
     else
-        entries[#entries+1]={T("PARTS_HIDE"),function() P().setHidden(item,card.kind,w,h,id,true,def); changed(card) end,key="PARTS_HIDE"}
+        local own=inner and P().stored(item,id)
+        if own and (own.hide or own.deleted) then
+            entries[#entries+1]={T("PARTS_SHOW",T("PART_"..id)),function()
+                P().setDeleted(item,card.kind,w,h,id,false,def); P().setHidden(item,card.kind,w,h,id,false,def); changed(card)
+            end}
+        else entries[#entries+1]={T("PARTS_HIDE"),function() P().setHidden(item,card.kind,w,h,id,true,def); changed(card) end,key="PARTS_HIDE"} end
         if not piece then
             entries[#entries+1]={T("PARTS_DELETE"),function()
                 if P().setDeleted(item,card.kind,w,h,id,true,def) then changed(card) end
@@ -2284,14 +2432,20 @@ function S.OpenPartMenu(card,id,anchor)
         entries[#entries+1]={T("PARTS_CHANGE_PERIOD"),function() S.OpenItemDates(card.index) end}
     end
     local function addColour(name,key)
-        entries[#entries+1]={T(name),sub=colourChoices(element and element[key],function(hex)
+        entries[#entries+1]={T(name),topic=name=="NOTE_COLOR" and "text" or "look",sub=colourChoices(element and element[key],function(hex)
             if P().setColor(item,card.kind,w,h,id,key,hex,def) then changed(card) end
         end)}
     end
-    if not arrow and not ownShape then
+    if P().BUTTON[id] then
+        entries[#entries+1]={T(element and element.bgHidden and "PART_FRAME_ON" or "PART_FRAME_OFF"),topic="look",function()
+            if P().toggleBackground(item,card.kind,w,h,id,def) then changed(card) end
+        end}
+    end
+    if (P().MULTI[id] or P().BUTTON[id] and not P().TEXT[id]) then addColour("NOTE_COLOR","color") end
+    if not arrow and not ownShape and not P().FIXED[id] then
         addColour("NOTE_BG","bg")
-        if element and element.bg then
-            entries[#entries+1]={T(element.bgHidden and "BG_SHOW" or "BG_HIDE"),function()
+        if element and element.bg and not P().BUTTON[id] then
+            entries[#entries+1]={T(element.bgHidden and "BG_SHOW" or "BG_HIDE"),topic="look",function()
                 if P().toggleBackground(item,card.kind,w,h,id,def) then changed(card) end
             end}
         end
@@ -2301,12 +2455,12 @@ function S.OpenPartMenu(card,id,anchor)
     if P().canRotate(id) then
         addColour("NOTE_COLOR","color")
         if element and element.rot and element.rot~=0 then
-            entries[#entries+1]={T("TURN_RESET"),tip=ns.Locale.tip("TURN_RESET"),function()
+            entries[#entries+1]={T("TURN_RESET"),topic="look",tip=ns.Locale.tip("TURN_RESET"),function()
                 if P().setRotation(item,card.kind,w,h,id,0,def) then changed(card) end
             end}
         end
     end
-    if not icon and (P().TEXT[id] or type(id)=="number" or P().valueIndex(id) or (piece and element and not ownShape and element.type~="chart")) then
+    if not icon and (P().TEXT[id] or P().MULTI[id] or type(id)=="number" or P().valueIndex(id) or (piece and element and not ownShape and element.type~="chart")) then
         local sizes={}
         local function choice(size)
             local label=size and tostring(size) or T("PARTS_AUTO")
@@ -2316,14 +2470,14 @@ function S.OpenPartMenu(card,id,anchor)
         end
         choice(nil)
         for _,n in ipairs({6,8,10,12,14,16,18,20,24,28,32,40,48,64,80,96}) do choice(n) end
-        entries[#entries+1]={T("PARTS_FONT"),sub=sizes}
+        entries[#entries+1]={T("PARTS_FONT"),topic="text",sub=sizes}
     end
     -- A full-size imported part may cover every free pixel. Keep its own actions first.
     local ws=S.views and S.views.workspace
     if ws and ws.editing and rawget(ws,"partCard")==card then
-        entries[#entries+1]={T("PARTS_PARENT"),function() S.PartMenu(card) end}
+        entries[#entries+1]={T("PARTS_PARENT"),last=true,function() S.PartMenu(card) end}
     end
-    return popup(anchor or card,entries,true)
+    return popup(anchor or card,S.MenuTopics(entries),true)
 end
 -- Also offer a direct route for overlapping or very small pieces.
 -- R4-98: shapes (background lines, frames, accents) and the surface background, editable

@@ -56,6 +56,17 @@ P.sources={
     zones={types={"world.zone@1"},label={"Gebietswechsel","Zone changes"},unit="count",
         fields={map={"int"},zone={"text"},subzone={"text"},instance={"text"},actor={"int"},
             difficulty={"int"},instanceName={"text"}}},
+    -- R4-189: reputation, professions, currencies and durability. The client's full list comes once, then only what
+    -- changes; here both are one course, "current" marks the newest value of each entry.
+    standings={types={"progress.list@1","progress.change@1"},label={"Ruf, Fertigkeiten, Währungen, Haltbarkeit","Reputation, skills, currencies, durability"},
+        tip={"Stand und jede Änderung von Ruf, Berufen, Währungen und Haltbarkeit der Ausrüstung.","Value and every change of reputation, professions, currencies and gear durability."},unit="count",
+        fields={list={"text"},key={"text"},name={"text"},value={"int"},maximum={"int"},gain={"int"},current={"bool"},actor={"int"}}},
+    -- R4-189: one row per stay in a dungeon or raid. The same copy entered again is not a new one ("fresh"); the
+    -- client lets an account enter five new copies an hour, so every new one gives its place back at freeAt.
+    dungeon_visits={types={"world.zone@1"},label={"Dungeon- und Raidbesuche","Dungeon and raid visits"},
+        tip={"Jeder Aufenthalt in einem Dungeon oder Raid mit Beginn, Dauer und ob es eine neue Instanz war.","Every stay in a dungeon or raid with start, duration and whether it was a new instance."},unit="count",
+        fields={start={"int"},seconds={"int","seconds"},instanceName={"text"},instance={"text"},instanceId={"int"},difficulty={"int"},
+            map={"int"},copy={"int"},fresh={"bool"},freeAt={"int"},inside={"bool"},actor={"int"}}},
     movement={types={"movement.block@1","movement.block@2"},label={"Bewegung","Movement"},unit="count",
         fields={map={"int"},zone={"text"},samples={"int"},actor={"int"},yards={"number"},jumps={"int"},glideSeconds={"number","seconds"}}},
     pvp_week={types={"pvp.week@1"},label={"PvP-Wochenstände","Weekly PvP snapshots"},unit="count",
@@ -86,7 +97,7 @@ P.sources={
     pets={types={"pet.state@1"},label={"Begleiter","Pet"},unit="count",
         fields={trigger={"text"},name={"text"},family={"text"},level={"int"},happiness={"int"},actor={"int"}}},
     auras={types={"player.aura@1"},label={"Eigene Auren","Own auras"},unit="count",
-        fields={state={"text"},spell={"int"},harmful={"text"},duration={"int","seconds"},stacks={"int"},actor={"int"}}},
+        fields={state={"text"},spell={"int"},harmful={"text"},duration={"number","seconds"},stacks={"int"},endsAt={"int"},actor={"int"}}},
     gear={types={"character.equipment@1"},label={"Ausrüstung","Equipment"},unit="count",
         fields={slot={"int"},item={"int"},trigger={"text"},actor={"int"}}},
     -- A04: fishing loot windows with the map of the loot position of the same window
@@ -184,7 +195,17 @@ P.RAW="raw:"
 local RAW_TYPES={int="int",ref="int",number="number",text="text",bool="bool"}
 P.rawFieldRevision=0
 local RAW_RESERVED={t=true,seq=true,actor=true,session=true}
-function P.isRaw(id) return type(id)=="string" and id:sub(1,#P.RAW)==P.RAW end
+-- R4-189: "list:<type>" has one record per entry of the recorded lists (Workspace/Entries.lua)
+local E=ns.WorkspaceEntries
+P.LIST=E.LIST
+function P.isList(id) return type(id)=="string" and id:sub(1,#P.LIST)==P.LIST end
+function P.isRaw(id) return type(id)=="string" and (id:sub(1,#P.RAW)==P.RAW or P.isList(id)) end
+-- the source whose journal rows feed this one
+local function feedOf(id)
+    local src=P.sources[id]
+    return src and src.listOf or id
+end
+local listsOf={}
 -- K06, S02, S03 (Paket 4b): time spans derived from any row source, as a source of their own.
 --   spans|next|SOURCE|BY             each record (a snapshot of the same time) lasts until the next one (of the
 --                                    same BY value), e.g. the equipment state until the next equipment change
@@ -335,6 +356,49 @@ local function luaType(v)
     if t=="boolean" then return "bool" end
 end
 -- Creates or extends the raw source of a journal key (type@version). schema: store schema or nil.
+-- R4-189: whatever the client reported with a remaining time also has the point in time when it ends ("endsAt"),
+-- in one unit for all, so a countdown needs no knowledge of milliseconds, days or texts.
+local function moment(v)
+    local y,m,d,h,mi=tostring(v or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)[T ]?(%d*):?(%d*)")
+    if not y then return nil end
+    local ok,at=pcall(time or os.time,{year=tonumber(y),month=tonumber(m),day=tonumber(d),hour=tonumber(h) or 0,min=tonumber(mi) or 0,sec=0})
+    return ok and type(at)=="number" and at or nil
+end
+-- rows about one person each (first sight, change, left): "current" marks the newest row of everybody who is still
+-- in. Each session begins with everybody again.
+P.MEMBERS={["group.member"]=true,["guild.member"]=true,["friend.member"]=true}
+local function member(rec,kind)
+    local who=kind.."\0"..tostring(rec.actor)
+    local all=P.state.members[who]
+    if not all then all={rows={}}; P.state.members[who]=all end
+    if all.session~=rec.session then
+        for _,old in pairs(all.rows) do old.current=false end
+        all.rows,all.session={},rec.session
+    end
+    local old=rec.guid and all.rows[rec.guid] or rec.name and all.rows[rec.name]
+    if old then
+        old.current=false
+        if old.guid then all.rows[old.guid]=nil end
+        if old.name then all.rows[old.name]=nil end
+        rec.name=rec.name or old.name
+    end
+    rec.current=rec.state~="left"
+    if rec.current then
+        if rec.guid then all.rows[rec.guid]=rec end
+        if rec.name then all.rows[rec.name]=rec end
+    end
+end
+P.MOMENTS={
+    ["cooldown.start"]={endsAt=function(r) return r.remaining and r.t+math.floor(r.remaining/1000+0.5) or r.duration and r.t+math.floor(r.duration/1000+0.5) end},
+    ["player.aura"]={endsAt=function(r) return r.state=="removed" and r.t or r.remaining and r.t+math.floor(r.remaining/1000+0.5) or nil end},
+    ["economy.mail"]={endsAt=function(r) return r.days and r.t+math.floor(r.days*86400) or nil end},
+    ["economy.auction"]={endsAt=function(r)
+        if r.state=="absent-from-complete-list" or r.state=="cancelled" then return r.t end
+        return r.seconds and r.t+r.seconds or nil
+    end},
+    ["loot.roll"]={endsAt=function(r) return r.seconds and r.t+r.seconds or nil end},
+    ["world.holiday"]={startsAt=function(r) return moment(r.starts) end,endsAt=function(r) return moment(r.ends) end},
+}
 local function rawSource(key,schema)
     local C=ns.Catalog
     local kind=C and C.kind(key)
@@ -357,6 +421,27 @@ local function rawSource(key,schema)
         end
     end
     if kind=="chat.message" and not src.fields.chatName then src.fields.chatName={"text"} end -- R4-75, see rawRecord
+    if P.MEMBERS[kind] then src.fields.current={"bool"} end
+    for name in pairs(P.MOMENTS[kind] or {}) do src.fields[name]=src.fields[name] or {"int"} end
+    if kind=="cooldown.start" then src.fields.spell,src.fields.itemID={"int"},{"int"} end -- "id" is one or the other
+    for _,group in ipairs(E.groups(kind,schema) or {}) do
+        local lid=P.LIST..kind..(group.id and "."..group.id or "")
+        local lsrc=P.sources[lid]
+        if not lsrc then
+            local of={group.de or "Einträge",group.en or "entries"}
+            lsrc={types=src.types,label={entry.de.." · "..of[1],entry.en.." · "..of[2]},unit="count",fields={},raw=kind,
+                category=entry.category,listOf=id,entries=E.TYPES[kind],group=group}
+            P.sources[lid]=lsrc
+            listsOf[id]=listsOf[id] or {}
+            table.insert(listsOf[id],lid)
+        end
+        for name,meta in pairs(E.fields(group,schema,src.fields)) do
+            if name~="data" and not RAW_RESERVED[name] and not lsrc.fields[name] then
+                lsrc.fields[name]={meta[1],meta[2] or rawUnit(kind,name)}
+                P.rawFieldRevision=P.rawFieldRevision+1
+            end
+        end
+    end
     return id
 end
 -- One record of a raw source; fields missing from the schema (older versions) are added by value type.
@@ -378,6 +463,16 @@ local function rawRecord(seq,fields,at,session,actor,src)
             rec.channelName:gsub("^%d+%.%s*",""):gsub("%s+%-%s+.*$","") or nil
         rec.chatName=(name and name~="") and name or rec.channel
         if not src.fields.chatName then src.fields.chatName={"text"} end
+    end
+    if src and src.raw=="economy.auction" and rec.auctionID then
+        -- only the first row of an auction names its item
+        local known=P.state.auctionItems
+        if rec.itemID then known[rec.auctionID]=rec.itemID else rec.itemID=known[rec.auctionID] end
+    end
+    if src and P.MEMBERS[src.raw] then member(rec,src.raw) end
+    for name,of in pairs(src and P.MOMENTS[src.raw] or {}) do rec[name]=of(rec) end
+    if src and src.raw=="cooldown.start" then
+        if rec.kind=="spell" then rec.spell=rec.id elseif rec.kind=="item" then rec.itemID=rec.id end
     end
     return rec
 end
@@ -419,6 +514,7 @@ local function fieldName(name)
     return name
 end
 local KINDS={n="number",b="bool",t="text"}
+local unitQueries={}
 local function genericSource(id,p,name)
     local src=P.sources[id]
     if src then return src end
@@ -436,13 +532,54 @@ local function genericSource(id,p,name)
             src.fields[fieldName(n)]={KINDS[k] or "text"}
         end
     end
-    if p=="st" then src.fields.reason={"text"}; src.fields.unit={"text"}; src.fields.index={"int"} end
-    if p=="st" then
-        for _,e in ipairs(ns.ClientGetters or {}) do
-            if e[1]==name then src.unitQuery=e[2]==1 or nil; break end
+    -- R4-189: names of old queries the documentation leaves out; their numbered fields v1, v2, … stay valid
+    if p=="st" and not spec then
+        for i,v in ipairs(E.oldNames(name) or {}) do
+            if not v[1]:match("^v%d+$") then
+                src.spec[i]={fieldName(v[1]),v[2],old=true}
+                src.fields[fieldName(v[1])]={KINDS[v[2]] or "text"}
+                src.alias=src.alias or {}
+                src.alias["v"..i]=fieldName(v[1])
+            end
         end
     end
+    -- R4-189: the parts of table answers are known from the documentation before the first answer
+    local parts,entries=E.shape((p=="ev" and "e:" or "c:")..name)
+    for path,meta in pairs(parts) do
+        local n=fieldName(path)
+        if not src.fields[n] then src.fields[n]=meta end
+    end
+    src.entryFields=entries
+    if p=="st" then src.fields.reason={"text"}; src.fields.unit={"text"}; src.fields.index={"int"}; src.fields.current={"bool"} end
+    if p=="st" then
+        -- one pass over the list instead of one per query (this was the whole cost of setting up the sources)
+        if unitQueries.of~=ns.ClientGetters then
+            unitQueries={of=ns.ClientGetters}
+            for _,e in ipairs(ns.ClientGetters or {}) do if unitQueries[e[1]]==nil then unitQueries[e[1]]=e[2]==1 end end
+        end
+        src.unitQuery=unitQueries[name] or nil
+    end
     P.sources[id]=src
+    if entries then P.genericList(id) end
+    return src
+end
+-- R4-189: the source of the list entries inside the answers of a query or event ("list:st.<query>")
+function P.genericList(id)
+    local base=P.sources[id]
+    if not base or not base.generic then return nil end
+    local lid=P.LIST..id:sub(#P.RAW+1)
+    if P.sources[lid] then return P.sources[lid] end
+    local src={types=base.types,label={base.label[1].." · Einträge",base.label[2].." · entries"},unit="count",fields={},
+        generic=base.generic,genericName=base.genericName,listOf=id,groupKey=base.groupKey,groupLabel=base.groupLabel,
+        unitQuery=base.unitQuery}
+    for _,v in pairs(base.spec) do src.fields[v[1]]=base.fields[v[1]] end
+    for path,meta in pairs(base.entryFields or {}) do src.fields[fieldName(path)]=meta end
+    for name,t in pairs({list="text",entry="int",parent="int",key="text",keyID="int",current="bool"}) do src.fields[name]={t} end
+    if base.generic=="st" then src.fields.reason,src.fields.unit,src.fields.index={"text"},{"text"},{"int"} end
+    P.sources[lid]=src
+    listsOf[id]={lid}
+    P.state.records[lid]=P.state.records[lid] or {}
+    P.rawFieldRevision=P.rawFieldRevision+1
     return src
 end
 local function inferred(text)
@@ -459,38 +596,39 @@ local function typedValue(text,k)
     if k=="t" then return text,"text" end
     return inferred(text)
 end
--- Top-level parts of a flattened table "{a=1,b.{x=2},c=y}" (StateStream/EventStream format).
-local function tableParts(text)
-    if text:sub(1,1)~="{" or text:sub(-1)~="}" then return nil end
-    local out,depth,start,body={},0,1,text:sub(2,-2)
-    local i=0
-    while i<=#body do
-        i=body:find("[{},]",i+1) or #body+1
-        local c=body:sub(i,i)
-        if c=="{" then depth=depth+1 elseif c=="}" then depth=depth-1
-        elseif (c=="," or c=="") and depth==0 then
-            local part=body:sub(start,i-1)
-            local k,v=part:match("^([^=%.{]+)=(.*)$")
-            if k and not part:find("^[^=]*%.{") then out[#out+1]={k,v} end
-            start=i+1
-        end
-    end
-    return out
+-- R4-189: a value in the kind its field has (the first value seen decides where nothing is documented)
+P.MAX_PARTS=300
+local function setPart(src,rec,name,text)
+    if text=="<nil>" or text=="<secret>" then return end
+    local v,t=inferred(text)
+    if v==nil then return end
+    local meta=src.fields[name]
+    if not meta then
+        src.partCount=(src.partCount or 0)+1
+        if src.partCount>P.MAX_PARTS then return end
+        src.fields[name]={t}
+        P.rawFieldRevision=P.rawFieldRevision+1
+    elseif meta[1]=="text" then v=text
+    elseif meta[1]=="bool" then
+        if v==1 or v==0 then v=v==1 elseif t~="bool" then return end
+    elseif t~="number" then return end
+    rec[name]=v
 end
+-- A flattened table "{a=1,b.{x=2},c=y}" (StateStream/EventStream format) gives <name>_a, <name>_b_x and <name>_c;
+-- the entries of its lists are the records of the "list:" source.
 local function setField(src,rec,name,text,k)
     local v,t=typedValue(text,k)
     if v==nil then return end
     rec[name]=v
     if not src.fields[name] then src.fields[name]={t} end
-    if t=="text" and #text<=8000 then
-        local parts=tableParts(text)
-        for _,kv in ipairs(parts or {}) do
-            local sub=fieldName(name.."_"..kv[1])
-            local sv,st=inferred(kv[2])
-            if sv~=nil and kv[2]~="<nil>" and kv[2]~="<secret>" then
-                rec[sub]=sv
-                if not src.fields[sub] then src.fields[sub]={st} end
+    if t=="text" and text:sub(1,1)=="{" then
+        local tree=E.tree(text)
+        if tree then
+            if not src.listSeen and src.generic and not src.listOf then
+                E.eachList(tree,name,function() src.listSeen=true end)
+                if src.listSeen then P.genericList(P.RAW..src.generic.."."..src.genericName) end
             end
+            if not tree.list then E.flatten(tree,name,function(path,part) setPart(src,rec,fieldName(path),part) end) end
         end
     end
 end
@@ -499,8 +637,12 @@ local function genericRecord(src,list,values,at,seq,session,actor)
     if values and ns.StateStream then values=ns.StateStream.join(values) end
     for i,text in ipairs(values or {}) do
         local spec=src.spec[i]
-        setField(src,rec,spec and spec[1] or "v"..i,text,spec and spec[2])
+        if spec and spec.old then
+            setField(src,rec,"v"..i,text)
+            setPart(src,rec,spec[1],text)
+        else setField(src,rec,spec and spec[1] or "v"..i,text,spec and spec[2]) end
     end
+    if list.answers then list.answers[rec]=values end
     list[#list+1]=rec
     return rec
 end
@@ -572,7 +714,41 @@ function P.meterText(seq,f)
 end
 -- Appends the records of one journal row of a generic source to list.
 local genericDecode
+-- R4-189: one record per entry of every list inside the answers of this row
+local COPIED={"t","seq","actor","session","reason","unit","index","id","bag","slot","current"}
+local function genericEntries(src,list,seq,kind,f,at,session,actor)
+    local base=P.sources[src.listOf]
+    local answers=E.stateOf(list)
+    local found={answers={}}
+    genericDecode(base,found,seq,kind,f,at,session,actor)
+    for _,rec in ipairs(found) do
+        local entries={}
+        for i,text in ipairs(found.answers[rec] or {}) do
+            local tree=E.tree(text)
+            local spec=base.spec[i]
+            if tree then E.eachList(tree,spec and spec[1] or "v"..i,function(path,n,key,element,parent)
+                local e={list=fieldName(path),entry=n,parent=parent}
+                for _,k in ipairs(COPIED) do e[k]=rec[k] end
+                for _,v in pairs(base.spec) do if not base.fields[v[1]] or rec[v[1]]~=nil and tostring(rec[v[1]]):sub(1,1)~="{" then e[v[1]]=rec[v[1]] end end
+                if key~=n then e.key=tostring(key); e.keyID=type(key)=="number" and key==math.floor(key) and key or nil end
+                if type(element)~="table" then setPart(src,e,"value",element)
+                elseif not element.list then E.flatten(element,nil,function(p,part) setPart(src,e,fieldName(p),part) end) end
+                if e.bag and not src.fields.bag then src.fields.bag,src.fields.slot={"int"},{"int"} end
+                if e.id and not src.fields.id then src.fields.id={"int"} end
+                entries[#entries+1]=e
+                list[#list+1]=e
+            end) end
+        end
+        if GENERIC[kind]=="st" then
+            local key=table.concat({tostring(actor),tostring(rec.unit),tostring(rec.index),tostring(rec.id),tostring(rec.bag),tostring(rec.slot)},"\31")
+            for _,e in ipairs(answers[key] or {}) do e.current=false end
+            for _,e in ipairs(entries) do e.current=true end
+            answers[key]=entries
+        end
+    end
+end
 function genericDecode(src,list,seq,kind,f,at,session,actor)
+    if src.listOf then return genericEntries(src,list,seq,kind,f,at,session,actor) end
     if GENERIC[kind]=="st" and type(f.data)=="string" and kind~="combat.damagemeter@2" then
         P.stateRows(f,src.genericName,function(name,values,when,reason)
             genericDecode(src,list,seq,"state.raw@1",{name=name,values=values,reason=reason},when,session,actor)
@@ -603,6 +779,10 @@ function genericDecode(src,list,seq,kind,f,at,session,actor)
                 rec.index=tonumber(index)
             end
         end
+        -- R4-189: the newest answer to this very question (function and arguments) is the current state
+        local newest,key=E.stateOf(list),tostring(actor).."\31"..tostring(f.name)
+        if newest[key] then newest[key].current=false end
+        rec.current,newest[key]=true,rec
     elseif GENERIC[kind]=="ev" and type(f.data)=="string" then
         local dict,cache,ms=f.dict or {},{},0
         local epoch=tonumber(f.epoch) or at
@@ -626,7 +806,7 @@ local function touch(s) s.version,s.common=s.version+1,s.common+1 end
 -- kinds whose reader only appends to these sources (or keeps names for display) and never changes a row
 local ISOLATED={["combat.unit@1"]={},["combat.player@1"]={},["combat.player@2"]={},["combat.presence@1"]={"players"},["player.cast@1"]={"key_use","gather"},["player.cast@2"]={"key_use","gather"},
     ["player.aura@1"]={"auras"},["movement.block@1"]={"movement"},["movement.block@2"]={"movement"}}
-local COMPUTED={bag_items=true,activity=true,combat_time=true,span_time=true,intervals=true}
+local COMPUTED={bag_items=true,activity=true,combat_time=true,span_time=true,intervals=true,dungeon_visits=true}
 -- A value that changes whenever the result of a query on this source can change; nil if only the overall
 -- version says so (raw rows, time spans, computed durations, links to other sources).
 function P.stamp(q)
@@ -651,7 +831,7 @@ end
 local generation=0
 local function fresh()
     generation=generation+1
-    local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
+    local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
         xp={},place={},own={},ownGuid={},bindings={},players={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
@@ -967,6 +1147,7 @@ end
 readers["combat.unit@1"]=function(seq,f)
     local s=P.state
     if type(f.guid)~="string" or f.guid:find("^Player") then return end
+    P.visitCopy(f.guid)
     local npc=num(f.npc) or npcOf(f.guid)
     local old=s.units[f.guid]
     remember(s.units,s.unitOrder,f.guid,{npc=npc,name=f.name or old and old.name,level=num(f.level) or old and old.level,
@@ -1368,7 +1549,9 @@ readers["pet.state@1"]=function(seq,f,at)
     push("pets",{t=at,seq=seq,trigger=f.trigger,name=f.name,family=f.family,level=f.level,happiness=f.happiness})
 end
 readers["player.aura@1"]=function(seq,f,at)
-    push("auras",{t=at,seq=seq,state=f.state,spell=f.spell,harmful=f.harmful and "harmful" or "helpful",duration=f.duration,stacks=f.stacks})
+    push("auras",{t=at,seq=seq,state=f.state,spell=f.spell,harmful=f.harmful and "harmful" or "helpful",stacks=f.stacks,
+        -- recorded in milliseconds
+        duration=num(f.duration) and f.duration/1000 or nil,endsAt=P.MOMENTS["player.aura"].endsAt({t=at,state=f.state,remaining=num(f.remaining)})})
 end
 readers["character.equipment@1"]=function(seq,f,at)
     local slots,links=f.slots,f.links
@@ -1827,7 +2010,81 @@ readers["player.xp@1"]=function(seq,f,at)
     if gain and gain>0 then push("xp",{t=at,seq=seq,amount=gain,level=level,rested=num(f.rested),max=max,trigger=f.trigger,
         map=place and place.map,zone=place and place.zone}) end
 end
+-- R4-189: value and course of reputation, skills, currencies and durability
+local function standing(seq,at,list,key,value,maximum,before)
+    local s=P.state
+    local id=tostring(s.actor).."\0"..tostring(list).."\0"..tostring(key)
+    local old=s.standing[id]
+    if old and old.value==value and old.maximum==(maximum or old.maximum) then return end
+    if before==nil then before=old and old.value end
+    if old then old.current=false end
+    local rec={t=at,seq=seq,list=list,key=key,name=E.progressName(list,key) or key,value=value,maximum=maximum or old and old.maximum,
+        gain=value and before and value-before or nil,current=value~=nil}
+    push("standings",rec)
+    s.standing[id]=rec
+end
+readers["progress.list@1"]=function(seq,f,at)
+    if type(f.keys)~="table" or type(f.values)~="table" then return end
+    local here={}
+    for i,key in ipairs(f.keys) do here[key]=true; standing(seq,at,f.list,key,num(f.values[i]),num(type(f.maxima)=="table" and f.maxima[i] or nil)) end
+    -- a full list without an entry: it is gone (a collapsed header hides entries, then nothing is known)
+    if (f.collapsed or 0)==0 then
+        local prefix=tostring(P.state.actor).."\0"..tostring(f.list).."\0"
+        for id,rec in pairs(P.state.standing) do
+            if id:sub(1,#prefix)==prefix and not here[id:sub(#prefix+1)] then rec.current=false; P.state.standing[id]=nil end
+        end
+    end
+end
+readers["progress.change@1"]=function(seq,f,at)
+    if f.removed then
+        local id=tostring(P.state.actor).."\0"..tostring(f.list).."\0"..tostring(f.key)
+        if P.state.standing[id] then P.state.standing[id].current=false; P.state.standing[id]=nil end
+        return
+    end
+    standing(seq,at,f.list,f.key,num(f.value),num(f.maximum),num(f.before))
+end
+-- R4-189: stays in dungeons and raids. The number of the copy comes from the creatures seen inside (their GUID
+-- names it). Without one, coming back within VISIT_BACK seconds counts as the same copy: the way back after a death
+-- is far more common than a reset.
+P.VISIT_KINDS={party=true,raid=true}
+P.VISIT_BACK,P.VISIT_HOUR=1800,3600
+local function visitFresh(rec,fresh)
+    rec.fresh=fresh
+    rec.freeAt=fresh and rec.start+P.VISIT_HOUR or nil
+end
+function P.visitCopy(guid)
+    local s=P.state
+    local rec=s.visit
+    if not rec or rec.copy or rec.actor~=s.actor or type(guid)~="string" then return end
+    local kind,instance,copy=guid:match("^(%a+)%-%d+%-%d+%-(%d+)%-(%d+)%-")
+    instance,copy=tonumber(instance),tonumber(copy)
+    -- a pet keeps the number of the place where it was called
+    if kind=="Pet" or not copy or copy==0 or instance~=rec.instanceId then return end
+    rec.copy=copy
+    local key=tostring(rec.actor)..":"..instance..":"..copy
+    visitFresh(rec,not s.visitCopies[key])
+    s.visitCopies[key]=true
+end
+local function visitZone(seq,f,at)
+    local s=P.state
+    local rec=s.visit
+    local kind,id=f.instanceType,num(f.instance)
+    if rec and rec.actor==s.actor and P.VISIT_KINDS[kind] and rec.instanceId==id and at-rec.t<=P.VISIT_BACK then return end
+    if rec then rec.inside=false; s.visit=nil end
+    if not P.VISIT_KINDS[kind] then return end
+    local back
+    for i=#s.records.dungeon_visits,1,-1 do
+        local old=s.records.dungeon_visits[i]
+        if old.actor==s.actor and old.instanceId==id then back=at-old.t<=P.VISIT_BACK; break end
+    end
+    rec={t=at,seq=seq,start=at,seconds=0,instanceName=f.instanceName,instance=kind,instanceId=id,difficulty=num(f.difficulty),
+        map=num(f.map),inside=true}
+    visitFresh(rec,not back)
+    push("dungeon_visits",rec)
+    s.visit=rec
+end
 readers["world.zone@1"]=function(seq,f,at)
+    visitZone(seq,f,at)
     P.state.place[P.state.actor or 0]={map=num(f.map),zone=f.zone}
     push("zones",{t=at,seq=seq,map=f.map,zone=f.zone,subzone=f.subzone,instance=f.instanceType,
         difficulty=f.difficulty,instanceName=f.instanceName})
@@ -1958,6 +2215,8 @@ local function index(seq,kind,fields,at,session,st,actor)
     if not s.last or at>s.last then s.last=at end
     local part=math.floor(seq/P.PART)
     if at>(s.segLast[part] or 0) then s.segLast[part]=at end
+    local visit=s.visit
+    if visit and visit.actor==actor and at>visit.t and (kind~="world.zone@1" or at-visit.t<=P.VISIT_BACK) and kind~="session.started@1" then visit.t,visit.seconds=at,at-visit.start end
     local reader=readers[kind]
     if reader then reader(seq,fields or {},at,st,session) end
     if session and active(kind,fields,(kind=="movement.block@1" or kind=="movement.block@2") and P.lastMovement or nil) then
@@ -1973,6 +2232,9 @@ local function index(seq,kind,fields,at,session,st,actor)
             seqs[#seqs+1]=seq
             local list=s.rawRec[gid]
             if list then genericDecode(src,list,seq,kind,fields,at,session,actor) end
+            for _,lid in ipairs(listsOf[gid] or {}) do
+                if s.rawRec[lid] then genericDecode(P.sources[lid],s.rawRec[lid],seq,kind,fields,at,session,actor) end
+            end
         end
     end
     local rid=s.rawKey[kind]
@@ -1986,6 +2248,9 @@ local function index(seq,kind,fields,at,session,st,actor)
         seqs[#seqs+1]=seq
         local list=s.rawRec[rid]
         if list then list[#list+1]=rawRecord(seq,fields,at,session,actor,P.sources[rid]) end
+        for _,lid in ipairs(listsOf[rid] or {}) do
+            if s.rawRec[lid] then E.decode(P.sources[lid],s.rawRec[lid],seq,fields,at,session,actor) end
+        end
     end
     s.version=s.version+1
     -- QA-054: which results this row can change (see P.stamp)
@@ -2031,6 +2296,22 @@ function P.syncGeneric()
         if type(name)=="string" and name~="" then genericSource(P.RAW.."ev."..name,"ev",name) end
     end
     P.rawFieldRevision=P.rawFieldRevision+1
+end
+-- R4-189: an event the client has not registered yet (or has not sent so far) is a valid source all the same
+local eventNames
+function P.defineEvents(id)
+    local ES=ns.EventStream
+    if not (ES and ES.records) then return end
+    if not eventNames then
+        eventNames={}
+        for _,name in ipairs(ns.ClientEvents or {}) do eventNames[name]=true end
+    end
+    if id then
+        local name=id:match("^raw:ev%.([%u%d_]+)$")
+        if name and eventNames[name] and ES.records(name) then genericSource(id,"ev",name) end
+        return
+    end
+    for name in pairs(eventNames) do if ES.records(name) and not P.sources[P.RAW.."ev."..name] then genericSource(P.RAW.."ev."..name,"ev",name) end end
 end
 function P.syncRaw(st)
     P.syncGeneric()
@@ -2229,7 +2510,7 @@ local function rawRows(id,from)
     s.rawJobs[id]=job
     local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
     local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
-    local out,view,seqs=({}),s.view or store(),s.rawSeq[id] or {}
+    local out,view,seqs=({}),s.view or store(),s.rawSeq[feedOf(id)] or {}
     local function pause() if clock and clock()>=job.deadline then coroutine.yield() end end
     local worker=coroutine.create(function()
         local i=1
@@ -2242,6 +2523,8 @@ local function rawRows(id,from)
                 if not row and reason then s.rawMissing[id]=reason end
                 if row and src.generic then
                     genericDecode(src,out,seq,row.type,row.fields,row.observedAt,row.session,row.actor)
+                elseif row and src.listOf then
+                    E.decode(src,out,seq,row.fields,row.observedAt,row.session,row.actor)
                 elseif row then
                     out[#out+1]=rawRecord(seq,row.fields,row.observedAt,row.session,row.actor,src)
                 end
@@ -2307,7 +2590,7 @@ function P.coverage(id,from,to)
     local archived=s.archived
     out.recordingOff=off or nil
     local missing=(id=="bag_items" or id=="bag_value") and s.missingBagSamples
-    if P.isRaw(id) and id~=RAW_TRACK and s.rawSeq[id] then
+    if P.isRaw(id) and id~=RAW_TRACK and s.rawSeq[feedOf(id)] then
         local _,growing=rawRows(id,from)
         if growing then out.status="indexing"; return out end
         missing=s.rawMissing[id]~=nil
@@ -2323,7 +2606,7 @@ function P.coverage(id,from,to)
     elseif s.first and (from or s.limited) and (from or 0)<s.first and archived then
         out.historyMissing=true
         out.status=(to and to<s.first) and "archived" or "partial"
-    elseif (P.isRaw(id) and #(s.rawSeq[id] or {}) or #P.records(id,from,to))==0 and id~="activity" then
+    elseif (P.isRaw(id) and #(s.rawSeq[feedOf(id)] or {}) or #P.records(id,from,to))==0 and id~="activity" then
         out.status=off and "off" or "empty"
     else
         out.status=off and "partial" or "ok"
@@ -2332,7 +2615,7 @@ function P.coverage(id,from,to)
     -- R1-04: a source that only started later (new data type, switched on later) says since when;
     -- otherwise identical lists for "today" and "7 days" look like a broken period filter
     local list=s.records[id]
-    local firstRec=P.isRaw(id) and s.rawFirst[id] or (list and list[1] and list[1].t)
+    local firstRec=P.isRaw(id) and s.rawFirst[feedOf(id)] or (list and list[1] and list[1].t)
     if firstRec and from and from<firstRec and s.first and firstRec>s.first+3600 then out.since=firstRec end
     return out
 end
@@ -2579,6 +2862,13 @@ function P.records(id,from,to)
         return src and buildSpans(id,src.derived) or {}
     end
     if id=="span_time" then return {} end
+    if id=="dungeon_visits" then
+        -- the stay that is still going on ends now
+        local rec,J=s.visit,ns.ReloadedJournal
+        local t=(time or os.time)()
+        if rec and J and J.active and J.actor==rec.actor and t>rec.t and t-rec.t<=P.VISIT_BACK then rec.t,rec.seconds=t,t-rec.start end
+        return s.records[id]
+    end
     if id=="bag_items" then return P.stockRows() end
     local src=P.sources[id]
     if src and src.external then external(id,src) end
@@ -2592,7 +2882,7 @@ function P.records(id,from,to)
     return s.records[id]
 end
 -- Number of journal rows of a raw source (without reading them).
-function P.rawCount(id) return #(P.state.rawSeq[id] or {}) end
+function P.rawCount(id) return #(P.state.rawSeq[feedOf(id)] or {}) end
 
 function P.combatSeconds(from,to,actor)
     local total=0
@@ -2740,6 +3030,17 @@ P.FIELD_LABELS={
 -- R2-11: German and English names for the single fields of the raw sources ("raw:<type>").
 -- Fields of topic sources above keep their own names; unknown fields fall back to a readable form.
 local RAW_LABELS={
+    -- R4-189: entries of recorded lists
+    gain={"Zuwachs","Gain"},
+    endsAt={"Läuft ab um","Ends at"},startsAt={"Beginnt um","Starts at"},
+    copy={"Nummer der Instanz","Instance copy"},fresh={"Neue Instanz","New instance"},freeAt={"Platz wieder frei um","Place free again at"},inside={"Gerade drin","Inside now"},instanceId={"Dungeon-Nummer","Dungeon number"},
+    entry={"Eintrag Nr.","Entry no."},current={"Aktueller Stand","Current state"},parent={"Gehört zu Eintrag","Belongs to entry"},keyID={"Nummer im Spiel","Number in the game"},
+    date={"Datum","Date"},seller={"Verkäufer","Seller"},actionSlot={"Aktionsplatz","Action slot"},itemLevel={"Gegenstandsstufe","Item level"},icon={"Symbol","Icon"},
+    perCharacter={"Nur dieser Charakter","This character only"},entryID={"Talentwahl","Talent choice"},namespace={"Funktionsgruppe","Function group"},
+    activity={"Aktivität","Activity"},leaderName={"Gruppenanführer","Group leader"},listedFor={"Angeboten seit","Listed for"},members={"Mitglieder","Members"},
+    illusion={"Verzauberungs-Aussehen","Enchantment look"},bosses={"Bosse","Bosses"},bossesKilled={"Besiegte Bosse","Bosses killed"},locked={"Gesperrt","Locked"},
+    sample={"Probe","Sample"},effect={"Effekt","Effect"},type={"Datenart","Data type"},available={"Vorrat","In stock"},option={"Antwort","Answer"},optionID={"Antwortnummer","Answer number"},
+    stableSlot={"Stallplatz","Stable slot"},cost={"Kosten","Cost"},service={"Lehrangebot","Service"},baseAppearance={"Eigenes Aussehen","Own look"},hidden={"Versteckt","Hidden"},
     achievement={"Erfolg","Achievement"},action={"Aktion","Action"},active={"Aktiv","Active"},addon={"Add-on","Add-on"},
     addonKB={"Add-on-Speicher (KB)","Add-on memory (KB)"},afk={"Abwesend (AFK)","Away (AFK)"},after={"Nachher","After"},
     again={"Wiederholt","Repeated"},age={"Alter (Tage)","Age (days)"},all={"Alle","All"},anchor={"Zeitanker","Time anchor"},
@@ -2775,7 +3076,7 @@ local RAW_LABELS={
     need={"Bedarf","Need"},note={"Notiz","Note"},number={"Nummer","Number"},object={"Objekt","Object"},objective={"Ziel","Objective"},
     offer={"Angebot","Offer"},ok={"In Ordnung","OK"},online={"Online","Online"},operation={"Vorgang","Operation"},
     outKBs={"Ausgang (KB/s)","Outgoing (KB/s)"},outgoing={"Ausgehend","Outgoing"},over2ms={"Über 2 ms","Over 2 ms"},
-    overlays={"Überlagerungen","Overlays"},own={"Eigene","Own"},ownAccepted={"Selbst angenommen","Accepted by me"},parent={"Übergeordnet","Parent"},
+    overlays={"Überlagerungen","Overlays"},own={"Eigene","Own"},ownAccepted={"Selbst angenommen","Accepted by me"},
     part={"Teil","Part"},parts={"Teile insgesamt","Total parts"},paused={"Pausiert","Paused"},pinned={"Angeheftet","Pinned"},player={"Spieler","Player"},postage={"Porto","Postage"},
     present={"Vorhanden","Present"},previous={"Vorheriger Eintrag","Previous entry"},price={"Preis","Price"},pvp={"PvP","PvP"},
     race={"Volk","Race"},sex={"Geschlecht","Sex"},raid={"Schlachtzug","Raid"},rankIndex={"Rangstufe","Rank index"},raw={"Rohwert","Raw value"},
@@ -2803,7 +3104,7 @@ local RAW_LABELS={
 for k,v in pairs(RAW_LABELS) do if not P.FIELD_LABELS[k] then P.FIELD_LABELS[k]=v end end
 P.RECORD_NOUNS={gather={"Funde","Finds"},bag_value={"Stände","States"},bag_items={"Gegenstände","Items"},ammo={"Änderungen","Changes"},wallet={"Kontostände","Balances"},kills={"Kills","Kills"},money={"Buchungen","Entries"},loot={"Plünderungen","Loots"},xp={"Gutschriften","Gains"},
     xp_kills={"Kills","Kills"},quests={"Ereignisse","Events"},fishing={"Fänge","Catches"},crafts={"Herstellungen","Crafts"},
-    looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},life={"Ereignisse","Events"},zones={"Wechsel","Changes"}}
+    looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
 local CHAT_WORDS={say={"Sagen","Say"},yell={"Schreien","Yell"},emote={"Emote","Emote"},text_emote={"Emote (/winken …)","Emote (/wave …)"},
     party={"Gruppe","Party"},party_leader={"Gruppe (Anführer)","Party (leader)"},raid={"Schlachtzug","Raid"},
     raid_leader={"Schlachtzug (Anführer)","Raid (leader)"},raid_warning={"Schlachtzugwarnung","Raid warning"},
@@ -2936,6 +3237,7 @@ end
 -- Display text of one group key. Falls back to the raw value, never errors.
 local RACE={Human={"Mensch","Human"},Orc={"Orc","Orc"},Dwarf={"Zwerg","Dwarf"},NightElf={"Nachtelf","Night elf"},Scourge={"Untoter","Undead"},
     Tauren={"Tauren","Tauren"},Gnome={"Gnom","Gnome"},Troll={"Troll","Troll"},Goblin={"Goblin","Goblin"},BloodElf={"Blutelf","Blood elf"},Draenei={"Draenei","Draenei"}}
+local MOMENT_FIELDS={t=true,endsAt=true,startsAt=true,freeAt=true,start=true}
 function P.keyLabel(field,key,lang)
     if type(field)=="string" then field=field:match("^link%d+%.(.+)$") or field end
     local i=li(lang)
@@ -2950,7 +3252,7 @@ function P.keyLabel(field,key,lang)
     if (field=="item" or field=="itemID") and n then return itemName(n) or ((i==2 and "Item " or "Gegenstand ")..n) end
     if field=="npc" and n then return P.state and P.state.npcNames[n] or ("NPC "..n) end
     if (field=="quest" or field=="lootQuest") and n then return P.state and P.state.questNames[n] or ("Quest "..n) end
-    if field=="t" and n then return (date or os.date)(i==2 and "%Y-%m-%d %H:%M:%S" or "%d.%m.%Y %H:%M:%S",n) end
+    if MOMENT_FIELDS[field] and n and n>10^8 then return (date or os.date)(i==2 and "%Y-%m-%d %H:%M:%S" or "%d.%m.%Y %H:%M:%S",n) end
     if field=="quality" and n and QUALITY[n+1] then return QUALITY[n+1][i] end
     if (field=="levelDiff") and n then return n>0 and "+"..n or tostring(n) end
     if field=="itemClass" and n then return className(n) or (ITEM_CLASS[n] and ITEM_CLASS[n][i]) or ((i==2 and "Class " or "Warenklasse ")..n) end
@@ -2994,9 +3296,9 @@ P.SOURCE_GROUPS={
         {"combat.kills","combat.units","combat.encounters","character.state"}},
     {{"Gold und Beute","Gold and loot"},{"money","wallet","bag_value","bag_items","loot","gather","farm_values","fishing","crafts"},
         {"economy.money","economy.windows","economy.auction","economy.mail","economy.trade","economy.prices","items.loot","items.actions","items.inventory"}},
-    {{"Fortschritt","Progress"},{"xp","quests","quest_objectives","quest_items","achievements","collection","gear","pets","key_bindings","action_slots"},
+    {{"Fortschritt","Progress"},{"xp","standings","quests","quest_objectives","quest_items","achievements","collection","gear","pets","key_bindings","action_slots"},
         {"character.progress","character.gear","character.build","quests","items.appearance"}},
-    {{"Unterwegs","Travel"},{"zones","movement","activity","intervals","span_time"},
+    {{"Unterwegs","Travel"},{"zones","dungeon_visits","movement","activity","intervals","span_time"},
         {"world.movement","world.zones","world.travel","world.map","world.time"}},
     {{"Spieler und PvP","Players and PvP"},{"players","looks","groupmates","duels","pvp_week","pvp_queue","pvp_match","pvp_objective"},
         {"combat.players","combat.pvp","social.group","social.guild","social.friends","social.seen","social.chat"}},

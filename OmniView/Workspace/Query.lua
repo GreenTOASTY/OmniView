@@ -24,9 +24,15 @@ local AGG={count=true,sum=true,avg=true,min=true,max=true,distinct=true,latest=t
     median=true,percentile=true,stddev=true,variance=true,spread=true}
 -- E09 (catalog extension 14.12.2026): measures that need every value, not a running sum
 local LIST_AGG={median=true,percentile=true,stddev=true,variance=true,spread=true}
+Q.TEXT_VIEWS={metric=true,list=true,table=true,timeline=true}
 local INNER_AGG={count=true,sum=true,avg=true,min=true,max=true,distinct=true,latest=true}
 local DERIVE={gap=true,diff=true}
-local MEASURE_KEYS={agg=true,field=true,p=true,derive=true,of=true}
+local MEASURE_KEYS={agg=true,field=true,p=true,derive=true,of=true,clock=true}
+-- R4-189: the clock of a measure. left = a recorded remaining time, counted on from its record (record time + FIELD - now);
+-- until = FIELD is a point in time (FIELD - now); since = time passed since the point in time FIELD.
+-- What has run out does not count for left and until.
+local CLOCK={left=true,["until"]=true,since=true}
+Q.CLOCK=CLOCK
 Q.MAX_GROUP_PARTS=3
 Q.MAX_BINS=24
 local OPS={eq=true,ne=true,lt=true,le=true,gt=true,ge=true,["in"]=true,contains=true}
@@ -146,6 +152,9 @@ Q.checkRange=checkRange
 local function source(id)
     if type(id)~="string" then return end
     if not P.sources[id] and P.isRaw(id) then P.syncRaw() end
+    if not P.sources[id] and id:sub(1,7)=="raw:ev." then P.defineEvents(id) end
+    if not P.sources[id] and id:sub(1,8)=="list:ev." then P.defineEvents("raw:"..id:sub(6)) end
+    if not P.sources[id] and P.isList(id) then P.genericList(P.RAW..id:sub(#P.LIST+1)) end
     if not P.sources[id] and P.isSpans and P.isSpans(id) then P.defineSpans(id) end
     return P.sources[id]
 end
@@ -403,6 +412,11 @@ function Q.checkQuery(q)
         if m.derive~=nil and m.of~=nil then return nil,"measure derive" end
         if m.agg=="distinct" then return nil,"measure" end
     end
+    if m.clock~=nil then
+        if not CLOCK[m.clock] or m.derive~=nil or m.of~=nil or m.agg=="distinct" then return nil,"measure clock" end
+        local known=numeric(m.field)
+        if not known or (known~="seconds" and (known~="number" or m.clock=="left")) then return nil,"measure clock field" end
+    end
     if m.derive~=nil then
         -- E08: change to the previous record (within the same group)
         if not DERIVE[m.derive] then return nil,"measure derive" end
@@ -435,10 +449,13 @@ function Q.checkQuery(q)
         unit="count"
     else
         unit=numeric(m.field)
+        -- R4-189: the newest word of a text field (last whisperer, home inn, title) is a value as well
+        if not unit and m.agg=="latest" and fields[m.field] and not m.clock then unit="text" end
         if not unit then return nil,"measure field" end
+        if m.clock then unit="seconds" end
     end
     if m.agg=="variance" then unit="number" end
-    if q.sort~=nil and q.sort~="value" and q.sort~="key" then return nil,"sort" end
+    if q.sort~=nil and q.sort~="value" and q.sort~="key" and q.sort~="asc" then return nil,"sort" end
     if q.limit~=nil and not (isInt(q.limit) and q.limit>=1 and q.limit<=Q.MAX_LIMIT) then return nil,"limit" end
     return unit
 end
@@ -469,6 +486,11 @@ function Q.check(node,defs)
         if type(n)~="table" then return nil,"node" end
         if n.const~=nil then
             if type(n.const)~="number" or n.const~=n.const or math.abs(n.const)>1e15 then return nil,"const" end
+            return n.unit or "number"
+        elseif n.now~=nil then
+            -- R4-189: the current moment in seconds since 1970, like the field t
+            if n.now~=true then return nil,"now" end
+            for k in pairs(n) do if k~="now" and k~="unit" then return nil,"now key "..tostring(k) end end
             return n.unit or "number"
         elseif n.var~=nil then
             for k in pairs(n) do if k~="var" and k~="unit" then return nil,"var key "..tostring(k) end end
@@ -501,10 +523,12 @@ function Q.check(node,defs)
             if type(n.args)~="table" or #n.args~=2 then return nil,"args" end
             local a,e1=walk(n.args[1],depth+1); if not a then return nil,e1 end
             local b,e2=walk(n.args[2],depth+1); if not b then return nil,e2 end
+            if a=="text" or b=="text" then return nil,"text in a calculation" end
             return combine(n.op,a,b)
         elseif UNARY[n.op] then
             if type(n.args)~="table" or #n.args~=1 then return nil,"args" end
             local a,e=walk(n.args[1],depth+1); if not a then return nil,e end
+            if a=="text" then return nil,"text in a calculation" end
             if n.op=="per_hour" then
                 if n.time~=nil and n.time~="active" then return nil,"time" end
                 -- R4-35: its own period, e.g. the pace of the last 10 minutes next to the whole run
@@ -686,14 +710,29 @@ local function aggregate(acc,m,rec,quest,questActor,related)
         aggregate(a,m.of,rec,quest,questActor,related)
         return
     end
-    if m.agg=="count" then acc.n=acc.n+1; return end
+    if m.agg=="count" and not m.clock then acc.n=acc.n+1; return end
     if m.agg=="distinct" then
         local v=valueOf(rec,m.field,quest,questActor,related)
         if v~=nil and not acc.set[v] then acc.set[v]=true; acc.n=acc.n+1 end
         return
     end
     local v=valueOf(rec,m.field,quest,questActor,related)
+    if m.agg=="latest" and (type(v)=="string" or type(v)=="boolean") then
+        acc.n=acc.n+1
+        local t=tonumber(rec.t) or 0
+        if acc.latestT==nil or t>=acc.latestT then acc.latestT,acc.latest=t,v end
+        return
+    end
     if type(v)~="number" then return end
+    -- the sums keep the point in time; only the result handed out is counted from now (clocked)
+    if m.clock and m.clock~="since" then
+        if m.clock=="left" then v=v+(tonumber(rec.t) or 0) end
+        -- "latest" first finds the newest record and then asks whether that one still runs
+        if m.agg~="latest" then
+            if v<=acc.now then return end
+            acc.ends=acc.ends and math.min(acc.ends,v) or v
+        end
+    end
     acc.n=acc.n+1
     acc.sum=acc.sum+v
     acc.min=acc.min and math.min(acc.min,v) or v
@@ -742,6 +781,10 @@ end
 Q.overList=overList
 
 local function final(acc,m)
+    if m.clock and m.clock~="since" and m.agg=="latest" and acc.n>0 then
+        if acc.latest<=acc.now then return nil end
+        acc.ends=acc.latest
+    end
     if m.derive then
         local series=acc.series or {}
         table.sort(series,function(a,b) if a.t~=b.t then return a.t<b.t end return a.i<b.i end)
@@ -1162,6 +1205,33 @@ end
 
 -- A live distance total combines the cached journal value with the still-open movement block.
 -- Keep the preview out of the query cache: it changes without a new journal row and vanishes on flush.
+-- R4-189: the kept result holds points in time, so it stays right until the first of them has passed. What is
+-- handed out is counted from this second.
+local function clocked(result,m)
+    if not m.clock or m.agg=="count" or LIST_AGG[m.agg] and m.agg~="median" and m.agg~="percentile" then return result end
+    local t,sign=now(),m.clock=="since" and -1 or 1
+    local function turn(v,n)
+        if type(v)~="number" then return v end
+        return math.max(0,sign*(v-t*(m.agg=="sum" and n or 1)))
+    end
+    local out={}
+    for k,v in pairs(result) do out[k]=v end
+    out.value=turn(result.value,result.n)
+    if result.rows then
+        out.rows={}
+        for i,row in ipairs(result.rows) do
+            local new={}
+            for k,v in pairs(row) do new[k]=v end
+            new.value=turn(row.value,row.n)
+            if row.cells then
+                new.cells={}
+                for j,v in pairs(row.cells) do new.cells[j]=turn(v,row.counts and row.counts[j] or 1) end
+            end
+            out.rows[i]=new
+        end
+    end
+    return out
+end
 local function addLiveDistance(result,actor)
     local yards=P.pendingDistance(result.from,result.to,actor)
     if yards==nil then return result end
@@ -1205,9 +1275,9 @@ function Q.run(q,parentRange,scope,pivot)
         q.source=="loot" and scope and scope.priceKey or false,
         quest or false,questActor or false,I and I.stamp() or 0})
     local hit=cache[key]
-    if hit and (not open or from==hit.from or from>hit.from and (not hit.earliest or hit.earliest>=from)) then
+    if hit and (not hit.ends or hit.ends>now()) and (not open or from==hit.from or from>hit.from and (not hit.earliest or hit.earliest>=from)) then
         hit.from,hit.to=from,to
-        return liveDistance and addLiveDistance(hit,actor) or hit
+        return liveDistance and addLiveDistance(hit,actor) or clocked(hit,m)
     end
     local result={unit=unit,coverage=cov,from=from,to=to}
     if q.source=="combat_time" then
@@ -1258,7 +1328,11 @@ function Q.run(q,parentRange,scope,pivot)
         end
         return remember(key,result)
     end
-    local groups,total={},{n=0,sum=0,set={}}
+    local clockNow=m.clock and now() or nil
+    local function ends(acc)
+        if acc.ends then result.ends=result.ends and math.min(result.ends,acc.ends) or acc.ends end
+    end
+    local groups,total={},{n=0,sum=0,set={},now=clockNow}
     local pivotIndex={}
     if pivot then result.columns={} end
     local complete=eachMatch(q,actor,from,to,more,quest,questActor,function(rec,related)
@@ -1268,7 +1342,7 @@ function Q.run(q,parentRange,scope,pivot)
             local k,o=keyOf(rec,q.group,quest,questActor,related)
             if k~=nil then
                 local acc=groups[k]
-                if not acc then acc={n=0,sum=0,set={},ord=o}; groups[k]=acc end
+                if not acc then acc={n=0,sum=0,set={},ord=o,now=clockNow}; groups[k]=acc end
                 aggregate(acc,m,rec,quest,questActor,related)
                 if pivot then
                     local col=keyOf(rec,pivot,quest,questActor,related)
@@ -1280,7 +1354,7 @@ function Q.run(q,parentRange,scope,pivot)
                         end
                         if index then
                             acc.cells=acc.cells or {}
-                            local cell=acc.cells[index] or {n=0,sum=0,set={}}
+                            local cell=acc.cells[index] or {n=0,sum=0,set={},now=clockNow}
                             acc.cells[index]=cell
                             aggregate(cell,m,rec,quest,questActor,related)
                         else result.moreColumns=true end
@@ -1294,6 +1368,7 @@ function Q.run(q,parentRange,scope,pivot)
         return remember(key,result)
     end
     result.value=final(total,m)
+    ends(total)
     -- Nothing observable in an archived or switched-off range: no value instead of a false 0.
     if total.n==0 and (cov.status=="archived" or cov.status=="off" or (cov.status=="empty" and (q.joins or cov.log))) then result.value=nil end
     result.n=total.n
@@ -1303,9 +1378,15 @@ function Q.run(q,parentRange,scope,pivot)
             local row={key=k,value=final(acc,m),n=acc.n,ord=acc.ord}
             if acc.cells then
                 row.cells={}
-                for j,cell in pairs(acc.cells) do row.cells[j+1]=final(cell,m) end
+                if m.clock then row.counts={} end
+                for j,cell in pairs(acc.cells) do
+                    row.cells[j+1]=final(cell,m)
+                    if m.clock then row.counts[j+1]=cell.n; ends(cell) end
+                end
             end
-            rows[#rows+1]=row
+            ends(acc)
+            -- a group where nothing runs any more is gone, not zero
+            if not (m.clock and (acc.n==0 or row.value==nil)) then rows[#rows+1]=row end
         end
         -- R4-07: minutes without records are 0 bars (count and sum), and the newest minutes are kept,
         -- so "one bar per minute, the last 60 minutes" shows a steady time axis.
@@ -1334,7 +1415,18 @@ function Q.run(q,parentRange,scope,pivot)
                 return tostring(a.key)<tostring(b.key)
             end
             local x,y=a.value or -math.huge,b.value or -math.huge
-            if x~=y then return x>y end
+            if unit=="text" then
+                x,y=tostring(b.value),tostring(a.value)
+                if x==y then return tostring(a.key)<tostring(b.key) end
+                return y<x
+            end
+            -- "since" keeps the point in time: the longest ago is the smallest number
+            local up=q.sort=="asc"
+            if m.clock=="since" and m.agg~="count" and not LIST_AGG[m.agg] then up=not up end
+            if x~=y then
+                if up then return (a.value or math.huge)<(b.value or math.huge) end
+                return x>y
+            end
             return tostring(a.key)<tostring(b.key)
         end)
         if newest and byKey and #rows>(q.limit or 60) then
@@ -1345,7 +1437,7 @@ function Q.run(q,parentRange,scope,pivot)
         result.rows=rows
     end
     remember(key,result)
-    return liveDistance and addLiveDistance(result,actor) or result
+    return liveDistance and addLiveDistance(result,actor) or clocked(result,m)
 end
 
 -- M5 timeline: the single records of a query in time order (the newest `max`, default 60), each
@@ -1403,6 +1495,12 @@ function Q.events(q,parentRange,scope,max,before,frozen)
         if before and not earlier(event,before) then return end
         if label then event.label=valueOf(rec,label,quest,questActor,related) end
         if m.field then event.value=valueOf(rec,m.field,quest,questActor,related) end
+        if m.clock then
+            local v=type(event.value)=="number" and event.value
+            if v and m.clock=="left" then v=v+rec.t end
+            if v and m.clock~="since" and v<=now() then return end
+            event.value=v and math.max(0,m.clock=="since" and now()-v or v-now()) or nil
+        end
         keep(event)
     end,q.joins~=nil)
     if not complete then
@@ -1464,7 +1562,7 @@ function Q.checkHeatmap(q)
     local unit,err=Q.checkQuery(q)
     if not unit then return nil,err end
     local measure=measureOf(q)
-    if q.group or q.joins or q.span or q.sort or q.limit or measure.derive or measure.of or not HEAT_MEASURES[measure.agg] then
+    if q.group or q.joins or q.span or q.sort or q.limit or measure.derive or measure.of or measure.clock or not HEAT_MEASURES[measure.agg] then
         return nil,"heatmap-measure"
     end
     local fields=P.sources[q.source].fields
@@ -1650,7 +1748,7 @@ function Q.checkHistogram(q)
     local g=q.group
     local m=measureOf(q)
     if type(g)~="table" or not g.step and (type(g.bins)~="table" or #g.bins<2) or m.agg~="count"
-        or m.derive or m.of or m.field or q.limit or q.sort or q.joins or q.span then return nil,"histogram-bins" end
+        or m.derive or m.of or m.clock or m.field or q.limit or q.sort or q.joins or q.span then return nil,"histogram-bins" end
     for _,boundary in ipairs(g.bins or {}) do
         if boundary==math.huge or boundary==-math.huge then return nil,"histogram-bins" end
     end
@@ -1777,7 +1875,7 @@ function Q.checkBoxplot(q)
     local unit,err=Q.checkQuery(q)
     if not unit then return nil,err end
     local measure=measureOf(q)
-    if measure.agg~="median" or measure.derive or q.group or q.limit or q.sort then return nil,"boxplot-measure" end
+    if measure.agg~="median" or measure.derive or measure.clock or q.group or q.limit or q.sort then return nil,"boxplot-measure" end
     return unit
 end
 
@@ -1861,7 +1959,7 @@ function Q.checkFlow(flow)
     local unit,err=Q.checkQuery(q)
     if not unit then return nil,err end
     local m=measureOf(q)
-    if q.group or q.limit or q.sort or not isRowSource(q.source) or m.of or m.derive
+    if q.group or q.limit or q.sort or not isRowSource(q.source) or m.of or m.derive or m.clock
         or m.agg~="count" and m.agg~="sum" and m.agg~="latest" then return nil,"flow-measure" end
     local fields=Q.fields(q)
     if not flowEndpoint(flow.from,fields) or not flowEndpoint(flow.to,fields) then return nil,"flow-endpoint" end
@@ -1926,6 +2024,7 @@ local function evaluate(node,defs,range,scope,unit,lookup)
     end
     local function eval(n)
         if n.const~=nil then return n.const end
+        if n.now then return now() end
         -- references are replaced before (WorkspaceControls.resolve); outside a workspace the defaults apply
         if n.var then return 0 end
         if n.switch then return eval(n.default) end
@@ -1985,7 +2084,7 @@ function Q.groupPlan(node,defs,group)
     local function walk(n)
         if seen[n] then return true end
         seen[n]=true
-        if n.const~=nil or n.var then return true end
+        if n.const~=nil or n.var or n.now then return true end
         if n.switch then
             for _,case in pairs(n.cases) do
                 local ok,why=walk(case)

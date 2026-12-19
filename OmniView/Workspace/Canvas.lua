@@ -118,7 +118,7 @@ function M.validate(canvas,defs)
     end
     local ALLOWED={type=true,role=true,x=true,y=true,w=true,h=true,x2=true,y2=true,shape=true,fill=true,stroke=true,width=true,radius=true,
         points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,query=true,symbols=true,rows=true,
-        columns=true,toggle=true,header=true,series=true,bars=true,axis=true,pivot=true,
+        columns=true,toggle=true,header=true,series=true,bars=true,axis=true,title=true,pivot=true,
         visible=true,reset=true,control=true,var=true,label=true,value=true,options=true,min=true,max=true,step=true,
         category=true,auto=true,model=true}
     local names={}
@@ -127,6 +127,7 @@ function M.validate(canvas,defs)
         if type(p)~="table" then err(where) else
             for k in pairs(p) do if not ALLOWED[k] then err(where,tostring(k)) end end
             local c={type=p.type}
+            if p.title~=nil and p.type~="chart" then err(where,"title") end
             if p.type~="control" then
                 for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto"}) do if p[k]~=nil then err(where,k) end end
             end
@@ -191,6 +192,7 @@ function M.validate(canvas,defs)
                 if p.bars~=nil then
                     if type(p.bars)~="boolean" or (p.bars and p.series~=nil) then err(where,"bars") else c.bars=p.bars or nil end
                 end
+                if p.title~=nil then if p.title=="" or text(p.title,40) then c.title=p.title=="" and "" or text(p.title,40) else err(where,"title") end end
                 if p.axis~=nil then if type(p.axis)~="boolean" then err(where,"axis") else c.axis=p.axis end end
                 if p.series~=nil then
                     if not isList(p.series) or #p.series<1 or #p.series>5 then err(where,"series")
@@ -565,17 +567,17 @@ end
 -- The free surface explained for an AI (part of WorkspaceSpec.describe).
 function M.describe()
     return [=[## Free surface ("view":"canvas", component/2)
-One element of freely placed pieces (notepad with checklist, table with switches, numbers, line chart): no top-level query or formula, instead "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h in per mille of the element (0-1000 from top left), colours "#rrggbb".
-Define the background: base colour and border in canvas.background, artwork (paper, clip) as shapes with role "background"; role "shape" = selectable, movable, resizable and reorderable on its own. Shapes start behind content. Every text, value, chart, checklist, table and control gets its own box; shapes only for artwork. A full-size functional piece keeps its own menu.
+One element of freely placed pieces: no top-level query or formula, instead "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
+Base colour and border go in canvas.background, only the paper itself as shapes with role "background"; every other shape gets role "shape" = movable and deletable on its own. Never draw text into the background: every text, value, chart, list, table and control is a piece with its own box.
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
 - {type:"shape", role: background/shape, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width (paper clip, ring)
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
 - {type:"value", x,y,w,h, formula, unit, size, color, align}
-- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (columns from zero, not with series), axis:false (hides title, value lines, first/last entry, else shown when there is room)}. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance: wallet, latest balance, one character. Loot value is not current inventory.
+- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading, "" = none), axis:false (hides heading, value lines, first/last entry)}. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; check = empty/check, status = empty/check/cross/warn (green tick, red cross, yellow !); a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only) = switch per row changing its valuation and value; exactly one loot table grouped by item with toggle controls all loot values of the canvas; states vendor, auction, farm, none (ignore). Item value table: key, quantity formula, unit price formula, total value, toggle. Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets its own matching key field, own where, range, measure; missing keys or zero divisors show a dash. Max 100 columns; more scrolls with the wheel (Shift = sideways), never shrink text for long lists. "pivot":"map" = measure by row group with a second field as columns (up to 10 values in order of appearance plus total, ellipsis if cut; no toggle; give normal columns to switch back).
-- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side.
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction, farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle).
+- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts", as for view model.
 - "collapse":true beside "items" = arrow top right folds the element to just the arrow.
 Build ONE element: stopwatch, figure and fold arrow go on the surface with the numbers they drive.]=]
 end

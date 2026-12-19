@@ -29,7 +29,7 @@ local TEXT={
         C_JOIN_LIMIT="Zu viele Datensätze für diese Verknüpfung.",
         CREATE_JOINS="Verknüpfen (%d)",CREATE_JOIN_TIME="Zeitlich verknüpfen",CREATE_JOIN_KIND="Art der Zeitverknüpfung",CREATE_WITHIN="Zeitfenster: %s",CREATE_WITHIN_ANY="beliebig weit",JOIN_T_DURING="liegt in dieser Zeitspanne",JOIN_T_OVERLAP="überschneidet sich",JOIN_T_BEFORE="davor (Zeitfenster)",JOIN_T_AFTER="danach (Zeitfenster)",JOIN_T_ASOF="letzter Eintrag davor",CREATE_MORE="Mehr …",TIP_CREATE_MORE="Weitere Rechenarten: Perzentil, Abstand oder Änderung zum vorherigen Eintrag, erst je Gruppe rechnen, weitere Gruppen, Werteklassen und ein eigener Zeitraum für diesen Wert.",
         CALC_TITLE="Weitere Berechnung · Wert %d",CALC_P="Perzentil (1–99):",CALC_BASE="Gerechnet wird über:",CALC_EACH="jeden Eintrag",CALC_GAP="Abstand zum vorigen (s)",CALC_DIFF="Änderung zum vorigen",
-        CALC_OF="Erst je Gruppe rechnen, dann darüber:",CALC_OF_OFF="aus",CALC_OF_GROUP="je %s",CALC_GROUPS="Weitere Gruppen (Tabelle, Balken …):",CALC_NONE="keine",
+        CALC_OF="Erst je Gruppe rechnen, dann darüber:",COUNT_DAYS="%d T %d h",DATE_TIME="%d.%m. %H:%M",CALC_CLOCK_off="Uhr: aus",CALC_CLOCK_left="Restzeit (läuft weiter)",CALC_CLOCK_until="Zeit bis dahin",CALC_CLOCK_since="Zeit seitdem",CALC_OF_OFF="aus",CALC_OF_GROUP="je %s",CALC_GROUPS="Weitere Gruppen (Tabelle, Balken …):",CALC_NONE="keine",
         CALC_CLASS="Werteklassen für Gruppe:",CALC_CLASS_HINT="Schritt (100) oder Grenzen (0,100,1000)",CALC_CLASS_SET="Setzen",CALC_CLASS_OFF="Entfernen",CALC_CLASS_BAD="Bitte eine Zahl oder steigende Grenzen mit Komma eingeben.",CALC_CLASS_FIELD="Werteklassen gehen nur bei einer Gruppe nach einem Zahlenfeld (z. B. Betrag, Stufe).",
         CALC_RANGE="Zeitraum nur dieses Werts:",SPAN_TITLE="Zeitspannen bilden",SPAN_HINT="Macht aus Einträgen einer Quelle Zeitspannen, z. B. Ausrüstungsstände, Gruppenmitgliedschaft oder Sichtungen. Eine Zeitspanne endet spätestens mit ihrer Sitzung.",SPAN_SOURCE="Aus Quelle:",SPAN_BY_LABEL="Getrennt je:",SPAN_BY_NONE="– (alle zusammen)",SPAN_BY="je %s",SPAN_R_NEXT="bis zum nächsten",SPAN_R_PAIR="von Wert bis Wert",SPAN_R_GAP="mit kleinem Abstand",SPAN_FIELD="Feld …",SPAN_ON="Beginn bei …",SPAN_OFF="Ende bei …",SPAN_GAP="Höchstens so viele Sekunden Abstand:",SPAN_USE="Übernehmen",SPAN_COUNT="%s: %d Zeitspannen",SPAN_MISSING="Bitte die Angaben vervollständigen.",SPAN_MAKE="Zeitspannen bilden …",SPAN_NAME_NEXT="%s bis zum nächsten",SPAN_NAME_PAIR="%s von %s bis %s",SPAN_NAME_GAP="%s (Abstand ≤ %d s)",CREATE_UNIQUE="Paare: %s",CREATE_UNIQUE_OFF="alle Treffer",CALC_SPAN="Nur Einträge innerhalb von:",CALC_SPAN_OFF="– (alle Einträge)",CALC_SET_OWN="Eigene Zeitspannen (alle)",CALC_SET_CAT="Eigene Zeitspannen: %s",CALC_SET_COMBAT="Kämpfe",CALC_SET_ACTIVE="Aktive Spielzeit",CALC_AND="und in",CALC_OR="oder in",CALC_MINUS="abzüglich (z. B. Kämpfe, Pausen):",CALC_R_MIN="Letzte %s Minuten",CALC_R_HOURS="Letzte %s Stunden",CALC_R_DAYS="Letzte %s Tage",CALC_RANGE_CARD="wie die Komponente",CALC_SHIFT="Zeiträume davor:",CALC_DONE="Fertig",CALC_BAD="So nicht berechenbar: %s",CALC_OK="Passt.",
         RANGE_YESTERDAY="Gestern",RANGE_CALWEEK="Diese Woche",RANGE_LASTWEEK="Letzte Woche",RANGE_MONTH="Dieser Monat",RANGE_LASTMONTH="Letzter Monat",RANGE_30="30 Tage",CREATE_JOIN_ADD="Quelle hinzufügen",
@@ -92,7 +92,7 @@ local TEXT={
         ORIGIN_builtin="eingebaut",ORIGIN_own="eigene",ORIGIN_import="importiert",
         V_METRIC="Kennzahl",V_LIST="Liste",V_BAR="Balken",V_LINE="Linie",V_TABLE="Tabelle",V_TIMELINE="Zeitleiste",V_MAP="Karte",V_MODEL="3D-Figur",STEP_1="Daten",STEP_2="Filter",STEP_3="Rechnen",STEP_4="Sortieren",STEP_5="Bedienung",
         STEP_HINT_1="Worum geht es? Wähle die Daten und verbinde bei Bedarf weitere.",STEP_HINT_2="Was soll zählen? Ohne Filter zählt alles.",STEP_HINT_3="Was wird ausgerechnet und wofür je eine Zeile?",STEP_HINT_4="Was steht oben und wie viele Zeilen?",STEP_HINT_5="Knöpfe und Felder, die Filter und Zeiträume steuern.",
-        STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
+        STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
         STEP_CONTROL_NEW="Neues Bedienelement",STEP_PANEL="Bedienfeld",STEP_CONTROLS="In diesem Workspace vorhanden. Du findest sie beim Filterwert, beim Zeitraum und bei der Bewertung unter „Steuerwert“:",STEP_NO_CONTROLS="Noch keines vorhanden. Ein neues Bedienelement wird als eigene Karte in den Workspace gelegt. Danach kannst du es beim Filterwert, beim Zeitraum und bei der Bewertung auswählen.",
         CREATE_CONTROL="Steuerwert: %s",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
         IMP_READY="bereit",
@@ -191,7 +191,7 @@ local TEXT={
         C_JOIN_LIMIT="Too many records for this join.",
         CREATE_JOINS="Joins (%d)",CREATE_JOIN_TIME="Link by time",CREATE_JOIN_KIND="Kind of time link",CREATE_WITHIN="Window: %s",CREATE_WITHIN_ANY="any distance",JOIN_T_DURING="lies in this time span",JOIN_T_OVERLAP="overlaps",JOIN_T_BEFORE="before (window)",JOIN_T_AFTER="after (window)",JOIN_T_ASOF="last record before",CREATE_MORE="More …",TIP_CREATE_MORE="More calculations: percentile, gap or change to the previous record, calculate per group first, more groups, value classes and an own period for this value.",
         CALC_TITLE="More calculation · value %d",CALC_P="Percentile (1–99):",CALC_BASE="Calculated over:",CALC_EACH="every record",CALC_GAP="gap to previous (s)",CALC_DIFF="change to previous",
-        CALC_OF="Calculate per group first, then over that:",CALC_OF_OFF="off",CALC_OF_GROUP="per %s",CALC_GROUPS="More groups (table, bars …):",CALC_NONE="none",
+        CALC_OF="Calculate per group first, then over that:",COUNT_DAYS="%d d %d h",DATE_TIME="%d %b %H:%M",CALC_CLOCK_off="Clock: off",CALC_CLOCK_left="Time left (keeps running)",CALC_CLOCK_until="Time until then",CALC_CLOCK_since="Time since then",CALC_OF_OFF="off",CALC_OF_GROUP="per %s",CALC_GROUPS="More groups (table, bars …):",CALC_NONE="none",
         CALC_CLASS="Value classes for group:",CALC_CLASS_HINT="Step (100) or limits (0,100,1000)",CALC_CLASS_SET="Set",CALC_CLASS_OFF="Remove",CALC_CLASS_BAD="Please enter a number or rising limits separated by commas.",CALC_CLASS_FIELD="Value classes only work for a group by a number field (e.g. amount, level).",
         CALC_RANGE="Period of this value only:",SPAN_TITLE="Form time spans",SPAN_HINT="Turns records of a source into time spans, e.g. equipment states, group membership or sightings. A span ends with its session at the latest.",SPAN_SOURCE="From source:",SPAN_BY_LABEL="Separately per:",SPAN_BY_NONE="– (all together)",SPAN_BY="per %s",SPAN_R_NEXT="until the next",SPAN_R_PAIR="from value to value",SPAN_R_GAP="with small gaps",SPAN_FIELD="Field …",SPAN_ON="Start at …",SPAN_OFF="End at …",SPAN_GAP="At most this many seconds apart:",SPAN_USE="Use",SPAN_COUNT="%s: %d time spans",SPAN_MISSING="Please complete the details.",SPAN_MAKE="Form time spans …",SPAN_NAME_NEXT="%s until the next",SPAN_NAME_PAIR="%s from %s to %s",SPAN_NAME_GAP="%s (gap ≤ %d s)",CREATE_UNIQUE="Pairs: %s",CREATE_UNIQUE_OFF="all matches",CALC_SPAN="Only records inside:",CALC_SPAN_OFF="– (all records)",CALC_SET_OWN="Own time spans (all)",CALC_SET_CAT="Own time spans: %s",CALC_SET_COMBAT="Fights",CALC_SET_ACTIVE="Active play time",CALC_AND="and in",CALC_OR="or in",CALC_MINUS="minus (e.g. fights, breaks):",CALC_R_MIN="Last %s minutes",CALC_R_HOURS="Last %s hours",CALC_R_DAYS="Last %s days",CALC_RANGE_CARD="like the component",CALC_SHIFT="Periods before:",CALC_DONE="Done",CALC_BAD="Cannot be calculated like this: %s",CALC_OK="Fits.",
         RANGE_YESTERDAY="Yesterday",RANGE_CALWEEK="This week",RANGE_LASTWEEK="Last week",RANGE_MONTH="This month",RANGE_LASTMONTH="Last month",RANGE_30="30 days",CREATE_JOIN_ADD="Add source",
@@ -252,7 +252,7 @@ local TEXT={
         ORIGIN_builtin="built-in",ORIGIN_own="own",ORIGIN_import="imported",
         V_METRIC="Figure",V_LIST="List",V_BAR="Bars",V_LINE="Line",V_TABLE="Table",V_TIMELINE="Timeline",V_MAP="Map",V_MODEL="3D figure",STEP_1="Data",STEP_2="Filter",STEP_3="Calculate",STEP_4="Order",STEP_5="Controls",
         STEP_HINT_1="What is it about? Choose the data and link more if needed.",STEP_HINT_2="What should count? Without a filter everything counts.",STEP_HINT_3="What is calculated, and one row for each what?",STEP_HINT_4="What comes first and how many rows?",STEP_HINT_5="Buttons and fields that steer filters and periods.",
-        STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
+        STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
         STEP_CONTROL_NEW="New control",STEP_PANEL="Controls",STEP_CONTROLS="Available in this workspace. You find them as \"Control\" when choosing a filter value, the period or the valuation:",STEP_NO_CONTROLS="None yet. A new control is placed in the workspace as its own card. Afterwards you can choose it for a filter value, the period and the valuation.",
         CREATE_CONTROL="Control: %s",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
         IMP_READY="ready",
@@ -353,6 +353,17 @@ local FORMAT={
     ["copper/h"]=function(v) return v and money(v).." /h" or "–" end,
     ["xp/h"]=function(v) return v and L.number(v).." "..T("XP_UNIT").."/h" or "–" end,
     seconds=function(v) return v and L.duration(v) or "–" end,
+    -- R4-189: what is left, always in the two units that matter; points in time
+    countdown=function(v)
+        if type(v)~="number" or v~=v or math.abs(v)>=2^53 then return "–" end
+        v=math.max(0,math.floor(v))
+        local d,h,m=math.floor(v/86400),math.floor(v%86400/3600),math.floor(v%3600/60)
+        if d>0 then return string.format(T("COUNT_DAYS"),d,h) end
+        if h>0 then return string.format("%d h %02d min",h,m) end
+        return string.format("%d:%02d min",m,v%60)
+    end,
+    time=function(v) return type(v)=="number" and v>0 and v<2^40 and date("%H:%M",v) or "–" end,
+    datetime=function(v) return type(v)=="number" and v>0 and v<2^40 and date(T("DATE_TIME"),v) or "–" end,
     number=function(v) return v and L.number(math.floor(v*100+0.5)/100) or "–" end,
     xp=function(v) return v and L.number(v).." "..T("XP_UNIT") or "–" end,
     ratio=function(v) return v and L.number(math.floor(v*1000+0.5)/10).." %" or "–" end,
@@ -360,6 +371,13 @@ local FORMAT={
     ["copper/count"]=money,
     ["xp/count"]=function(v) return v and L.number(math.floor(v+0.5)).." "..T("XP_UNIT") or "–" end,
 }
+FORMAT.text=function(v)
+    if v==nil or v=="" then return "–" end
+    return type(v)=="string" and v or ns.WorkspaceProvider.keyLabel(nil,v,L.lang and L.lang() or "de")
+end
+for _,field in ipairs({"item","spell","quest","npc"}) do
+    FORMAT[field]=function(v) return type(v)=="number" and ns.WorkspaceProvider.keyLabel(field,v,L.lang and L.lang() or "de") or "–" end
+end
 local function format(unit,v,style)
     if unit=="seconds" and style and style.durationClock and type(v)=="number" and v==v and math.abs(v)<2^53 then
         local seconds=math.floor(math.abs(v)+0.5)
@@ -722,7 +740,7 @@ local function plotArea(card,r,w,h,lo,hi)
     if not lines and #ticks>0 then
         lines={labels={}}
         card.axisLines=lines
-        lines.title=C.text(chart,"meta","muted")
+        lines.title=S.OwnText(C.text(chart,"meta","muted"))
         lines.title:SetPoint("TOPLEFT",chart,"TOPLEFT",0,0)
         lines.title:SetWordWrap(false)
     end
@@ -731,8 +749,12 @@ local function plotArea(card,r,w,h,lo,hi)
         for i=1,#lines do lines[i]:Hide(); lines.labels[i]:Hide() end
     end
     if #ticks==0 then return area end
-    area.full,area.h=true,h-14
-    lines.title:SetText(S.ChartTitle(r.def.query)); lines.title:SetWidth(w)
+    local titled=parts and parts.axisTitle
+    area.full,area.h=true,titled and (titled.hide or titled.own) and h-4 or h-14
+    lines.title:SetText(S.ChartTitle(r.def.query))
+    if not (titled and titled.own) then lines.title:SetWidth(w) end
+    if titled then S.SeatText(card,"axisTitle",lines.title,chart,function() lines.title:SetPoint("TOPLEFT",chart,"TOPLEFT",0,0); lines.title:SetWidth(w) end) end
+    local bare=parts and parts.axisTicks and parts.axisTicks.hide
     local gutter=0
     for i,v in ipairs(ticks) do
         local label=lines.labels[i]
@@ -745,15 +767,16 @@ local function plotArea(card,r,w,h,lo,hi)
         label:SetText(S.FormatTick(r.unit,v))
         gutter=math.max(gutter,label.GetStringWidth and label:GetStringWidth() or 0)
     end
-    gutter=math.min(math.floor(w*0.35),math.ceil(gutter)+6)
+    gutter=bare and 0 or math.min(math.floor(w*0.35),math.ceil(gutter)+6)
     area.x,area.w=gutter,w-gutter
     for i,v in ipairs(ticks) do
         local y=(v-lo)/(hi-lo)*area.h
         local label,rule=lines.labels[i],lines[i]
         label:ClearAllPoints()
         label:SetPoint("RIGHT",chart,"BOTTOMLEFT",gutter-5,math.max(5,y))
-        label:SetWidth(gutter-5)
+        label:SetWidth(math.max(1,gutter-5))
         label:Show()
+        S.PartInk(card,"axisTicks",label,"meta","muted")
         rule:ClearAllPoints()
         rule:SetPoint("BOTTOMLEFT",chart,"BOTTOMLEFT",gutter,y)
         rule:SetSize(math.max(1,area.w),1)
@@ -872,6 +895,7 @@ local function drawSankey(card,r,w,h)
                 label:SetText(col==2 and n.label or w<330 and format(r.unit,n.weight).."  "..n.label or n.label.."  "..format(r.unit,n.weight))
             else label:SetText(T("FLOW_MORE",ns.Locale.number(place.rest.count),format(r.unit,place.rest.sum))) end
             label:Show()
+            S.PartInk(card,"plotNames",label,"meta","text")
             local hit=layer.hits[used]
             if not hit then
                 hit=CreateFrame("Frame",nil,layer)
@@ -1039,6 +1063,8 @@ local function drawNetwork(card,r,w,h)
         frame.name,frame.info=n.label,format(r.unit,n.weight).." · "..T("FLOW_EDGES",ns.Locale.number(n.degree))
         frame.label:SetText(n.label)
         frame.label:SetShown(config.labels=="always" or (config.labels~="hover" and #nodes<=12))
+        frame.label.partHidden=nil
+        S.PartInk(card,"plotNames",frame.label,"meta","text")
         frame:Show()
     end
     for i=count+1,#layer.nodes do layer.nodes[i]:Hide() end
@@ -1100,6 +1126,76 @@ local function boxText(card,b,key,color)
     t:SetAllPoints(b); t:SetJustifyV("MIDDLE"); t:SetWordWrap(false)
     return t
 end
+-- R4-190: a text of an element can have its own wording ("{}" = what OmniView shows there). The drawing code goes on
+-- setting the live text; what appears is put together here.
+local function ownText(fs)
+    if rawget(fs,"ovOwn") then return fs end
+    local set=fs.SetText
+    fs.ovOwn=true
+    fs.SetText=function(self,v)
+        self.live=v or ""
+        set(self,ns.WorkspaceParts.words(rawget(self,"words"),self.live))
+        local refit=rawget(self,"refit")
+        if refit then refit() end
+    end
+    return fs
+end
+local function setWords(fs,words)
+    if rawget(fs,"words")==words or not rawget(fs,"ovOwn") then return end
+    fs.words=words
+    fs:SetText(rawget(fs,"live") or "")
+end
+-- Colour, size and visibility of a group of texts (names, values, axis numbers); the caller has set the usual colour.
+function S.PartInk(card,id,fs,font,color)
+    local e=rawget(card,"resolvedParts") and card.resolvedParts[id]
+    if not e then return end
+    if e.hide then fs:Hide() elseif rawget(fs,"partHidden") then fs:Show() end
+    fs.partHidden=e.hide or nil
+    if e.color then fs:SetTextColor(ns.WorkspaceTheme.rgb(e.color)); fs.partInked=true
+    elseif rawget(fs,"partInked") then
+        fs.partInked=nil
+        if color then fs:SetTextColor(ns.Theme.Color(color)) end
+    end
+    if e.fontSize and fs.SetFont then fs:SetFont(ns.WorkspaceChrome.FONT_TEXT,e.fontSize,""); fs.partSized=true
+    elseif rawget(fs,"partSized") then fs.partSized=nil; if fs.SetFontObject then fs:SetFontObject(ns.WorkspaceChrome.font(font or "small")) end end
+    if e.align and e.own then fs:SetJustifyH(e.align) end
+end
+-- Puts a text of the chart or the axis into the box of its part when it has a place of its own.
+local function seatText(card,id,fs,home,usual)
+    local e,b=rawget(card,"resolvedParts") and card.resolvedParts[id],rawget(card.box,id)
+    if not (e and b) then return end
+    setWords(fs,e.text)
+    if e.own then
+        if fs.SetParent then fs:SetParent(b) end
+        fs:ClearAllPoints(); fs:SetAllPoints(b); fs:SetJustifyH(e.align or "LEFT"); fs:SetJustifyV("MIDDLE")
+        fs.partSeated=true
+    elseif rawget(fs,"partSeated") then
+        fs.partSeated=nil
+        if fs.SetParent then fs:SetParent(home) end
+        fs:ClearAllPoints()
+        usual()
+    end
+    S.PartInk(card,id,fs,"meta","muted")
+end
+local SILENT=setmetatable({},{__index=function() return function() end end}) -- takes calls for a heading that stands elsewhere
+S.OwnText,S.SeatText=ownText,seatText
+local AXIS_PARTS={axisFirst={"first","BOTTOMLEFT"},axisTop={"top","CENTER"},axisLast={"last","BOTTOMRIGHT"}}
+local HEAD_PARTS={headKey="key",headValue="value",headCount="n",headShare="share"}
+local function seatInner(card)
+    if rawget(card,"first") and rawget(card.box,"axis") then
+        for id,a in pairs(AXIS_PARTS) do
+            local fs=card[a[1]]
+            seatText(card,id,fs,card.box.axis,function() fs:SetPoint(a[2],0,0) end)
+        end
+        local lines=rawget(card,"axisLines")
+        if lines then seatText(card,"axisTitle",lines.title,card.box.chart,function() lines.title:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",0,0) end) end
+    end
+    if rawget(card,"head") then
+        for id,key in pairs(HEAD_PARTS) do seatText(card,id,card.head[key],card.box.chart,function() if rawget(card,"placeHead") then card.placeHead() end end) end
+    end
+    if rawget(card,"figure") and card.figure.arrange then card.figure:arrange(card.resolvedParts) end
+    if rawget(card,"mapPanel") and card.mapPanel.seatParts then card.mapPanel:seatParts() end
+end
 local LOG_MESSAGES={period="C_LOG_NO_PERIOD",character="C_LOG_NO_CHARACTER",damage_missing="C_LOG_NO_DAMAGE",
     minutes_period="C_LOG_NO_MINUTES_PERIOD",minutes_missing="C_LOG_NO_MINUTES"}
 local function openLogHelp()
@@ -1107,6 +1203,13 @@ local function openLogHelp()
     if ns.UI.Help and S.views.help then ns.UI.Help.Select(S.views.help,"combatlog") end
 end
 
+-- the figure of a card (view "model" or a figure on a free surface) with its single texts and buttons
+function S.AdoptFigure(card,figure)
+    card.figure=figure
+    figure.ink=function(id,fs,font,color) S.PartInk(card,id,fs,font,color) end
+    for _,id in ipairs({"figName","figTime","figRace","figLook"}) do ownText(card[id]) end
+    if rawget(card,"resolvedParts") then S.PlaceInner(card) end
+end
 local function newCard(content,kind)
     local Theme,C=ns.Theme,ns.WorkspaceChrome
     local card=Theme.CreatePanel(content,"card","border")
@@ -1129,6 +1232,11 @@ local function newCard(content,kind)
         elseif button=="RightButton" then S.OpenItemMenu(card) end
     end)
     card.caption=boxText(card,card.box.caption,"meta","muted")
+    for _,id in ipairs({"title","meta","period","viewType","caption"}) do ownText(card[id]) end
+    for _,id in ipairs(ns.WorkspaceParts.INNER[kind] or {}) do
+        if not ns.WorkspaceParts.FIXED[id] then card.box[id]=box(card) end
+    end
+    if kind~="canvas" then card.box.toggle=box(card) end
     card.menu=CreateFrame("Button",nil,card)
     card.menu:SetSize(22,16); card.menu:SetPoint("TOPRIGHT",-5,-6)
     card.menu.glyph=C.glyph(card.menu,"dots",16); card.menu.glyph:SetPoint("CENTER")
@@ -1166,19 +1274,19 @@ local function newCard(content,kind)
     card.historyNotice:Hide()
     if kind=="metric" then
         card.box.value=box(card)
-        card.value=boxText(card,card.box.value,"value","accent")
+        card.value=ownText(boxText(card,card.box.value,"value","accent"))
     else
         card.box.chart=box(card)
     end
     local chart=card.box.chart
     if kind=="model" then
-        card.figure=ns.WorkspaceModelView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,card)
+        S.AdoptFigure(card,ns.WorkspaceModelView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,card))
     elseif kind=="timer" then
         -- E01/E02: stopwatch with start, pause, resume and stop; the spans feed the source "intervals"
-        card.timerTime=C.text(chart,"value","accent")
-        card.timerTime:SetPoint("TOPLEFT",0,0); card.timerTime:SetPoint("RIGHT",0,0); card.timerTime:SetJustifyH("LEFT")
-        card.timerLine=C.text(chart,"small","muted")
-        card.timerLine:SetPoint("TOPLEFT",0,-26); card.timerLine:SetPoint("RIGHT",0,0); card.timerLine:SetJustifyH("LEFT")
+        card.timerTime=ownText(boxText(card,card.box.clock,"value","accent"))
+        card.timerLine=ownText(boxText(card,card.box.clockState,"small","muted"))
+        card.timerLast=ownText(boxText(card,card.box.clockLast,"meta","muted"))
+        card.clock,card.clockState,card.clockLast=card.timerTime,card.timerLine,card.timerLast
         card.timerButtons={}
         local function act(which)
             local I=ns.WorkspaceIntervals
@@ -1194,15 +1302,16 @@ local function newCard(content,kind)
             if S.RefreshCard then S.RefreshCard(card) elseif card.timerDraw then ns.WorkspaceTurn.redraw(card,card.timerDraw) end
         end
         for i,which in ipairs(TIMER_BUTTONS) do
-            local b=Theme.CreateButton(chart,T("TIMER_"..which:upper()),60,22,i==1 and "primary" or "default",function() act(which) end)
-            b:SetPoint("TOPLEFT",(i-1)*64,-46)
+            local id=ns.WorkspaceParts.TIMER_PARTS[i]
+            local b=Theme.CreateButton(card.box[id],T("TIMER_"..which:upper()),60,22,i==1 and "primary" or "default",function() act(which) end)
+            b:SetAllPoints(card.box[id])
             card.timerButtons[which]=b
+            card[id]=ownText(b.label); b.label.live=T("TIMER_"..which:upper())
         end
-        card.timerLast=C.text(chart,"meta","muted")
-        card.timerLast:SetPoint("TOPLEFT",0,-74); card.timerLast:SetPoint("RIGHT",0,0); card.timerLast:SetJustifyH("LEFT")
         -- a running span counts up every half second without a workspace refresh
         local acc=0
-        chart:SetScript("OnUpdate",function(_,dt)
+        local ticker=CreateFrame("Frame",nil,card)
+        ticker:SetScript("OnUpdate",function(_,dt)
             acc=acc+(dt or 0)
             if acc<0.5 then return end
             acc=0
@@ -1213,6 +1322,9 @@ local function newCard(content,kind)
         card.canvasView=ns.WorkspaceCanvasView.create(chart,card)
     elseif kind=="map" then
         card.mapPanel=ns.WorkspaceMapView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,nil,format)
+        card.mapPanel.part=function(id) return card.resolvedParts and card.resolvedParts[id],rawget(card.box,id) end
+        card.mapPanel.ink=function(id,fs,font,color) S.PartInk(card,id,fs,font,color) end
+        card.mapName=ownText(card.mapPanel.nameText); card.mapPick=ownText(card.mapPanel.selector.label)
         card.mapPanel.redraw=function(draw) ns.WorkspaceTurn.redraw(card,draw) end
         card.mapPanel.cutEnded=function()
             if rawget(card.mapPanel,"recut") then
@@ -1372,6 +1484,8 @@ local function newCard(content,kind)
         end
         for n=1,TABLE_ROWS do card.addRow(n) end
     end
+    if rawget(card,"first") then for _,key in ipairs({"first","top","last"}) do ownText(card[key]) end end
+    if rawget(card,"head") then for _,key in pairs(HEAD_PARTS) do ownText(card.head[key]) end end
     card.labels,card.extraValues,card.arrows={},{},{}
     card:SetScript("OnMouseUp",function(self,button)
         if button=="RightButton" and S.OpenItemMenu then S.OpenItemMenu(self) end
@@ -1758,7 +1872,7 @@ function S.LabelMouse(card,l,id,on)
 end
 local function fitPartText(fs,font,id,rect)
     if fs.SetFont then
-        local maxSize=rect.fontSize or ns.WorkspaceParts.fontSize(id,rect.h)
+        local maxSize=rect.fontSize or rect.native or ns.WorkspaceParts.fontSize(id,rect.h)
         local size=math.max(1,math.min(maxSize,math.floor(rect.h)))
         fs:SetFont(font,size,"")
         local measure=fs.GetUnboundedStringWidth or fs.GetStringWidth
@@ -1938,6 +2052,64 @@ local function drawn(card,draw,...)
     turnCard(card)
 end
 
+-- Usual font size of the inner texts as long as they stand at their usual place; LEGACY ones are drawn by the chart.
+local NATIVE={clock=24,clockState=12,clockLast=11,figName=12,figTime=12,figRace=12,figLook=12,btnStart=13,btnPause=12,btnResume=12,btnStop=12,mapName=11,toggle=12}
+local INK={clock="accent",figName="text",btnStart="onAccent",btnPause="text",btnResume="text",btnStop="text",toggle="text"}
+local LEGACY={axisFirst=true,axisTop=true,axisLast=true,axisTitle=true,headKey=true,headValue=true,headCount=true,headShare=true}
+local BUTTONS={figName=function(c) return c.figure.name end,figPrev=function(c) return c.figure.prev end,figNext=function(c) return c.figure.next end,
+    figLeft=function(c) return c.figure.controls and c.figure.controls[1] end,figRight=function(c) return c.figure.controls and c.figure.controls[2] end,
+    figOut=function(c) return c.figure.controls and c.figure.controls[3] end,figIn=function(c) return c.figure.controls and c.figure.controls[4] end,
+    btnStart=function(c) return c.timerButtons.start end,btnPause=function(c) return c.timerButtons.pause end,btnResume=function(c) return c.timerButtons.resume end,
+    btnStop=function(c) return c.timerButtons.stop end,mapReset=function(c) return rawget(c.mapPanel,"resetButton") end,toggle=function(c) return rawget(c,"ruleButton") end}
+-- An inner part in its box: text, colour, size, button frame.
+local function drawInner(card,id,e,style)
+    local P,C=ns.WorkspaceParts,ns.WorkspaceChrome
+    local button=BUTTONS[id] and BUTTONS[id](card)
+    if button then
+        button.ink=e.color and {ns.WorkspaceTheme.rgb(e.color)} or nil
+        button.plain=e.bgHidden or nil
+        if rawget(button,"partStyled") or button.ink or button.plain then button.partStyled=true; button:paint(false) end
+        if e.bg and not e.bgHidden and button.SetBackdropColor then
+            local r,g,b=ns.WorkspaceTheme.rgb(e.bg)
+            button:SetBackdropColor(r,g,b,1); button.partStyled=true
+        end
+    end
+    local pick=id=="mapName" and rawget(card,"mapPick")
+    if pick then
+        pick.refit=function() fitPartText(pick,C.FONT_TEXT,id,{w=e.w-8,h=e.h,native=e.attached and 12 or nil,fontSize=e.fontSize,align="CENTER"}) end
+        card.mapPanel.selector.ink=e.color and {ns.WorkspaceTheme.rgb(e.color)} or nil
+        setWords(pick,e.text)
+    end
+    for _,fs in ipairs({rawget(card,id)}) do
+        if fs and not LEGACY[id] then
+            e.native=e.attached and NATIVE[id] or nil
+            local font=id=="clock" and C.FONT_HEAD or C.FONT_TEXT
+            fs.refit=function() fitPartText(fs,font,id,e) end
+            if rawget(fs,"words")~=e.text then setWords(fs,e.text) else fs.refit() end
+            fs:SetJustifyH(e.align or "LEFT")
+            if not button then
+                if e.color then fs:SetTextColor(ns.WorkspaceTheme.rgb(e.color))
+                else fs:SetTextColor(styleColor(style,id=="clock" and "accent" or "text",INK[id] or "muted")) end
+            end
+        end
+    end
+end
+-- One inner part, or all of them once a figure has been created on a free surface.
+function S.PlaceInner(card,id)
+    local P=ns.WorkspaceParts
+    if not id then
+        for _,each in ipairs(P.INNER.model) do S.PlaceInner(card,each) end
+        seatInner(card)
+        return
+    end
+    local b,e=rawget(card.box,id),card.resolvedParts[id]
+    if not b then return end
+    if not e or e.hide then b:Hide(); return end
+    placePart(b,card,e)
+    -- names and values are drawn by the chart: their box only says where
+    b:SetFrameLevel(P.MULTI[id] and (card:GetFrameLevel() or 1)+2 or P.level(card,card.resolvedParts.ranks or {},id))
+    drawInner(card,id,e,styleOf(rawget(card,"def"),rawget(card,"item")))
+end
 -- Places the elements of a card for its size w x h (default or the player's own arrangement).
 local function adaptCard(card,w,h,previewItem)
     local P,C=ns.WorkspaceParts,ns.WorkspaceChrome
@@ -1975,13 +2147,15 @@ local function adaptCard(card,w,h,previewItem)
     for _,id in ipairs(P.KINDS[card.kind] or P.KINDS.metric) do
         local b,e=card.box[id],r[id]
         if b then
-            if e and (not e.hide or card.kind=="canvas" and id=="chart") then
+            if P.INNER_ID[id] then S.PlaceInner(card,id)
+            elseif e and (not e.hide or card.kind=="canvas" and id=="chart") then
                 placePart(b,card,e,id=="chart" or id=="axis")
                 -- The canvas container hosts every piece. Only its painted background moves.
                 b:SetFrameLevel(card.kind=="canvas" and (card:GetFrameLevel() or 1)+1 or P.level(card,ranks,id))
                 shown=shown+1
                 local fs=P.TEXT[id] and card[id]
                 if fs then
+                    setWords(fs,e.text)
                     fitPartText(fs,id=="value" and C.FONT_HEAD or C.FONT_TEXT,id,e)
                     fs:SetJustifyH(e.align or "LEFT")
                     if e.color then fs:SetTextColor(ns.WorkspaceTheme.rgb(e.color))
@@ -1992,6 +2166,7 @@ local function adaptCard(card,w,h,previewItem)
                 end
                 if id=="axis" then
                     for _,label in ipairs({card.top,card.first,card.last}) do
+                        label.partSized=true
                         label:SetTextColor(styleColor(style,"text","muted"))
                         if label.SetFont then label:SetFont(C.FONT_TEXT,P.fontSize("axis",e.h),"") end
                     end
@@ -2037,6 +2212,7 @@ local function adaptCard(card,w,h,previewItem)
         local e=r.values[i]
         if e and not e.hide then
             local l=textPart(card,card.extraValues,i,"value","accent")
+            setWords(ownText(l.text),e.text)
             placePart(l,card,e)
             l:SetFrameLevel(P.level(card,ranks,"v"..i))
             fitPartText(l.text,C.FONT_HEAD,"value",e)
@@ -2068,27 +2244,7 @@ local function adaptCard(card,w,h,previewItem)
         S.SetCardOutline(card,not r.bgHidden and points or nil,w,h)
     end
     if r.chart then card.chartW,card.chartH=r.chart.w,r.chart.h end
-    if card.kind=="timer" and r.chart then
-        local width,height=r.chart.w,r.chart.h
-        local columns=width>=232 and 4 or 2
-        local rows=#TIMER_BUTTONS/columns
-        local buttonHeight=math.max(1,math.min(22,(height-3*(rows-1))/rows))
-        local controlsHeight=rows*buttonHeight+3*(rows-1)
-        local full=height>=controlsHeight+63
-        local buttonsY=full and 44 or math.max(0,height-controlsHeight)
-        local buttonWidth=math.max(1,(width-3*(columns-1))/columns)
-        for i,key in ipairs(TIMER_BUTTONS) do
-            local button=card.timerButtons[key]
-            button:ClearAllPoints()
-            button:SetPoint("TOPLEFT",(i-1)%columns*(buttonWidth+3),-buttonsY-math.floor((i-1)/columns)*(buttonHeight+3))
-            button:SetSize(buttonWidth,buttonHeight)
-        end
-        card.timerTime:SetShown(buttonsY>=23)
-        card.timerLine:SetShown(buttonsY>=43)
-        card.timerLast:SetShown(full)
-        card.timerLast:ClearAllPoints()
-        card.timerLast:SetPoint("BOTTOMLEFT",0,0); card.timerLast:SetPoint("BOTTOMRIGHT",0,0)
-    end
+    seatInner(card)
     if previewItem and card.kind=="canvas" and rawget(card,"canvasView") and r.chart then
         card.canvasView:layout(r,r.chart.w,r.chart.h)
     end
@@ -2153,8 +2309,13 @@ local function applyConditions(card,ws,r)
                 Cn.choose(b.owner,b.variable,true)
                 S.RefreshBehavior()
             end)
-            button:SetPoint("TOPRIGHT",-8,-28)
             card.ruleButton=button
+            if rawget(card.box,"toggle") then
+                button:SetParent(card.box.toggle); button:SetAllPoints(card.box.toggle)
+                card.toggle=ownText(button.label)
+                local e=card.resolvedParts and card.resolvedParts.toggle
+                if e and not e.hide then drawInner(card,"toggle",e,styleOf(def,item)) end
+            else button:SetPoint("TOPRIGHT",-8,-28) end
         end
         button.owner,button.variable=owner,toggle
         button:SetLabel((Cn.get(owner,toggle) and "− " or "+ ")..toggle)
@@ -2384,6 +2545,14 @@ function fillCardBody(card,ws)
     if network then network:Hide() end
     local distribution=rawget(card,"distribution")
     if distribution then distribution:Hide() end
+    if r.flows or r.boxplot or r.scatter then
+        -- the frame may have shown a line chart before: its value axis does not belong here
+        local lines=rawget(card,"axisLines")
+        if lines then
+            lines.title:Hide()
+            for i=1,#lines do lines[i]:Hide(); lines.labels[i]:Hide() end
+        end
+    end
     if r.flows then
         for _,mark in ipairs(card.marks) do mark.key=nil; mark:Hide() end
         for _,segment in ipairs(card.segs) do segment:Hide() end
@@ -2576,8 +2745,14 @@ function fillCardBody(card,ws)
         local thick=math.max(3,radius*0.42)
         local rad=radius-thick/2
         local cx,cy=radius,chh/2
+        local parts=card.resolvedParts or {}
+        local ringPart,namePart,valuePart=parts.pieRing,parts.pieNames,parts.pieValues
+        if ringPart and ringPart.own and parts.chart then
+            size=math.max(10,math.min(ringPart.w,ringPart.h)); radius=size/2; thick=math.max(3,radius*0.42); rad=radius-thick/2
+            cx,cy=ringPart.x-parts.chart.x+ringPart.w/2,parts.chart.y+parts.chart.h-ringPart.y-ringPart.h/2
+        end
         local n=0
-        if total>0 then
+        if total>0 and not (ringPart and ringPart.hide) then
             local angle=0
             local full=2*math.pi
             for si,s in ipairs(slices) do
@@ -2604,7 +2779,8 @@ function fillCardBody(card,ws)
         end
         for i=n+1,#card.ring do card.ring[i]:Hide() end
         local pitch=16
-        local left=size+12
+        local left=ringPart and ringPart.hide and not (namePart and namePart.own) and 0 or math.max(10,math.min(chh,cw*0.45))+12
+        local moved=namePart and valuePart and (namePart.own or valuePart.own)
         local fit=math.max(0,math.floor(chh/pitch))
         for i,row in ipairs(card.legend) do
             local s=i<=fit and slices[i] or nil
@@ -2618,6 +2794,20 @@ function fillCardBody(card,ws)
                 row.name:SetTextColor(styleColor(style,data and isSelected(data.key) and "accent" or "text"))
                 row.value:SetTextColor(styleColor(style,"text","text"))
                 row.value:SetText(format(r.unit,s.value).." · "..string.format("%d %%",math.floor(s.value/total*100+0.5)))
+                row.name:ClearAllPoints(); row.value:ClearAllPoints(); row.swatch:ClearAllPoints()
+                if moved then
+                    local a,b=card.box.pieNames,card.box.pieValues
+                    local y=-(i-1)*pitch-pitch/2
+                    row.swatch:SetPoint("LEFT",a,"TOPLEFT",0,y)
+                    row.name:SetPoint("LEFT",a,"TOPLEFT",12,y); row.name:SetPoint("RIGHT",a,"TOPRIGHT",0,y)
+                    row.value:SetPoint("LEFT",b,"TOPLEFT",0,y); row.value:SetPoint("RIGHT",b,"TOPRIGHT",0,y)
+                else
+                    row.swatch:SetPoint("LEFT",0,0); row.value:SetPoint("RIGHT",0,0)
+                    row.name:SetPoint("LEFT",12,0)
+                    if valuePart and valuePart.hide then row.name:SetPoint("RIGHT",0,0) else row.name:SetPoint("RIGHT",row.value,"LEFT",-6,0) end
+                end
+                S.PartInk(card,"pieNames",row.name,"small"); S.PartInk(card,"pieValues",row.value,"small")
+                row.swatch:SetShown(not (namePart and namePart.hide and valuePart and valuePart.hide))
                 row.rawKey=data and selectable and data.key or nil
                 row.itemKey=data and valuable and data.key or nil
                 row:Show()
@@ -2651,20 +2841,43 @@ function fillCardBody(card,ws)
             o.n:ClearAllPoints(); o.n:SetPoint("TOPRIGHT",parent,"TOPLEFT",cw*0.85,y)
             o.share:ClearAllPoints(); o.share:SetPoint("TOPRIGHT",parent,"TOPLEFT",cw,y)
         end
-        place(card.head,card.box.chart,0)
+        -- R4-190: each column and each heading can have a place of its own
+        local parts=card.resolvedParts or {}
+        local COLUMNS={key="colKey",value="colValue",n="colCount",share="colShare"}
+        card.placeHead=function()
+            local kept={}
+            for id,key in pairs(HEAD_PARTS) do kept[key]=parts[id] and parts[id].own end
+            local dummy=setmetatable({},{__index=function(_,key) return kept[key] and SILENT or card.head[key] end})
+            place(dummy,card.box.chart,0)
+        end
+        card.placeHead()
+        seatInner(card)
+        local placeRow=place
+        place=function(o,parent,y,n)
+            placeRow(o,parent,y)
+            for key,id in pairs(COLUMNS) do
+                local e=parts[id]
+                if e and e.own then
+                    local b=card.box[id]
+                    o[key]:ClearAllPoints()
+                    o[key]:SetPoint("TOPLEFT",b,"TOPLEFT",0,-(n-1)*pitch); o[key]:SetPoint("RIGHT",b,"RIGHT",0,0)
+                end
+            end
+        end
         for n,row in ipairs(card.trows) do
             local data=n<=fit and rows[n+offset] or nil
             if data then
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",0,-n*pitch)
                 row:SetSize(cw,pitch)
-                place(row,row,0)
+                place(row,row,0,n)
                 row.key:SetText(keyText(data))
                 row.key:SetTextColor(styleColor(style,isSelected(data.key) and "accent" or "text"))
                 row.value:SetTextColor(styleColor(style,"text","text"))
                 row.value:SetText(format(r.unit,data.value))
                 row.n:SetText(data.n and tostring(data.n) or "")
                 row.share:SetText(total>0 and type(data.value)=="number" and string.format("%d %%",math.floor(math.abs(data.value)/total*100+0.5)) or "")
+                for key,id in pairs(COLUMNS) do S.PartInk(card,id,row[key],"small") end
                 row.rawKey=selectable and data.key or nil
                 row.itemKey=valuable and data.key or nil
                 row:Show()
@@ -2695,6 +2908,7 @@ function fillCardBody(card,ws)
                 local tags=style.valueLabels
                 col.tag:SetTextColor(styleColor(style,"text","text"))
                 col.tag:SetText(tags~=false and (cw>=18 or (tags and cw>=10)) and format(r.unit,row.value) or "")
+                S.PartInk(card,"barValues",col.tag,"meta")
                 col.rawKey=selectable and row.key or nil
                 if isSelected(row.key) then col.fill:SetColorTexture(ns.Theme.Color("text"))
                 else col.fill:SetColorTexture(barColor(style,i)) end
@@ -2714,6 +2928,8 @@ function fillCardBody(card,ws)
     local fit=math.floor(ch/pitch)
     local offset=scrollRows(card,ws,r,#rows,fit)
     local edge=#rows>fit and 6 or 0
+    local pn,pv=card.resolvedParts and card.resolvedParts.rowNames,card.resolvedParts and card.resolvedParts.rowValues
+    local split=pn and pv and (pn.own or pv.own)
     for n=#card.lines+1,math.min(fit,#rows) do card.addLine(n) end
     for n,line in ipairs(card.lines) do
         local row=n<=fit and rows[n+offset] or nil
@@ -2721,10 +2937,19 @@ function fillCardBody(card,ws)
         line.name:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",0,-(n-1)*pitch)
         line.value:SetPoint("TOPRIGHT",card.box.chart,"TOPRIGHT",-edge,-(n-1)*pitch)
         line.name:SetPoint("RIGHT",line.value,"LEFT",-8,0)
+        if split then
+            line.name:ClearAllPoints(); line.value:ClearAllPoints()
+            line.name:SetPoint("TOPLEFT",card.box.rowNames,"TOPLEFT",0,-(n-1)*pitch); line.name:SetPoint("RIGHT",card.box.rowNames,"RIGHT",0,0)
+            line.value:SetPoint("TOPRIGHT",card.box.rowValues,"TOPRIGHT",-edge,-(n-1)*pitch); line.value:SetPoint("LEFT",card.box.rowValues,"LEFT",0,0)
+        elseif pv and pv.hide then
+            line.name:ClearAllPoints()
+            line.name:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",0,-(n-1)*pitch); line.name:SetPoint("RIGHT",card.box.chart,"RIGHT",-edge,0)
+        end
         line.name:SetText(row and keyText(row) or "")
         line.name:SetTextColor(styleColor(style,row and isSelected(row.key) and "accent" or "text"))
         line.value:SetTextColor(styleColor(style,"accent","accent"))
         line.value:SetText(row and format(r.unit,row.value) or "")
+        S.PartInk(card,"rowNames",line.name,"small"); S.PartInk(card,"rowValues",line.value,"small")
         line.hit:ClearAllPoints()
         line.hit:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",0,-(n-1)*pitch)
         line.hit:SetSize(cw,pitch)
@@ -3483,18 +3708,19 @@ function S.TimelineStep(card,action)
     end
     fillCard(card,workspaceSettings())
 end
+-- R4-191: {name, action, only when, topic}. Without a topic an entry stands open at the top (S.MenuTopics).
 local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
-    {"MENU_EXPORT",function(c) S.ExportItem(c.index) end},
-    {"MENU_SHARE",function(c) S.ShareItem(c.index) end},
-    {"CREATE_CARD_MENU",function(c) S.SaveCardComponent(c) end},
-    {"MENU_FILTER",function(c) S.OpenFilter(c) end},
-    {"MENU_TIMELINE",function(c) S.TimelineMenu(c) end,"timeline"},
-    {"MENU_RULES",function(c) S.OpenBehavior(c) end,"behavior"},
     {"HUD_ADD",function(c) S.AddHUDCard(c.item,workspaceSettings(),c:GetWidth(),c:GetHeight()) end},
     -- R4-19 (owner 13.12.2026): stacking order of overlapping blocks, only in the canvas
     {"PARTS_STACK",nil,"canvas"},
-    {"LOOK_MENU",nil},
-    {"TURN_RESET",function(c) ns.WorkspaceParts.setTurn(c.item,0); refreshWorkspace() end,"turned"},
+    {"MENU_EXPORT",function(c) S.ExportItem(c.index) end,nil,"share"},
+    {"MENU_SHARE",function(c) S.ShareItem(c.index) end,nil,"share"},
+    {"CREATE_CARD_MENU",function(c) S.SaveCardComponent(c) end,nil,"share"},
+    {"MENU_FILTER",function(c) S.OpenFilter(c) end,nil,"data"},
+    {"MENU_TIMELINE",function(c) S.TimelineMenu(c) end,"timeline","data"},
+    {"MENU_RULES",function(c) S.OpenBehavior(c) end,"behavior","data"},
+    {"LOOK_MENU",nil,nil,"look"},
+    {"TURN_RESET",function(c) ns.WorkspaceParts.setTurn(c.item,0); refreshWorkspace() end,"turned","look"},
     {"MENU_REMOVE",function(c) ns.WorkspaceSpec.removeItem(workspaceSettings(),c.index); refreshWorkspace() end},
     -- R4-23: the map covers the element (default) or shows the whole map
     {"MAP_FIT",function(c)
@@ -3504,17 +3730,17 @@ local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
         view.fit,view.z,view.x,view.y=fit,nil,nil,nil
         item.mapView=next(view) and view or nil
         refreshWorkspace()
-    end,"mapfit"},
+    end,"mapfit","map"},
     -- R4-25: freehand cut, becomes an element of its own next to the map
-    {"MAP_CUT",function(c) S.StartMapCut(c) end,"mapcut"},
-    {"MAP_AREA",function(c) S.StartMapCut(c,true) end,"mapcut"},
+    {"MAP_CUT",function(c) S.StartMapCut(c) end,"mapcut","map"},
+    {"MAP_AREA",function(c) S.StartMapCut(c,true) end,"mapcut","map"},
     -- QA-140/141: change a cut where it is, back to the whole map, another map
-    {"MAP_PICK",nil,"mappick"},
-    {"MAP_CELLS",nil,"mapcells"},
-    {"MAP_SHOW",nil,"mapshow"},
-    {"ROUTE_MENU",function(c) S.OpenRouteDialog(c) end,"route"},
-    {"MAP_LAYERS",function(c) S.OpenMapLayers(c) end,"maplayers"},
-    {"LAYER_MENU",function(c) S.OpenMapEditor(c) end,"map"}}
+    {"MAP_PICK",nil,"mappick","map"},
+    {"MAP_CELLS",nil,"mapcells","map"},
+    {"MAP_SHOW",nil,"mapshow","map"},
+    {"ROUTE_MENU",function(c) S.OpenRouteDialog(c) end,"route","map"},
+    {"MAP_LAYERS",function(c) S.OpenMapLayers(c) end,"maplayers","map"},
+    {"LAYER_MENU",function(c) S.OpenMapEditor(c) end,"map","map"}}
 -- QA-140/141: the map of an element is chosen and its cut changed where it stands
 local function uncut(item)
     local map=ns.WorkspaceMapView.cutOf(item)
@@ -3609,7 +3835,7 @@ function S.OpenItemMenu(card)
         mappick=card.kind=="map" and not rawget(card,"projection") and type(rawget(card,"item"))=="table" and definition and not definition.liveMap and rawget(card,"mapPanel")~=nil}
     local entries={}
     for _,action in ipairs(MENU) do
-        local key,run,mode=action[1],action[2],action[3]
+        local key,run,mode,topic=action[1],action[2],action[3],action[4]
         if mode==nil or show[mode] then
             if key=="MAP_PICK" then
                 local sub={}
@@ -3634,18 +3860,24 @@ function S.OpenItemMenu(card)
                     sub[#sub+1]={T("MAP_CUT_HERE"),function() S.StartMapCut(card,nil,true) end,S.CanCutMap(card)}
                 end
                 if #maps>0 then sub[#sub+1]={T("MAP_PICK"),sub=maps} end
-                if #sub>0 then entries[#entries+1]={T("MAP_OPTIONS"),sub=sub,key=key,tip=T("MAP_OPTIONS_TIP")} end
+                for _,e in ipairs(sub) do e.topic=topic; entries[#entries+1]=e end
             elseif key=="MAP_CELLS" then
                 local sub={}
                 local now=card.item.mapCells or definition.cells or 20
                 for _,n in ipairs({10,20,30,40,60}) do
                     sub[#sub+1]={(n==now and "» " or "   ")..T("MAP_CELLS_N",n,n),function() card.item.mapCells=n; refreshWorkspace() end}
                 end
-                entries[#entries+1]={T(key),sub=sub,tip=ns.Locale.tip(key),key=key}
+                entries[#entries+1]={T(key),sub=sub,tip=ns.Locale.tip(key),key=key,topic=topic}
             elseif key=="MAP_SHOW" then
-                entries[#entries+1]={T(key),sub=S.mapLayerEntries(card),tip=ns.Locale.tip(key),key=key}
+                entries[#entries+1]={T(key),sub=S.mapLayerEntries(card),tip=ns.Locale.tip(key),key=key,topic=topic}
             elseif key=="LOOK_MENU" then
-                if type(rawget(card,"item"))=="table" then entries[#entries+1]={T(key),sub=S.LookEntries(card),tip=ns.Locale.tip(key),key=key} end
+                -- colours first, then taking over a whole look
+                if definition then S.IntoTopic(topic,S.CardBackgroundEntries(card),entries) end
+                if type(rawget(card,"item"))=="table" then
+                    local look=S.LookEntries(card)
+                    look[1].line=true
+                    S.IntoTopic(topic,look,entries)
+                end
             elseif key=="PARTS_STACK" then
                 entries[#entries+1]=S.LayerMenu(function(direction) S.MoveBoardLayer(card,direction) end)
             else
@@ -3655,7 +3887,7 @@ function S.OpenItemMenu(card)
                 local tip=ns.Locale.tip(key)
                 local enabled=mode~="mapcut" or S.CanCutMap(card)
                 if not enabled then tip=(tip or "").."\n"..T("MAP_CUT_WAIT") end
-                entries[#entries+1]={T(key),function() run(card) end,enabled,tip=tip,key=action[1]}
+                entries[#entries+1]={T(key),function() run(card) end,enabled,tip=tip,key=action[1],topic=topic}
             end
         end
     end
@@ -3668,12 +3900,12 @@ function S.OpenItemMenu(card)
                     S.RefreshBehavior()
                 end}
             end
-            entries[#entries+1]={T("LINE_DISPLAY"),sub=modes}
+            entries[#entries+1]={T("LINE_DISPLAY"),sub=modes,topic="data"}
         end
         local result=rawget(card,"lastResult")
         if definition.view=="timer" or result and result.unit=="seconds" then
             local clock=styleOf(definition,card.item).durationClock
-            entries[#entries+1]={T(clock and "MENU_DURATION" or "MENU_CLOCK"),function()
+            entries[#entries+1]={T(clock and "MENU_DURATION" or "MENU_CLOCK"),topic="data",function()
                 local item=card.item
                 item.paint=item.paint or {}
                 item.paint.durationClock=not clock
@@ -3681,16 +3913,15 @@ function S.OpenItemMenu(card)
             end}
         end
         if result and result.log and not result.log.covered then
-            entries[#entries+1]={T("LOG_HELP"),openLogHelp,tip=T("LOG_TOOLTIP"),key="LOG_HELP"}
+            entries[#entries+1]={T("LOG_HELP"),openLogHelp,tip=T("LOG_TOOLTIP"),key="LOG_HELP",topic="data"}
         end
         local big=result and result.log and result.log.big
         if big then
             table.insert(entries,1,{T("LOG_LOAD",ns.Locale.bytes(big.bytes)),function() ns.LogEvents.allow(); refreshWorkspace() end,
                 tip=T("LOG_LOAD_TIP"),key="LOG_LOAD"})
         end
-        for _,entry in ipairs(S.CardBackgroundEntries(card)) do entries[#entries+1]=entry end
     end
-    local menu=S.BoardPopup(card,entries,true,"itemMenu")
+    local menu=S.BoardPopup(card,S.MenuTopics(entries),true,"itemMenu")
     menu.card=card
     return menu
 end
@@ -4289,7 +4520,8 @@ local function draftMeasure(term)
         m.of={agg=term.of.agg,field=term.of.field,group=term.of.group}
         m.field=nil
     end
-    if m.agg=="count" and not term.of then m.field=nil end
+    if term.clock and not m.derive and not m.of then m.clock=term.clock end
+    if m.agg=="count" and not term.of and not m.clock then m.field=nil end
     return m
 end
 local function draftQuery(term,group)
@@ -4661,6 +4893,19 @@ function S.OpenCalc(b)
             local n=tonumber(self:GetText())
             if n and n>=1 and n<=99 and n==math.floor(n) then t().p=n; b:update() end
         end)
+        -- R4-189: count a recorded time on from now
+        d.clock=h.dropdown(d,226,-36,198,function()
+            local entries={}
+            for _,how in ipairs({false,"left","until","since"}) do
+                entries[#entries+1]={T("CALC_CLOCK_"..(how or "off")),function()
+                    local term=t()
+                    term.clock=how or nil
+                    if how then term.derive,term.of=nil,nil end
+                    b:update()
+                end}
+            end
+            return entries
+        end)
         h.label(d,"CALC_BASE",14,-70)
         d.base={}
         for i,v in ipairs({{false,"CALC_EACH",100},{"gap","CALC_GAP",190},{"diff","CALC_DIFF",120}}) do
@@ -4668,7 +4913,7 @@ function S.OpenCalc(b)
             local chip=S.Chip(d,T(v[2]),function()
                 local term=t()
                 term.derive=v[1] or nil
-                if term.derive then term.of=nil end
+                if term.derive then term.of,term.clock=nil,nil end
                 if term.derive=="diff" and not term.field then
                     for _,f in ipairs(sortedKeys(h.fieldsOf(term))) do
                         if Q.checkQuery({source=term.source,joins=term.joins,measure={agg="sum",field=f}}) then term.field=f; break end
@@ -4694,7 +4939,7 @@ function S.OpenCalc(b)
                             if Q.checkQuery({source=term.source,joins=term.joins,measure={agg=agg,field=f}}) then term.of.field=f; break end
                         end
                     end
-                    term.derive=nil
+                    term.derive,term.clock=nil,nil
                     b:update()
                 end}
             end
@@ -4867,6 +5112,7 @@ function S.OpenCalc(b)
             self.p:SetEnabled(pct)
             if pct and tonumber(self.p:GetText())~=(term.p or 90) then self.p:SetText(tostring(term.p or 90)) end
             for _,chip in ipairs(self.base) do chip:SetActive((chip.value or nil)==(term.derive or nil)) end
+            self.clock:SetLabel(T("CALC_CLOCK_"..(term.clock or "off")))
             local of=term.of
             self.ofAgg:SetLabel(of and T("AGGN_"..of.agg) or T("CALC_OF_OFF"))
             self.ofField:SetEnabled(of~=nil and of.agg~="count")
@@ -5812,7 +6058,7 @@ function S.OpenComponentBuilder(mode)
         label(step[4],"STEP_SORT",0,0)
         b.sortPick=dropdown(step[4],0,-15,196,function()
             local entries={}
-            for _,how in ipairs({false,"value","key"}) do
+            for _,how in ipairs({false,"value","asc","key"}) do
                 entries[#entries+1]={T("SORT_"..tostring(how or "auto")),function() b.sort=how; b:update() end}
             end
             return entries
@@ -7010,10 +7256,10 @@ function S.OpenHUDMenu(entry,anchor)
     local entries={
         {T("HUD_FIX"),function() entry.locked=true; S.RefreshHUD(); refreshHUDView() end},
         {T("HUD_MENU_OPTIONS"),function() S.Show("hud"); S.OpenHUDOptions(entry) end},
-        {T("HUD_WHEN"),function() S.Show("hud"); S.OpenWhen(entry) end},
-        {T("HUD_HIDE"),function() entry.hidden=true; S.RefreshHUD(); refreshHUDView() end},
+        {T("HUD_WHEN"),topic="show",function() S.Show("hud"); S.OpenWhen(entry) end},
+        {T("HUD_HIDE"),topic="show",function() entry.hidden=true; S.RefreshHUD(); refreshHUDView() end},
         -- R4-111: this display only on this character, or on all again
-        {T(S.onlyThisChar(entry) and "WS_ALL_CHARS" or "WS_ONLY_CHAR"),function()
+        {T(S.onlyThisChar(entry) and "WS_ALL_CHARS" or "WS_ONLY_CHAR"),topic="show",function()
             S.setCharProfile(entry,not S.onlyThisChar(entry)); S.RefreshHUD(); refreshHUDView()
         end},
         -- R4-19 (owner 13.12.2026): order among displays on the same layer (HUD_OPT_LAYER)
@@ -7036,7 +7282,7 @@ function S.OpenHUDMenu(entry,anchor)
             table.insert(entries,3,{T("HUD_BG_LINKED"),function() entry.clear=nil; S.RefreshHUD() end})
         end
     end
-    return S.BoardPopup(anchor,entries,true)
+    return S.BoardPopup(anchor,S.MenuTopics(entries),true)
 end
 -- R4-19: displays on the same window layer (strata) are stacked by entry.z, then list order
 S.HUD_LEVEL_STEP=ns.WorkspaceParts.MENU_LEVEL+4

@@ -78,6 +78,11 @@ Perzentil|Der Wert, unter dem ein gewählter Anteil liegt, etwa 90 Prozent.|The 
 Spannweite|Abstand zwischen dem kleinsten und dem größten Wert.|Distance between the smallest and the largest value.
 Summe|Zählt alle Werte zusammen.|Adds up all values.
 Größter Wert|Nimmt den höchsten Wert.|Takes the highest value.
+Kleinster Wert zuerst|Sortiert vom kleinsten zum größten Wert, etwa was zuerst abläuft.|Sorts from the smallest to the largest value, such as what runs out first.
+Uhr: aus|Nimmt den Wert so, wie er aufgezeichnet wurde.|Takes the value as it was recorded.
+Restzeit (läuft weiter)|Zählt eine aufgezeichnete Restzeit von jetzt an herunter. Abgelaufenes fällt weg.|Counts a recorded remaining time down from now. What has run out drops out.
+Zeit bis dahin|Zeigt, wie lange es noch bis zu einem Zeitpunkt dauert. Vergangenes fällt weg.|Shows how long it still takes until a point in time. What is past drops out.
+Zeit seitdem|Zeigt, wie viel Zeit seit einem Zeitpunkt vergangen ist.|Shows how much time has passed since a point in time.
 Größter Wert zuerst|Sortiert vom größten zum kleinsten Wert.|Sorts from the largest to the smallest value.
 Kleinster Wert|Nimmt den niedrigsten Wert.|Takes the lowest value.
 Neuester Wert|Nimmt den zuletzt aufgezeichneten Wert.|Takes the most recently recorded value.
@@ -183,6 +188,30 @@ Positionen beibehalten|Ändert nur die Form. Alle Teile bleiben, wo sie sind.|Ch
 Ansicht*=View: *|Wie die Liste geordnet wird: nach Themen oder als eine Tabelle.|How the list is arranged: by topic or as one table.
 Anzeigen|Zeigt dieses Teil wieder.|Shows this part again.
 Einblenden|Zeigt dieses Teil wieder.|Shows this part again.
+Diagramm %d*|Diesen Baustein öffnen: Daten, Farbe, Größe und Ebene.|Open this piece: data, colour, size and layer.
+Zahl %d*|Diesen Baustein öffnen: Daten, Farbe, Größe und Ebene.|Open this piece: data, colour, size and layer.
+Checkliste %d*|Diesen Baustein öffnen: Aufgaben, Farbe, Größe und Ebene.|Open this piece: tasks, colour, size and layer.
+Tabelle %d*|Diesen Baustein öffnen: Daten, Spalten, Farbe und Ebene.|Open this piece: data, columns, colour and layer.
+3D-Figur %d*|Diesen Baustein öffnen: einzelne Teile, Größe und Ebene.|Open this piece: single parts, size and layer.
+Karte und Ausschnitt|Karte wählen, zuschneiden, Ebenen und Laufwege.|Choose the map, cut it, layers and routes.
+Karte wählen|Zeigt eine andere Landkarte in diesem Element.|Shows another map in this element.
+Diese Karte zuschneiden|Zeichne einen Umriss. Dieses Element zeigt danach nur noch den Ausschnitt.|Draw an outline. This element then shows only that part.
+Einfügen|Text, Pfeil, Zahl oder Form zu diesem Element hinzufügen.|Add text, an arrow, a number or a shape to this element.
+Inhalt bearbeiten|Alles, was diesen Baustein selbst betrifft: Wortlaut, Daten, Spalten, Bedingungen.|Everything about this piece itself: wording, data, columns, conditions.
+Inhalt und Daten|Was dieses Element zeigt: Filter, Zeitleiste, Regeln und Darstellung der Werte.|What this element shows: filters, timeline, rules and how values are written.
+Teile und Ebenen|Alle Teile dieses Elements: auswählen, ordnen, einzeln bearbeiten oder wieder einblenden.|All parts of this element: pick, stack, edit one by one or show again.
+Schrift|Ausrichtung, Farbe und Größe der Schrift.|Alignment, colour and size of the writing.
+Sichtbarkeit|Wann, wo und für welchen Charakter die Anzeige zu sehen ist.|When, where and for which character the display is visible.
+Speichern und teilen|Als Text kopieren, im Spiel verschicken oder als eigene Komponente aufheben.|Copy as text, send in the game or keep as a component of your own.
+Einzelne Teile|Jeder Text, Knopf und jede Spalte dieses Elements einzeln: umformulieren, verschieben, färben, ausblenden oder löschen.|Every text, button and column of this element by itself: reword, move, colour, hide or delete.
+Nur die Figur zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts, buttons and the background. "Default arrangement" brings everything back.
+Nur das Diagramm zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts, buttons and the background. "Default arrangement" brings everything back.
+Nur die Zahl zeigen|Blendet alle Texte und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts and the background. "Default arrangement" brings everything back.
+Einzelteile anordnen (Doppelklick)|Namen, Werte, Spalten oder Achsentexte bekommen eigene Rahmen und lassen sich getrennt verschieben.|Names, values, columns or axis texts get frames of their own and can be moved separately.
+Wieder als Ganzes anordnen|Fasst die Einzelteile wieder zu einem Rahmen zusammen. Schon verschobene bleiben, wo sie sind.|Combines the single parts into one frame again. Parts already moved stay where they are.
+Eigenen Text entfernen|Zeigt wieder den Text von OmniView.|Shows OmniView's own text again.
+Knopfrahmen ausblenden|Lässt nur die Schrift des Knopfes stehen. Er funktioniert weiter.|Leaves only the writing of the button. It goes on working.
+Knopfrahmen zeigen|Zeigt den Knopf wieder mit Rahmen.|Shows the button with its frame again.
 Ausblenden|Versteckt dieses Teil. Es geht nichts verloren.|Hides this part. Nothing is lost.
 Art: Fehler=Type: problem|Du meldest etwas, das nicht richtig funktioniert.|You report something that does not work properly.
 Art: Vorschlag=Type: suggestion|Du schlägst etwas Neues vor.|You suggest something new.

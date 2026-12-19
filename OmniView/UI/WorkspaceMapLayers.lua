@@ -288,12 +288,14 @@ function D.create(map,viewport,root,t,format)
         single=single and ways==1
         local nextTile,endTiles=pool(tiles,function() return map:CreateTexture(nil,"ARTWORK",nil,2) end)
         local nextDot,endDots=pool(dots,function() return map:CreateTexture(nil,"OVERLAY",nil,7) end)
-        local nextLabel,endLabels=pool(labels,function()
+        local drawn={}
+        local takeLabel,endLabels=pool(labels,function()
             local text=ns.WorkspaceChrome.text(map,"meta","text")
             text:SetWordWrap(false)
             text:SetShadowColor(0,0,0,1); text:SetShadowOffset(1,-1)
             return text
         end)
+        local function nextLabel() local text=takeLabel(); drawn[#drawn+1]=text; return text end
         for i,layer in ipairs(list) do if not layer.off then
             if layer.paths then paths(layer,c,i,single) end
             if layer.heat then cells(layer,c,nextTile,nextLabel) end
@@ -301,6 +303,12 @@ function D.create(map,viewport,root,t,format)
             if layer.points then points(layer,c,nextDot,nextLabel) end
         end end
         endTiles(); endStrokes(); endDots(); endLabels()
+        -- R4-190: numbers on the map are the part "mapTexts"
+        if rawget(root,"ink") then for _,text in ipairs(drawn) do
+            local inked=rawget(text,"partInked")
+            root.ink("mapTexts",text,"meta")
+            if inked and not rawget(text,"partInked") then text:SetTextColor(1,1,1) end
+        end end
         -- where each line lies now, so that it can stay there in the next drawing
         byPlace={}
         if single then

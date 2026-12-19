@@ -331,9 +331,9 @@ local function core(node)
         local q=node.query
         local m=q.measure
         local agg=m and m.agg or "count"
-        return {query={source=q.source,agg=agg,field=agg~="count" and m and m.field or nil,where=q.where,group=q.group,joins=q.joins,valuation=q.valuation}}
+        return {query={source=q.source,agg=agg,field=(agg~="count" or m and m.clock) and m and m.field or nil,clock=m and m.clock,where=q.where,group=q.group,joins=q.joins,valuation=q.valuation}}
     end
-    local out={op=node.op,const=node.const,ref=node.ref,args={}}
+    local out={op=node.op,const=node.const,now=node.now,ref=node.ref,args={}}
     for i,a in ipairs(node.args or {}) do out.args[i]=core(a) end
     return out
 end

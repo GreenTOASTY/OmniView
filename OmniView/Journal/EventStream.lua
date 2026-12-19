@@ -336,6 +336,8 @@ function S.show(event)
 end
 
 S.registered={}
+-- R4-189: would this event be recorded on a client that knows it? (for the reference of all sources)
+function S.records(event) return not excluded(event) and not S.SUMMARIZED[event] end
 S.covered={}
 -- Events a module already keeps completely in condensed form: not repeated in event.block.
 -- PLAYER_STARTED/STOPPED_MOVING: the client alternates them every frame while a cast holds a moving player in

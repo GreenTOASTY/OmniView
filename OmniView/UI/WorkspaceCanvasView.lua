@@ -318,11 +318,13 @@ function V.figure(self,index,p,x,y,w,h,ctx)
             if S and S.OpenItemMenu then S.OpenItemMenu(card) end
         end,card)
         self.figures[index]=f
+        local S=ns.UI and ns.UI.Standalone
+        if S and S.AdoptFigure then S.AdoptFigure(card,f.view) end
     end
     f.frame:ClearAllPoints()
     f.frame:SetPoint("TOPLEFT",self.parent,"TOPLEFT",x,-y)
     f.frame:SetSize(math.max(1,w),math.max(1,h))
-    f.frame:SetFrameLevel((self.layer:GetFrameLevel() or 1)+2)
+    f.frame:SetFrameLevel((self.slots[index] and self.slots[index].layer:GetFrameLevel() or self.layer:GetFrameLevel() or 1)+1)
     f.frame:Show()
     if f.view.locked~=(ctx.locked==true) then f.view:lock(ctx.locked==true) end
     f.view:show(p.model,ctx.item)
@@ -603,12 +605,14 @@ function V:layout(parts,W,H)
                     gutter=math.max(gutter,type(width)=="number" and width or 0)
                 end
                 gutter=#ticks>0 and math.min(w*0.35,math.ceil(gutter)+5) or 0
-                text(v,x,y,w,lh,page.ChartTitle(p.query),size,cr,cg,cb,"LEFT",true)
+                local title=p.title or page.ChartTitle(p.query)
+                local head=title~="" and lh or 0
+                if title~="" then text(v,x,y,w,lh,title,size,cr,cg,cb,"LEFT",true) end
                 local function key(row) return ns.WorkspaceProvider.keyLabel(p.query.group,row.key,ns.Locale.lang()) end
                 local px,pw=x+gutter,w-gutter
                 text(v,px,y+h-lh,pw/2,lh,key(rows[1]),size,cr,cg,cb,"LEFT",true)
                 if #rows>1 then text(v,px+pw/2,y+h-lh,pw/2,lh,key(rows[#rows]),size,cr,cg,cb,"RIGHT",true) end
-                x,w,y,h=px,pw,y+lh+1,h-2*lh-2
+                x,w,y,h=px,pw,y+head+1,h-head-lh-2
                 for i,value in ipairs(ticks) do
                     local at=y+h-4-(h-8)*(high>low and (value-low)/(high-low) or 0.5)
                     labels[i]:ClearAllPoints()

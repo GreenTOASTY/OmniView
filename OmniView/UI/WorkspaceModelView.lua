@@ -188,12 +188,11 @@ local function createMembers(view,frame,t)
     members:SetPoint("TOPLEFT",0,-22); members:SetPoint("BOTTOMRIGHT",0,0)
     members.slots={}
     view.members=members
-    members.empty=C.text(members,"small","muted")
-    members.empty:SetPoint("TOPLEFT",0,0); members.empty:SetPoint("TOPRIGHT",0,0); members.empty:SetJustifyH("LEFT")
+    members.empty={SetText=function(_,text) view:say(nil,nil,text) end}
     local function slot(i)
         local s=members.slots[i]
         if s then return s end
-        s={model=body(members),name=C.text(members,"small","text")}
+        s={model=body(members),name=C.text(view.namesSeat or members,"small","text")}
         s.name:SetJustifyH("CENTER"); s.name:SetWordWrap(false)
         if s.model then
             s.model:EnableMouse(false)
@@ -206,16 +205,21 @@ local function createMembers(view,frame,t)
         local w,h=self:GetWidth() or 0,self:GetHeight() or 0
         local n=self.count or 0
         if n<1 or w<=0 or h<=0 then return end
+        local band=view.parts and view.parts.figNames
+        local own=band and band.own and view.namesSeat
+        local room=band and (band.hide or own) and 0 or 16
         for i=1,n do
             local s=self.slots[i]
             if s.model then
                 s.model:ClearAllPoints()
                 s.model:SetPoint("TOPLEFT",(i-1)*w/n,0)
-                s.model:SetSize(w/n,math.max(1,h-16))
+                s.model:SetSize(w/n,math.max(1,h-room))
             end
             s.name:ClearAllPoints()
-            s.name:SetPoint("BOTTOMLEFT",(i-1)*w/n,0)
-            s.name:SetWidth(math.max(1,w/n-4))
+            local wide=(own and band.w or w)/n
+            s.name:SetPoint("BOTTOMLEFT",view.namesSeat or self,"BOTTOMLEFT",(i-1)*wide,0)
+            s.name:SetWidth(math.max(1,wide-4))
+            if view.ink then view.ink("figNames",s.name,"small","text") end
         end
     end
     members:SetScript("OnSizeChanged",function(self) self:layout() end)
@@ -292,6 +296,14 @@ end
 
 function V.create(parent,t,menu,card)
     local view={zoom=1,facing=0}
+    -- R4-190: name, arrows, every text and every button are parts of the element (Workspace/Parts.lua) and sit in
+    -- boxes of their own, so each can be moved, reworded, coloured, hidden and deleted
+    local function seat(id)
+        local b=card and rawget(card,"box") and rawget(card.box,id)
+        if not b and card and rawget(card,"box") then b=CreateFrame("Frame",nil,card); card.box[id]=b end
+        if not b then b=CreateFrame("Frame",nil,parent); b:SetSize(80,14); b:SetPoint("TOPLEFT",0,0) end
+        return b
+    end
     V.views[#V.views+1]=view
     local frame=CreateFrame("Frame",nil,parent)
     frame:SetAllPoints(parent)
@@ -299,7 +311,8 @@ function V.create(parent,t,menu,card)
     local C,Theme=ns.WorkspaceChrome,ns.Theme
     local model=body(frame)
     view.model=model
-    view.name=Theme.CreateButton(frame,"",150,20,"default",function(self)
+    view.namesSeat=card and rawget(card,"box") and seat("figNames") or nil
+    view.name=Theme.CreateButton(seat("figName"),"",150,20,"default",function(self)
         if view:isGroup() then
             return ns.UI.Standalone.BoardPopup(self,{
                 {t(view:withSelf() and "MODEL_GROUP_WITHOUT_SELF" or "MODEL_GROUP_WITH_SELF"),function()
@@ -327,14 +340,40 @@ function V.create(parent,t,menu,card)
         end
         ns.UI.Standalone.BoardPopup(self,entries)
     end)
-    view.name:SetPoint("TOPLEFT",0,0)
+    view.name:ClearAllPoints(); view.name:SetAllPoints(seat("figName"))
     Theme.SetTip(view.name,t("MODEL_PICK_TIP"))
-    view.prev=Theme.CreateButton(frame,"<",22,20,"default",function() view:step(-1) end)
-    view.prev:SetPoint("TOPLEFT",154,0)
-    view.next=Theme.CreateButton(frame,">",22,20,"default",function() view:step(1) end)
-    view.next:SetPoint("TOPLEFT",180,0)
-    view.info=C.text(frame,"small","muted")
-    view.info:SetPoint("BOTTOMLEFT",0,0); view.info:SetPoint("BOTTOMRIGHT",0,0); view.info:SetJustifyH("LEFT")
+    view.prev=Theme.CreateButton(seat("figPrev"),"<",22,20,"default",function() view:step(-1) end)
+    view.prev:SetAllPoints(view.prev:GetParent())
+    view.next=Theme.CreateButton(seat("figNext"),">",22,20,"default",function() view:step(1) end)
+    view.next:SetAllPoints(view.next:GetParent())
+    for _,id in ipairs({"figTime","figRace","figLook"}) do
+        local line=C.text(seat(id),"small","muted")
+        line:SetAllPoints(line:GetParent()); line:SetJustifyH("LEFT"); line:SetJustifyV("MIDDLE"); line:SetWordWrap(false)
+        view[id]=line
+        if card then card[id]=line end
+    end
+    if card then card.figName=view.name.label end
+    -- time, race and state of the look: three texts
+    function view:say(when,race,look)
+        self.figTime:SetText(when or ""); self.figRace:SetText(race or ""); self.figLook:SetText(look or "")
+        self.said=table.concat({when or "",race or "",look or ""}," · ")
+    end
+    -- The figure takes the room of the name row and of the two lines below as soon as nothing stands there any more.
+    function view:arrange(parts)
+        parts=parts or {}
+        local function there(...)
+            for _,id in ipairs({...}) do local r=parts[id]; if not r or r.attached and not r.hide then return true end end
+            return false
+        end
+        self.parts=parts
+        local top=there("figName","figPrev","figNext") and 22 or 0
+        local bottom=there("figTime","figRace","figLook") and 30 or 0
+        if model then model:ClearAllPoints(); model:SetPoint("TOPLEFT",0,-top); model:SetPoint("BOTTOMRIGHT",0,bottom) end
+        if self.members then
+            self.members:ClearAllPoints(); self.members:SetPoint("TOPLEFT",0,-top); self.members:SetPoint("BOTTOMRIGHT",0,0)
+            self.members:layout()
+        end
+    end
     if model then
         model:SetPoint("TOPLEFT",0,-22); model:SetPoint("BOTTOMRIGHT",0,30)
         local function turn()
@@ -361,7 +400,7 @@ function V.create(parent,t,menu,card)
         }
         for i,action in ipairs(actions) do
             local arrow=action[1]=="left" or action[1]=="right"
-            local control=Theme.CreateButton(frame,arrow and "" or action[1],22,20,"default",function() action[3](); turn() end)
+            local control=Theme.CreateButton(seat(({"figLeft","figRight","figOut","figIn"})[i]),arrow and "" or action[1],22,20,"default",function() action[3](); turn() end)
             if arrow then
                 control.arrow=Theme.TurnIcon(control,12,"text",action[1]=="left")
                 -- QA-145: held down, the figure keeps turning; a single click still steps once
@@ -373,7 +412,7 @@ function V.create(parent,t,menu,card)
                 end
             end
             control.ovForward=true
-            control:SetPoint("BOTTOMRIGHT",-(#actions-i)*24,28)
+            control:SetAllPoints(control:GetParent())
             Theme.SetTip(control,t(action[2]))
             view.controls[i]=control
         end
@@ -434,7 +473,7 @@ function V.create(parent,t,menu,card)
         local def=self.def
         if model and self:isGroup() then
             local group=self.members or createMembers(self,frame,t)
-            model:Hide(); self.prev:Hide(); self.next:Hide(); self.info:SetText("")
+            model:Hide(); self.prev:Hide(); self.next:Hide(); self:say()
             self.name:SetLabel(t("MODEL_GROUP"))
             group:Show()
             group:refresh(self:withSelf())
@@ -451,7 +490,7 @@ function V.create(parent,t,menu,card)
             self.prev:SetShown(not self.locked); self.next:SetShown(not self.locked)
         end
         if not def or not model then
-            self.info:SetText(t("MODEL_NONE"))
+            self:say(nil,nil,t("MODEL_NONE"))
             return
         end
         track()
@@ -484,7 +523,7 @@ function V.create(parent,t,menu,card)
         if not (guid or mode=="last-kill" and rec) or not (current or rec) then
             model:Hide()
             self.stage=0
-            self.info:SetText(t(mode=="target" and "MODEL_NO_TARGET" or mode=="last-kill" and "MODEL_NO_KILL" or "MODEL_EMPTY"))
+            self:say(nil,nil,t(mode=="target" and "MODEL_NO_TARGET" or mode=="last-kill" and "MODEL_NO_KILL" or "MODEL_EMPTY"))
             return
         end
         model:Show()
@@ -493,17 +532,16 @@ function V.create(parent,t,menu,card)
         self.turn()
         if self.hiddenFigures then self.paintedCovered=true; model:Hide() end
         local P,L=ns.WorkspaceProvider,ns.Locale.lang()
-        local parts={}
+        local when,kin
         if rec and rec.t and not current then
-            parts[1]=(date or os.date)(L=="de" and "%d.%m.%Y %H:%M" or "%Y-%m-%d %H:%M",rec.t)
-            if #self.list>1 then parts[1]=parts[1].." ("..(self.index or #self.list).."/"..#self.list..")" end
-        elseif current then parts[1]=t("MODEL_NOW") end
+            when=(date or os.date)(L=="de" and "%d.%m.%Y %H:%M" or "%Y-%m-%d %H:%M",rec.t)
+            if #self.list>1 then when=when.." ("..(self.index or #self.list).."/"..#self.list..")" end
+        elseif current then when=t("MODEL_NOW") end
         if type(shownRace)=="string" or type(shownRaceLabel)=="string" then
             local raceName=type(shownRaceLabel)=="string" and shownRaceLabel or P.keyLabel("race",shownRace,L)
-            parts[#parts+1]=raceName..(type(shownSex)=="number" and shownSex>1 and ", "..P.keyLabel("sex",shownSex,L) or "")
-        else parts[#parts+1]=t("MODEL_UNKNOWN_RACE") end
-        parts[#parts+1]=t(self.stage==1 and rec and not current and rec.race and "MODEL_STAGE1_CLIENT" or "MODEL_STAGE"..self.stage)
-        self.info:SetText(table.concat(parts," · "))
+            kin=raceName..(type(shownSex)=="number" and shownSex>1 and ", "..P.keyLabel("sex",shownSex,L) or "")
+        else kin=t("MODEL_UNKNOWN_RACE") end
+        self:say(when,kin,t(self.stage==1 and rec and not current and rec.race and "MODEL_STAGE1_CLIENT" or "MODEL_STAGE"..self.stage))
         if ns.Diag and ns.Diag.info then
             ns.Diag.info("workspace","figure stage=%d method=%s slots=%d worn=%d sources=%s race=%s sex=%s",self.stage,tostring(self.method),rec and #rec.slots or -1,self.worn or -1,
                 tostring(rec and rec.sources~=nil),tostring(rec and rec.race),tostring(rec and rec.sex))
@@ -531,7 +569,10 @@ function V.create(parent,t,menu,card)
     function view:lock(locked)
         self.locked=locked
         local group=self:isGroup()
-        self.name:SetShown(not locked)
+        -- a name that has a place of its own stays readable on a fixed display
+        local own=self.parts and self.parts.figName and self.parts.figName.own
+        self.name:SetShown(not locked or own==true)
+        self.name:EnableMouse(not locked)
         for _,b in ipairs({self.prev,self.next}) do b:SetShown(not locked and not group) end
         self:updateControls()
     end

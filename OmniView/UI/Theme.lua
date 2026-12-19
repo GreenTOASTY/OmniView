@@ -271,8 +271,12 @@ function Theme.CreateButton(parent,label,width,height,style,onClick,template)
         end
         Theme.SetBackgroundColor(self,over and look[2] or look[1])
         Theme.SetBorderColor(self,over and look[4] or look[3])
-        fs:SetTextColor(Theme.Color(over and look[6] or look[5]))
+        -- R4-190: a button that is part of an element can have a text colour of its own
+        local ink=rawget(self,"ink")
+        if ink then fs:SetTextColor(ink[1],ink[2],ink[3]) else fs:SetTextColor(Theme.Color(over and look[6] or look[5])) end
+        if rawget(self,"plain") then Theme.SetBackdropAlpha(self,look[1],look[3],0) end
     end
+    b.paint=paint
     b:SetScript("OnEnter",function(self) paint(self,true) end)
     b:SetScript("OnLeave",function(self) paint(self,false) end)
     b:SetScript("OnEnable",function(self) paint(self,false) end)

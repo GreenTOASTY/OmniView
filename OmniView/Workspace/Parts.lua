@@ -20,6 +20,49 @@ P.TEXT={title=true,meta=true,period=true,viewType=true,value=true,caption=true}
 for kind,ids in pairs(P.KINDS) do
     if kind~="canvas" then ids[#ids+1]="period"; ids[#ids+1]="viewType" end
 end
+-- R4-190 (owner 19.12.2026: "jeder einzelne Text, der auf irgendeinem Element zu sehen ist, veränderbar und selbst
+-- ein Subelement"): everything a view draws besides its data is a part of its own. Untouched, an inner part keeps the
+-- place the view gives it and follows the chart; the first change stores its own rectangle.
+P.INNER={
+    model={"figName","figPrev","figNext","figNames","figTime","figRace","figLook","figLeft","figRight","figOut","figIn"},
+    timer={"clock","clockState","clockLast","btnStart","btnPause","btnResume","btnStop"},
+    map={"mapName","mapReset","mapLegend","mapTexts"},
+    rows={"rowNames","rowValues"},
+    table={"headKey","headValue","headCount","headShare","colKey","colValue","colCount","colShare"},
+    pie={"pieRing","pieNames","pieValues"},
+    bars={"axisFirst","axisTop","axisLast","axisTitle","axisTicks","barValues"},
+    line={"axisFirst","axisTop","axisLast","axisTitle","axisTicks","plotNames"},
+    timeline={"axisFirst","axisTop","axisLast"},
+}
+P.INNER_TEXT={} -- one text that can be replaced
+for _,id in ipairs({"figName","figTime","figRace","figLook","clock","clockState","clockLast","btnStart","btnPause","btnResume","btnStop",
+    "mapName","headKey","headValue","headCount","headShare","axisFirst","axisTop","axisLast","axisTitle","toggle"}) do P.INNER_TEXT[id]=true; P.TEXT[id]=true end
+P.MULTI={} -- many texts at once (names, values): colour, size and visibility for all of them
+for _,id in ipairs({"figNames","rowNames","rowValues","colKey","colValue","colCount","colShare","pieNames","pieValues","axisTicks","barValues","plotNames","mapTexts"}) do P.MULTI[id]=true end
+P.BUTTON={} -- a button: its frame can be switched off
+for _,id in ipairs({"figName","figPrev","figNext","figLeft","figRight","figOut","figIn","btnStart","btnPause","btnResume","btnStop","mapReset","toggle"}) do P.BUTTON[id]=true end
+P.FIXED={axisTicks=true,barValues=true,plotNames=true,mapTexts=true} -- stands at the data: hide, colour and size, but no place of its own
+-- inside the chart or the axis: their frames appear after "edit single parts", so the whole stays easy to grab
+P.GROUPED={mapTexts="chart",axisTitle="chart",axisTicks="chart",barValues="chart",plotNames="chart",axisFirst="axis",axisTop="axis",axisLast="axis"}
+for _,kind in ipairs({"rows","table","pie"}) do for _,id in ipairs(P.INNER[kind]) do P.GROUPED[id]="chart" end end
+local INNER_ID={toggle=true}
+for kind,ids in pairs(P.INNER) do
+    for _,id in ipairs(ids) do INNER_ID[id]=true; local list=P.KINDS[kind]; list[#list+1]=id end
+end
+-- a free surface can hold one figure: its name, texts and buttons are parts of the surface
+for _,id in ipairs(P.INNER.model) do P.KINDS.canvas[#P.KINDS.canvas+1]=id end
+for kind,ids in pairs(P.KINDS) do if kind~="canvas" then ids[#ids+1]="toggle" end end
+P.INNER_ID=INNER_ID
+-- every part name a definition may use
+P.ALL={"title","meta","period","viewType","value","chart","axis","caption","menu"}
+do
+    local names={}
+    for id in pairs(INNER_ID) do names[#names+1]=id end
+    table.sort(names)
+    for _,id in ipairs(names) do P.ALL[#P.ALL+1]=id end
+end
+P.KNOWN={}
+for _,id in ipairs(P.ALL) do P.KNOWN[id]=true end
 P.SHAPES={"rect","round","diamond","triangle","hexagon","octagon","pentagon","star","shield","none"}
 -- R4-25 shape library: filled outlines in 0..1 of the element (x right, y down), drawn as thin strips
 P.POLYGONS={
@@ -171,6 +214,97 @@ function P.defaults(kind,w,h)
     return list
 end
 
+local function canvasItems(def)
+    return type(def)=="table" and def.view=="canvas" and type(def.canvas)=="table" and type(def.canvas.items)=="table" and def.canvas.items or nil
+end
+-- Where the inner parts stand as long as nobody moved them: pixels of the element, from the rectangles of the chart
+-- and the axis. Same places as before they became parts.
+local TIMER_PARTS={"btnStart","btnPause","btnResume","btnStop"}
+P.TIMER_PARTS=TIMER_PARTS
+function P.innerRects(kind,c,a,w,def,item)
+    local out={}
+    local function put(id,x,y,bw,bh,align,hide) out[id]={x=x,y=y,w=math.max(1,bw),h=math.max(1,bh),align=align,attached=true,hide=hide or nil} end
+    if def and def.interaction and def.interaction.toggle then put("toggle",w-94,28,86,21,"CENTER") end
+    if a then
+        local third=a.w/3
+        put("axisFirst",a.x,a.y,third,a.h,"LEFT"); put("axisTop",a.x+third,a.y,third,a.h,"CENTER"); put("axisLast",a.x+2*third,a.y,third,a.h,"RIGHT")
+    end
+    if not c then return out end
+    if kind=="model" then
+        local group=type(def)=="table" and type(def.model)=="table" and def.model.who=="group"
+        local off=type(item)=="table" and item.figureControlsHidden==true
+        put("figName",c.x,c.y,math.min(150,math.max(1,c.w-52)),20,"CENTER")
+        local after=c.x+math.min(150,math.max(1,c.w-52))
+        put("figPrev",after+4,c.y,22,20,nil,group); put("figNext",after+30,c.y,22,20,nil,group)
+        put("figNames",c.x,c.y+c.h-16,c.w,16,"CENTER",not group)
+        put("figTime",c.x,c.y+c.h-28,c.w*0.4,14,"LEFT",group); put("figRace",c.x+c.w*0.4,c.y+c.h-28,c.w*0.6,14,"LEFT",group)
+        put("figLook",c.x,c.y+c.h-14,c.w,14,"LEFT",group)
+        for i,id in ipairs({"figLeft","figRight","figOut","figIn"}) do put(id,c.x+c.w-(4-i)*24-22,c.y+c.h-48,22,20,nil,off) end
+    elseif kind=="timer" then
+        local columns=c.w>=232 and 4 or 2
+        local rows=4/columns
+        local bh=math.max(1,math.min(22,(c.h-3*(rows-1))/rows))
+        local controls=rows*bh+3*(rows-1)
+        local full=c.h>=controls+63
+        local y=full and 44 or math.max(0,c.h-controls)
+        local bw=math.max(1,(c.w-3*(columns-1))/columns)
+        for i,id in ipairs(TIMER_PARTS) do
+            put(id,c.x+(i-1)%columns*(bw+3),c.y+y+math.floor((i-1)/columns)*(bh+3),bw,bh,"CENTER")
+        end
+        put("clock",c.x,c.y,c.w,24,"LEFT",y<23)
+        put("clockState",c.x,c.y+26,c.w,15,"LEFT",y<43)
+        put("clockLast",c.x,c.y+c.h-14,c.w,14,"LEFT",not full)
+    elseif kind=="map" then
+        local reset=c.w>=115 and c.h>=55
+        put("mapName",c.x,c.y,math.min(180,c.w-(reset and 38 or 0)),20,"LEFT",c.h<55 or c.w<60)
+        put("mapReset",c.x+c.w-32,c.y,32,20,nil,not reset)
+        put("mapLegend",c.x+4,c.y+c.h-32,math.min(120,math.max(1,c.w-8)),28)
+        put("mapTexts",c.x,c.y,c.w,c.h)
+    elseif kind=="rows" then
+        put("rowNames",c.x,c.y,c.w*0.64,c.h,"LEFT"); put("rowValues",c.x+c.w*0.64,c.y,c.w*0.36,c.h,"RIGHT")
+    elseif kind=="table" then
+        local from=0
+        for i,id in ipairs({"Key","Value","Count","Share"}) do
+            local to=({0.46,0.70,0.85,1})[i]
+            local align=i==1 and "LEFT" or "RIGHT"
+            put("head"..id,c.x+c.w*from,c.y,c.w*(to-from),16,align)
+            put("col"..id,c.x+c.w*from,c.y+16,c.w*(to-from),c.h-16,align)
+            from=to
+        end
+    elseif kind=="pie" then
+        local size=math.max(10,math.min(c.h,c.w*0.45))
+        local rest=math.max(2,c.w-size-12)
+        put("pieRing",c.x,c.y,size,c.h); put("pieNames",c.x+size+12,c.y,rest*0.6,c.h,"LEFT"); put("pieValues",c.x+size+12+rest*0.6,c.y,rest*0.4,c.h,"RIGHT")
+    elseif kind=="bars" or kind=="line" then
+        put("axisTitle",c.x,c.y,c.w,13,"LEFT"); put("axisTicks",c.x,c.y,c.w,c.h); put(kind=="bars" and "barValues" or "plotNames",c.x,c.y,c.w,c.h)
+    end
+    return out
+end
+-- Adds the inner parts to a resolved arrangement. A hidden chart takes its untouched inner parts along.
+local function resolveInner(out,item,kind,w,h,def,stored)
+    local chart,axis=out.chart,out.axis
+    local inner
+    if kind=="canvas" then
+        for i,piece in ipairs(canvasItems(def) or {}) do
+            if piece.type=="model" then chart=out.pieces[i]; inner=P.innerRects("model",chart,nil,w,{model=piece.model},item); break end
+        end
+    else inner=P.innerRects(kind,chart,axis,w,def,item) end
+    if not inner then return end
+    for id,r in pairs(inner) do
+        local own=stored and stored[id]
+        local home=(id=="axisFirst" or id=="axisTop" or id=="axisLast") and axis or id~="toggle" and chart or nil
+        if type(own)=="table" then
+            -- only colour, text or visibility changed: the place still follows the chart
+            if own.follow then r.align=own.align or r.align; r.own=nil
+            else r.x,r.y,r.w,r.h=P.toPixels(own,w,h); r.align=own.align or r.align; r.attached=nil; r.own=true end
+            r.color,r.bg,r.bgHidden,r.z,r.fontSize,r.rot,r.text=own.color,own.bg,own.bgHidden,own.z,own.fontSize,own.rot,own.text
+            if own.hide or own.deleted then r.hide=true elseif r.own and id~="figNames" and id~="figPrev" and id~="figNext" and id~="figTime" and id~="figRace" and id~="figLook" then r.hide=nil end
+        end
+        if home and home.hide and (not r.own or P.GROUPED[id]=="chart") then r.hide=true end
+        out[id]=r
+    end
+end
+
 -- Extra values of a component/2 definition ("v1", "v2" ...): formula and colour come from the
 -- definition, the item may only move, resize, align or hide them (item.parts.values[i]).
 local function valueIndex(id) return type(id)=="string" and tonumber(id:match("^v(%d+)$")) or nil end
@@ -179,13 +313,10 @@ function P.arrowIndex(id) return type(id)=="string" and tonumber(id:match("^a(%d
 local function defParts(def) return type(def)=="table" and type(def.parts)=="table" and def.parts or nil end
 -- Background artwork follows the canvas. Each independent shape or functional piece
 -- has a placement in item.parts.pieces[index], per mille of the element.
-P.PIECES={text=true,value=true,chart=true,checklist=true,table=true,sheet=true,control=true}
+P.PIECES={text=true,value=true,chart=true,checklist=true,table=true,sheet=true,control=true,model=true}
 function P.pieceIndex(id) return type(id)=="string" and tonumber(id:match("^p(%d+)$")) or nil end
 function P.editablePiece(piece)
     return P.PIECES[piece.type] or piece.type=="shape" and piece.role=="shape"
-end
-local function canvasItems(def)
-    return type(def)=="table" and def.view=="canvas" and type(def.canvas)=="table" and type(def.canvas.items)=="table" and def.canvas.items or nil
 end
 local function ensurePieces(parts,def)
     local items=canvasItems(def)
@@ -219,14 +350,17 @@ local function resolveValues(out,item,def,w,h)
         local own=type(item)=="table" and type(item.parts)=="table" and type(item.parts.values)=="table" and item.parts.values[i]
         local r=type(own)=="table" and own or v
         local x,y,bw,bh=P.toPixels(r,w,h)
-        out.values[i]={x=x,y=y,w=bw,h=bh,align=r.align or v.align or "CENTER",hide=r.hide==true or r.deleted==true,color=r.color or v.color,bg=r.bg,bgHidden=r.bgHidden,z=r.z,fontSize=r.fontSize,rot=r.rot}
+        out.values[i]={x=x,y=y,w=bw,h=bh,align=r.align or v.align or "CENTER",hide=r.hide==true or r.deleted==true,color=r.color or v.color,bg=r.bg,bgHidden=r.bgHidden,z=r.z,fontSize=r.fontSize,rot=r.rot,text=r.text}
     end
 end
 -- QA-076 (owner 16.12.2026): period and kind are always two parts of their own. Older elements and
 -- definitions with one common line ("meta") are divided while they are read.
 P.META_SPLIT=0.58
-local function splitMeta(out,unit)
+-- explicit: the common line was arranged by somebody; otherwise it only gives the place of whichever part is missing.
+local function splitMeta(out,unit,explicit)
     local meta=out.meta
+    local given={out.period,out.viewType}
+    if not explicit and type(meta)=="table" and (given[1] or given[2]) then out.period,out.viewType=nil,nil end
     if unit and out.period and not out.viewType then out.viewType={x=20,y=20,w=600,h=200,hide=true} end
     if type(meta)~="table" or out.period or out.viewType then return end
     local period,viewType={},{}
@@ -237,6 +371,7 @@ local function splitMeta(out,unit)
     period.w=first
     viewType.x,viewType.w=meta.x+first,math.max(1,meta.w-first)
     if unit and viewType.x+viewType.w>P.UNIT then viewType.x=P.UNIT-viewType.w end
+    if not explicit then period,viewType=given[1] or period,given[2] or viewType end
     out.period,out.viewType=period,viewType
     if unit then meta.hide,meta.deleted=true,nil else out.meta=nil end
 end
@@ -250,6 +385,7 @@ function P.resolve(item,kind,w,h,def)
     if not stored then
         for id,r in pairs(P.defaults(kind,w,h)) do out[id]={x=r.x,y=r.y,w=r.w,h=r.h,align=r.align} end
         splitMeta(out)
+        resolveInner(out,item,kind,w,h,def,nil)
         return out,false
     end
     local defaultLayout=P.defaults(kind,w,h)
@@ -263,9 +399,12 @@ function P.resolve(item,kind,w,h,def)
     end
     for _,id in ipairs(P.KINDS[kind] or P.KINDS.metric) do
         local r=stored[id]
-        if type(r)=="table" then
+        if INNER_ID[id] then r=nil
+        elseif type(r)=="table" then
             local x,y,bw,bh=P.toPixels(r,w,h)
-            out[id]={x=x,y=y,w=bw,h=bh,align=r.align,color=r.color,bg=r.bg,bgHidden=r.bgHidden,hide=r.hide==true or r.deleted==true,z=r.z,fontSize=r.fontSize,rot=r.rot}
+            local usual=r.follow and defaultLayout[id]
+            if usual then x,y,bw,bh=usual.x,usual.y,usual.w,usual.h end
+            out[id]={x=x,y=y,w=bw,h=bh,align=r.align or usual and usual.align or nil,color=r.color,bg=r.bg,bgHidden=r.bgHidden,hide=r.hide==true or r.deleted==true or r.follow and not usual or false,z=r.z,fontSize=r.fontSize,rot=r.rot,text=r.text}
         else
             out[id]=kind=="canvas" and id=="chart" and defaultLayout.chart or defaults[id]
         end
@@ -278,7 +417,8 @@ function P.resolve(item,kind,w,h,def)
         local x,y,bw,bh=P.toPixels(a,w,h)
         out.arrows[i]={x=x,y=y,w=bw,h=bh,direction=a.direction,color=a.color,z=a.z,rot=a.rot}
     end
-    splitMeta(out)
+    splitMeta(out,nil,stored.meta~=nil)
+    resolveInner(out,item,kind,w,h,def,stored)
     return out,true
 end
 
@@ -292,13 +432,28 @@ end
 -- jumps when editing starts. Formulas never move into the item, only rectangles.
 local function rectCopy(r)
     if type(r)~="table" then return nil end
-    return {x=r.x,y=r.y,w=r.w,h=r.h,align=r.align,hide=r.hide,deleted=r.deleted,text=r.text,color=r.color,bg=r.bg,bgHidden=r.bgHidden,direction=r.direction,z=r.z,icon=r.icon,fontSize=r.fontSize,rot=r.rot}
+    return {x=r.x,y=r.y,w=r.w,h=r.h,align=r.align,hide=r.hide,deleted=r.deleted,text=r.text,color=r.color,bg=r.bg,bgHidden=r.bgHidden,direction=r.direction,z=r.z,icon=r.icon,fontSize=r.fontSize,rot=r.rot,follow=r.follow}
+end
+-- gives the main parts that only follow their usual place a rectangle of their own
+function P.settle(parts,kind,w,h)
+    local defaults
+    for _,id in ipairs(P.KINDS[kind] or P.KINDS.metric) do
+        local r=parts[id]
+        if type(r)=="table" and r.follow and not INNER_ID[id] then
+            defaults=defaults or P.defaults(kind,w,h)
+            local d=defaults[id]
+            local m=d and P.toMille(d.x,d.y,d.w,d.h,w,h) or {x=20,y=20,w=600,h=200}
+            r.x,r.y,r.w,r.h,r.align,r.follow=m.x,m.y,m.w,m.h,r.align or d and d.align,nil
+            if not d then r.hide=true end
+        end
+    end
 end
 function P.ensure(item,kind,w,h,def)
     local dp=defParts(def)
     if type(item.parts)=="table" then
         local parts=item.parts
         parts.labels=parts.labels or {}
+        P.settle(parts,kind,w,h)
         ensurePieces(parts,def)
         if kind=="canvas" and not parts.chart then
             parts.chart=rectCopy(dp and dp.chart) or {x=0,y=0,w=P.UNIT,h=P.UNIT}
@@ -317,7 +472,7 @@ function P.ensure(item,kind,w,h,def)
                 end
             end
         end
-        splitMeta(parts,true)
+        splitMeta(parts,true,true)
         return parts
     end
     local parts={labels={},values={},arrows={}}
@@ -343,7 +498,8 @@ function P.ensure(item,kind,w,h,def)
     parts.menu=rectCopy(dp and dp.menu) or P.toMille(menu.x,menu.y,menu.w,menu.h,w,h)
     for _,id in ipairs(P.KINDS[kind] or P.KINDS.metric) do
         local r=defaults[id]
-        if dp and dp[id] then
+        if INNER_ID[id] then if dp and dp[id] then parts[id]=rectCopy(dp[id]) end
+        elseif dp and dp[id] then
             parts[id]=rectCopy(dp[id])
         elseif r then
             local m=P.toMille(r.x,r.y,r.w,r.h,w,h)
@@ -354,7 +510,8 @@ function P.ensure(item,kind,w,h,def)
             parts[id]={x=20,y=20,w=600,h=200,hide=true}
         end
     end
-    splitMeta(parts,true)
+    P.settle(parts,kind,w,h)
+    splitMeta(parts,true,dp~=nil and dp.meta~=nil)
     item.parts=parts
     return parts
 end
@@ -371,8 +528,30 @@ local function target(parts,id)
     return parts[id]
 end
 P.get=target
+-- The stored arrangement with the given part in it. An inner part is stored when it is changed for the first time;
+-- unless it is moved, its place keeps following the chart ("follow").
+local function ensured(item,kind,w,h,def,id,move)
+    local parts=P.ensure(item,kind,w,h,def)
+    if INNER_ID[id] then
+        if not parts[id] then
+            local r=P.resolve(item,kind,w,h,def)[id]
+            if not r then return parts end
+            parts[id]=P.toMille(r.x,r.y,r.w,r.h,w,h)
+            parts[id].align,parts[id].follow=r.align,true
+        elseif move and parts[id].follow then
+            local r=P.resolve(item,kind,w,h,def)[id]
+            local m=r and P.toMille(r.x,r.y,r.w,r.h,w,h)
+            if m then parts[id].x,parts[id].y,parts[id].w,parts[id].h=m.x,m.y,m.w,m.h end
+        end
+        if move then parts[id].follow=nil end
+    end
+    return parts
+end
+-- the stored part for a check from outside (menus)
+function P.stored(item,id) return type(item)=="table" and type(item.parts)=="table" and target(item.parts,id) or nil end
 function P.set(item,kind,cw,ch,id,x,y,w,h,def)
-    local parts=P.ensure(item,kind,cw,ch,def)
+    if P.FIXED[id] then return false end
+    local parts=ensured(item,kind,cw,ch,def,id,true)
     local target=target(parts,id)
     if not target then return false end
     local m=P.toMille(x,y,w,h,cw,ch)
@@ -382,20 +561,20 @@ function P.set(item,kind,cw,ch,id,x,y,w,h,def)
     return true
 end
 function P.setHidden(item,kind,cw,ch,id,hide,def)
-    local parts=P.ensure(item,kind,cw,ch,def)
+    local parts=ensured(item,kind,cw,ch,def,id)
     local t=type(id)~="number" and target(parts,id)
     if not t then return false end
     t.hide=hide and true or nil
     return true
 end
 function P.setDeleted(item,kind,w,h,id,deleted,def)
-    local rect=target(P.ensure(item,kind,w,h,def),id)
+    local rect=target(ensured(item,kind,w,h,def,id),id)
     if not rect then return false end
     rect.deleted,rect.hide=deleted and true or nil,nil
     return true
 end
 function P.toggleBackground(item,kind,w,h,id,def)
-    local parts=P.ensure(item,kind,w,h,def)
+    local parts=ensured(item,kind,w,h,def,id)
     local scope=parts
     if id then scope=target(parts,id) end
     if not scope then return false end
@@ -407,8 +586,8 @@ local function validFont(n)
 end
 function P.setFontSize(item,kind,w,h,id,size,def)
     if size~=nil and not validFont(size) then return false end
-    if not (P.TEXT[id] or type(id)=="number" or valueIndex(id) or P.pieceIndex(id)) then return false end
-    local r=target(P.ensure(item,kind,w,h,def),id)
+    if not (P.TEXT[id] or P.MULTI[id] or type(id)=="number" or valueIndex(id) or P.pieceIndex(id)) then return false end
+    local r=target(ensured(item,kind,w,h,def,id),id)
     if not r or r.icon then return false end
     r.fontSize=size
     return true
@@ -416,7 +595,7 @@ end
 function P.setColor(item,kind,w,h,id,key,hex,def)
     if key~="color" and key~="bg" then return false end
     if hex~=nil and not ns.WorkspaceLayout.hex(hex) then return false end
-    local r=target(P.ensure(item,kind,w,h,def),id)
+    local r=target(ensured(item,kind,w,h,def,id),id)
     if not r then return false end
     r[key]=hex
     return true
@@ -426,7 +605,7 @@ function P.canRotate(id)
 end
 function P.setRotation(item,kind,w,h,id,degrees,def)
     if not P.canRotate(id) or type(degrees)~="number" or degrees~=degrees or math.abs(degrees)>36000 then return false end
-    local r=target(P.ensure(item,kind,w,h,def),id)
+    local r=target(ensured(item,kind,w,h,def,id),id)
     if not r then return false end
     local value=math.floor(degrees+0.5)%360
     r.rot=value~=0 and value or nil
@@ -434,17 +613,19 @@ function P.setRotation(item,kind,w,h,id,degrees,def)
 end
 function P.setAlign(item,kind,cw,ch,id,align,def)
     if not P.ALIGN[align] then return false end
-    local parts=P.ensure(item,kind,cw,ch,def)
+    local parts=ensured(item,kind,cw,ch,def,id)
     local t=target(parts,id)
     if not t then return false end
     t.align=align
     return true
 end
 -- Unset or equal z uses the built-in order: chart and axis first, then the remaining parts.
-function P.ids(kind,resolved)
+-- open: "chart" or "axis" when its single parts are being arranged; otherwise they count as one with it
+function P.ids(kind,resolved,open)
     local ids={}
     local function add(id)
         local r=target(resolved,id)
+        if r and INNER_ID[id] and (P.FIXED[id] or P.GROUPED[id] and not r.own and P.GROUPED[id]~=open) then return end
         if r and not r.hide then ids[#ids+1]=id end
     end
     local builtins=P.KINDS[kind] or P.KINDS.metric
@@ -454,13 +635,14 @@ function P.ids(kind,resolved)
     for i=1,ns.WorkspaceCanvas.MAX_ITEMS do
         if pieces[i] and pieces[i].type=="shape" then add("p"..i) end
     end
-    for _,id in ipairs(builtins) do if id~="chart" and id~="axis" then add(id) end end
+    if kind~="canvas" then for _,id in ipairs(builtins) do if id~="chart" and id~="axis" then add(id) end end end
     for i in ipairs(resolved.labels) do add(i) end
     for i in ipairs(resolved.values) do add("v"..i) end
     for i in ipairs(resolved.arrows) do add("a"..i) end
     for i=1,ns.WorkspaceCanvas.MAX_ITEMS do
         if pieces[i] and pieces[i].type~="shape" then add("p"..i) end
     end
+    if kind=="canvas" then for _,id in ipairs(P.INNER.model) do add(id) end end
     return ids
 end
 local function zOf(resolved,id)
@@ -479,6 +661,7 @@ function P.moveLayer(item,kind,cw,ch,id,how,def)
     local ids=P.ids(kind,resolved)
     for i,current in ipairs(ids) do
         if id==current then
+            for _,key in ipairs(ids) do ensured(item,kind,cw,ch,def,key) end
             local parts=P.ensure(item,kind,cw,ch,def)
             return ns.WorkspaceLayout.restack(ids,function(key) return zOf(resolved,key) end,
                 function(key,z) target(parts,key).z=z end,i,how)
@@ -488,7 +671,7 @@ function P.moveLayer(item,kind,cw,ch,id,how,def)
 end
 
 -- Two levels per part, one for its contents and one for a button or editor handle.
-local maxParts=math.max(ns.WorkspaceCanvas.MAX_ITEMS+1,#P.KINDS.bars)+P.MAX_LABELS+P.MAX_VALUES+P.MAX_ARROWS
+local maxParts=math.max(ns.WorkspaceCanvas.MAX_ITEMS+1,#P.KINDS.model,#P.KINDS.table,#P.KINDS.bars)+P.MAX_LABELS+P.MAX_VALUES+P.MAX_ARROWS
 P.MENU_LEVEL=4+2*maxParts
 P.HIT_LEVEL=P.MENU_LEVEL+3
 P.GRIP_LEVEL=P.HIT_LEVEL+2*maxParts+2
@@ -516,6 +699,22 @@ local function plain(v)
     return v
 end
 P.plain=plain
+-- R4-190: own wording of any text of an element; "{}" stands for the text OmniView would show there
+function P.setText(item,kind,w,h,id,text,def)
+    if not (P.TEXT[id] or valueIndex(id)) then return false end
+    if text~=nil then text=plain(text); if not text then return false end end
+    local r=target(ensured(item,kind,w,h,def,id),id)
+    if not r then return false end
+    r.text=text
+    return true
+end
+function P.words(own,live)
+    live=live or ""
+    if type(own)~="string" then return live end
+    if not own:find("{}",1,true) then return own end
+    if live=="" then return "" end
+    return (own:gsub("{}",function() return live end))
+end
 local function validIcon(name)
     for _,key in ipairs(ns.WorkspaceLayout.ICONS) do if key==name then return true end end
 end
@@ -571,6 +770,24 @@ function P.removeArrow(item,index)
     return true
 end
 function P.reset(item) item.parts=nil end
+-- R4-190: only the figure, the chart or the number, without any text, button, frame or background. Texts and arrows
+-- the player added stay; "standard arrangement" brings everything back.
+function P.only(item,kind,w,h,def)
+    if kind=="canvas" then return false end
+    local main=kind=="metric" and "value" or "chart"
+    local keep={[main]=true,menu=true}
+    if kind=="timer" then keep.clock=true end
+    if kind=="rows" or kind=="table" or kind=="pie" then for _,id in ipairs(P.INNER[kind]) do if P.MULTI[id] or id=="pieRing" then keep[id]=true end end end
+    for _,id in ipairs(P.KINDS[kind] or {}) do
+        if not keep[id] and target(P.ensure(item,kind,w,h,def),id)~=nil or INNER_ID[id] and not keep[id] then P.setHidden(item,kind,w,h,id,true,def) end
+    end
+    local parts=P.ensure(item,kind,w,h,def)
+    for _,r in ipairs(parts.values or {}) do r.hide=true end
+    local r=parts[main]
+    r.x,r.y,r.w,r.h,r.hide,r.deleted=0,0,P.UNIT,P.UNIT,nil,nil
+    parts.bgHidden=true
+    return true
+end
 -- R4-54: opacity of a free surface's background in percent (20-100); the building blocks stay opaque
 P.BG_ALPHAS={100,80,60,40,20}
 function P.setBackgroundAlpha(item,kind,w,h,percent,def)
@@ -619,9 +836,11 @@ function P.shapeOf(item,def)
 end
 
 -- Clean copy for import and export (workspace/2); nil when the value is unusable.
-local function rect(r)
+-- follow: a part without a rectangle only changes colour, text or visibility and keeps its usual place
+local function rect(r,follow)
     if type(r)~="table" then return nil end
     local x,y,w,h=int(r.x),int(r.y),int(r.w),int(r.h)
+    if follow and r.x==nil and r.y==nil and r.w==nil and r.h==nil then x,y,w,h=0,0,1,1 else follow=follow and r.follow==true end
     if not (x and y and w and h) then return nil end
     w,h=clamp(w,1,P.UNIT),clamp(h,1,P.UNIT)
     if r.fontSize~=nil and not validFont(r.fontSize) then return nil end
@@ -629,15 +848,21 @@ local function rect(r)
     if r.rot~=nil and (type(r.rot)~="number" or r.rot<0 or r.rot>=360 or r.rot%1~=0) then return nil end
     local z=int(r.z)
     return {x=clamp(x,0,P.UNIT-w),y=clamp(y,0,P.UNIT-h),w=w,h=h,
-        color=ns.WorkspaceLayout.hex(r.color),bg=ns.WorkspaceLayout.hex(r.bg),bgHidden=r.bgHidden==true or nil,fontSize=r.fontSize,rot=r.rot,align=P.ALIGN[r.align] and r.align or nil,hide=r.hide==true or nil,deleted=r.deleted==true or nil,z=z and z~=0 and clamp(z,-P.MAX_Z,P.MAX_Z) or nil}
+        color=ns.WorkspaceLayout.hex(r.color),bg=ns.WorkspaceLayout.hex(r.bg),bgHidden=r.bgHidden==true or nil,fontSize=r.fontSize,rot=r.rot,align=P.ALIGN[r.align] and r.align or nil,hide=r.hide==true or nil,deleted=r.deleted==true or nil,follow=follow or nil,z=z and z~=0 and clamp(z,-P.MAX_Z,P.MAX_Z) or nil}
 end
 function P.validate(parts)
     if type(parts)~="table" then return nil end
     local out={labels={},bgHidden=parts.bgHidden==true or nil,fitShape=P.validShape(parts.fitShape)}
-    for _,id in ipairs({"title","meta","period","viewType","value","chart","axis","caption","menu"}) do out[id]=rect(parts[id]) end
+    for _,id in ipairs(P.ALL) do
+        out[id]=rect(parts[id],id~="menu")
+        if out[id] and P.TEXT[id] then out[id].text=plain(parts[id].text) end
+    end
     if type(parts.values)=="table" then
         out.values={}
-        for i=1,math.min(#parts.values,P.MAX_VALUES) do out.values[i]=rect(parts.values[i]) or {x=0,y=0,w=1000,h=1000,hide=true} end
+        for i=1,math.min(#parts.values,P.MAX_VALUES) do 
+            out.values[i]=rect(parts.values[i]) or {x=0,y=0,w=1000,h=1000,hide=true}
+            out.values[i].text=type(parts.values[i])=="table" and plain(parts.values[i].text) or nil
+        end
     end
     if type(parts.labels)=="table" then
         for i=1,math.min(#parts.labels,P.MAX_LABELS) do

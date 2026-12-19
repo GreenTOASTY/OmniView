@@ -314,7 +314,7 @@ end
 
 function K.describe()
     return [=[## Controls (canvas pieces)
-{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Their values drive filters, formulas, periods, loot valuation and visibility of this and every other component in the workspace using the same NAME; they only change what OmniView shows. NAME: letter or _, then letters, digits, _ -, max 32; one control per name.
+{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Their values drive filters, formulas, periods, loot valuation and visibility of this and every other component in the workspace using the same NAME; NAME: letter or _, then letters, digits, _ -, max 32; one control per name.
 - switch: value:false (tick box, true/false)
 - cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-12, value (a click steps; no value = no restriction)
 - number: value:10, min, max, step (minus, value, plus; click to type)

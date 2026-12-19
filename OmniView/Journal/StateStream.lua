@@ -54,8 +54,14 @@ function S.budget(elapsed)
     return math.max(S.FRAME_MIN,math.min(S.FRAME_MS,elapsed*1000*S.FRAME_SHARE))
 end
 
+local parts={}       -- R4-186: the two halves of a name are cut once; the function itself is looked up every time
 local function resolve(name)
-    local space,fn=name:match("^([%w_]+)%.([%w_]+)$")
+    local part=parts[name]
+    if not part then
+        part={name:match("^([%w_]+)%.([%w_]+)$")}
+        parts[name]=part
+    end
+    local space,fn=part[1],part[2]
     local f
     if space then
         local t=rawget(_G,space)
@@ -68,8 +74,9 @@ end
 S.resolve=resolve
 
 -- Interface objects (nameplates, UIParent) are no game state: only their kind is written.
+local function objectType(v) return v.GetObjectType end
 local function isObject(v)
-    local ok,get=pcall(function() return v.GetObjectType end)
+    local ok,get=pcall(objectType,v)
     return ok and type(get)=="function"
 end
 local function scalar(v)
@@ -277,9 +284,6 @@ local function emptyLike(v)
     if type(v)=="table" and not (E.restricted and E.restricted(v)) then return next(v)==nil end
     return false
 end
-local function pack(ok,...)
-    return ok,select("#",...),{...}
-end
 -- Answer of f for the given arguments: ok, non-empty?, fingerprint, values as text, count.
 -- 14.12.2026 (real session, stutter when turning): one entry can ask hundreds of times (spell book, bags,
 -- action slots). Inside a pass every entry runs as a coroutine and pauses here once the frame's time is used,
@@ -307,27 +311,123 @@ local function timed(start)
     elseif slowOnce[current] then slowAt[current]=S.clock()
     else slowOnce[current]=true end
 end
-local function answer(f,...)
+-- R4-186 (owner 19.12.2026: less computing time, "oberstes gebot, dass keine daten verloren gehen"): every query is
+-- asked exactly as often as before. Most answers are one plain value that is the same as last time; for those the
+-- fingerprint is compared at once, without the tables and texts a changed answer needs. out=nil then means "unchanged".
+-- Lists and tooltips cost up to seventy times as much as a plain value, because they were turned into text only to
+-- find that nothing changed. The last answer of a repeated query is kept as the client gave it, and the new one is
+-- compared with it value by value. equal() says yes only when flat() would give the same text; whenever it cannot
+-- know that (the client handed out the same table again and may have changed it inside, a protected value, the
+-- depth limit, 0 and -0, tables with a metatable), it says no and the text is made and compared as before. As a
+-- second safeguard every KEEP_CHECK-th answer takes the long way in any case.
+S.KEEP_CHECK=20
+S.KEEP_BYTES=1000000 -- text length of all kept answers together
+S.KEEP_MAX=60000     -- … and of one
+local kept,keptBytes={},0
+local function equal(a,b,depth)
+    if E.restricted and (E.restricted(a) or E.restricted(b)) then return false end
+    local t=type(a)
+    if t~=type(b) then return false end
+    if t~="table" then
+        if a~=b then return false end
+        return t=="nil" or t=="string" or t=="boolean" or t=="number" and (a~=0 or 1/a==1/b)
+    end
+    if rawequal(a,b) or depth>S.MAX_DEPTH or getmetatable(a)~=nil or getmetatable(b)~=nil then return false end
     pause()
-    local start=clockFn and clockFn()
-    S.inCall=true
-    local ok,n,values=pack(pcall(f,...))
+    local count=0
+    for k,x in pairs(b) do
+        if not S.NOISE[k] then
+            if E.restricted and E.restricted(x) then return false end
+            if type(x)=="function" then
+                if type(a[k])~="function" then return false end
+            else
+                count=count+1
+                if not equal(a[k],x,depth+1) then return false end
+            end
+        end
+    end
+    for k,x in pairs(a) do
+        if not S.NOISE[k] then
+            if type(x)~="function" then count=count-1
+            elseif type(b[k])~="function" then return false end
+        end
+    end
+    return count==0
+end
+S.equal=function(a,b) return equal(a,b,1) end
+local function keep(name,key,any,n,values,size)
+    local old=kept[name]
+    if old then keptBytes=keptBytes-old.size; kept[name]=nil end
+    if size>S.KEEP_MAX or keptBytes+size>S.KEEP_BYTES then return end
+    kept[name]={key=key,any=any,n=n,size=size,values=values,left=S.KEEP_CHECK}
+    keptBytes=keptBytes+size
+end
+local function forget() kept,keptBytes={},0 end
+-- The damage meter counts how often an answer stayed the same, and what is asked once per session never repeats.
+local repeats={}
+local function repeated(name)
+    if not current then return false end
+    local yes=repeats[current]
+    if yes==nil then
+        yes=not current:find("^C_DamageMeter%.")
+        repeats[current]=yes
+    end
+    return yes and not name:find("{",1,true)
+end
+local function taken(name,start,ok,...)
     S.inCall=false
     if start then timed(start) end
     if not ok then ended(1); return false end
+    local n=select("#",...)
+    local again=repeated(name)
+    if n==1 and again then
+        local v=...
+        if E.restricted and E.restricted(v) then ended(2); return false end
+        if type(v)~="table" then
+            local key=fingerprint(scalar(v))
+            if last[name]==key then
+                local any=not emptyLike(v)
+                ended(any and 4 or 3)
+                return true,any,key,nil,1
+            end
+        end
+    end
+    local values={...}
     if E.restricted then
         for i=1,n do if E.restricted(values[i]) then ended(2); return false end end
+    end
+    local before=again and kept[name]
+    if before then before.left=before.left-1 end
+    if before and before.left>0 and before.n==n and last[name]==before.key then
+        local same=true
+        for i=1,n do if not equal(before.values[i],values[i],1) then same=false; break end end
+        if same then
+            ended(before.any and 4 or 3)
+            return true,before.any,before.key,nil,n
+        end
     end
     local any=false
     for i=1,n do if not emptyLike(values[i]) then any=true; break end end
     ended(any and 4 or 3)
     local out={}
     for i=1,n do out[i]=flat(values[i]) end
-    local key=fingerprint(table.concat(out,"\31"))
+    local text=table.concat(out,"\31")
+    local key=fingerprint(text)
+    if again then
+        local tables=false
+        for i=1,n do if type(values[i])=="table" then tables=true; break end end
+        if tables then keep(name,key,any,n,values,#text) end
+    end
     if current and S.ASSETS[current] then
         for i=1,n do if #out[i]>200 then out[i]="{bytes="..#out[i]..",fingerprint="..fingerprint(out[i]).."}" end end
     end
     return true,any,key,S.spread(out),n
+end
+local function answer(name,f,...)
+    pause()
+    local start=clockFn and clockFn()
+    S.inCall=true
+    return taken(name,start,pcall(f,...))
 end
 S.BLOCK_ROWS=1000    -- rows per state.block
 S.BLOCK_SECONDS=300  -- a state.block is closed after this time
@@ -601,9 +701,9 @@ S.secret=secret
 local function askArgs(f,name,reason,...)
     if current and halted[current] then return false end
     for i=1,select("#",...) do if secret((select(i,...))) then return false end end
-    local ok,any,key,out,n=answer(f,...)
+    local ok,any,key,out,n=answer(name,f,...)
     if not ok then return false end
-    S.noteSources(name,out)
+    if out then S.noteSources(name,out) end
     write(name,key,out,n,reason,any)
     return any
 end
@@ -617,20 +717,22 @@ local function askIndex(f,name,reason,limit,...)
     if limit==false then return end
     if limit then
         for i=1,math.min(limit,S.MAX_COUNT) do
-            local ok,any,key,out,n=answer(f,i,...)
-            if ok then write(name.."["..i.."]",key,out,n,reason,any) end
+            local at=name.."["..i.."]"
+            local ok,any,key,out,n=answer(at,f,i,...)
+            if ok then write(at,key,out,n,reason,any) end
         end
         return
     end
     local empty,previous=0,nil
     for i=1,S.MAX_INDEX do
-        local ok,any,key,out,n=answer(f,i,...)
+        local at=name.."["..i.."]"
+        local ok,any,key,out,n=answer(at,f,i,...)
         if ok and any and key~=previous then
             empty=0
-            write(name.."["..i.."]",key,out,n,reason,any)
+            write(at,key,out,n,reason,any)
         else
             empty=empty+1
-            if ok then write(name.."["..i.."]",key,out,n,reason,false) end
+            if ok then write(at,key,out,n,reason,false) end
         end
         previous=ok and key or nil
         if empty>=S.EMPTY_STOP then return end
@@ -1139,13 +1241,27 @@ end
 -- R4-123 (real crash 14.12.2026): a client crash inside the coroutine shows only this outer stack in the
 -- game's crash report. The local `name` puts the query there, so the Companion's guard (tools/crash_guard.py,
 -- name="...") can block it; without it the 0.2.46 crash named nothing.
-function S.resume(entry,...)
+-- R4-186: one coroutine asks one entry after the other (before: a new one for each of the 2,600 entries per pass).
+local worker
+local DONE={}
+local function work(entry)
+    while true do
+        if entry.run then entry.run() else S.ask(entry) end
+        entry=coroutine.yield(DONE)
+    end
+end
+function S.resume(entry)
     local name=entry and entry[1]
     current=name
-    local ok,err=coroutine.resume(passCo,...)
-    if coroutine.status(passCo)~="dead" then return false end
+    if not passCo then
+        worker=worker or coroutine.create(work)
+        passCo=worker
+    end
+    local ok,err=coroutine.resume(passCo,entry)
+    if ok and err~=DONE then return false end
     passCo=nil
     if not ok then
+        worker=nil
         broken[entry[1]]=true
         S.failures=(S.failures or 0)+1
         if ns.Diag and S.failures<=5 then ns.Diag.warn("query","%s skipped for this session: %s",tostring(entry[1]),tostring(err)) end
@@ -1180,7 +1296,18 @@ S.askIds=function() askIds() end
 function S.step(count,now)
     local list=ns.ClientGetters
     if not started or type(list)~="table" or #list==0 then return end
-    if S.censusDue and S.census then S.censusDue=false; pcall(S.census) end
+    if S.censusDue and S.census then
+        -- R4-186: the look at all 4,000 names once per session pauses like a query (before: in one piece)
+        local clock=not count and type(debugprofilestop)=="function" and debugprofilestop
+        if clock then
+            clockFn=clock
+            deadline=clock()+(S.frameMs or S.FRAME_MS)
+            if not S.resume(S.CENSUS) then return end
+            S.censusDue=false
+            return
+        end
+        S.censusDue=false; pcall(S.census)
+    end
     closeDue(now or (read(GetTime) or 0))
     if idQueue[idHead] then
         local clock=type(debugprofilestop)=="function" and debugprofilestop
@@ -1206,8 +1333,7 @@ function S.step(count,now)
         local entry=list[cursor]
         if not entry then cursor=nil; return true end
         if clock then
-            passCo=coroutine.create(S.ask)
-            if not S.resume(entry,entry) then return end
+            if not S.resume(entry) then return end
         else
             S.safeAsk(entry)
         end
@@ -1216,6 +1342,18 @@ function S.step(count,now)
         if begin and clock()-begin>=(S.frameMs or S.FRAME_MS) then break end
     end
     if cursor>#list then cursor=nil; return true end
+end
+-- R4-186: a step may take about one millisecond. One that took STEP_MS or longer is counted under what it was doing
+-- ("step:<query>" in economy.performance), so a stutter that is no single question to the client has a name as well.
+S.STEP_MS=8
+function S.named()
+    local clock=type(debugprofilestop)=="function" and debugprofilestop
+    local begin=clock and clock()
+    if S.censusDue then current="OmniView.census" end
+    local done=S.step()
+    local ms=begin and clock()-begin or 0
+    if ms>=S.STEP_MS and E.tally then E.tally("step:"..(current or "rest"),math.floor(ms*1000)) end
+    return done
 end
 function S.pass()
     if not started then return end
@@ -1226,10 +1364,11 @@ function S.pass()
 end
 function S.start()
     started=true
-    cursor,passStart,passCo=nil,nil,nil
+    cursor,passStart,passCo,worker=nil,nil,nil,nil
+    forget()
     onceDone,everyAt={},{}
 end
-function S.stop() meterStop(last); S.flush("stop"); started=false end
+function S.stop() forget(); meterStop(last); S.flush("stop"); started=false end
 S.reset=function()
     broken,indexed,seenId,idQueue,idCount,idQueries,crashed={},{},{},{},0,nil,nil
     idHead,idNext,idTail,slowAt,changedAt,cvarNames=1,1,0,{},{},nil
@@ -1287,7 +1426,7 @@ if type(CreateFrame)=="function" then
             if yielded<S.MAX_YIELD and (waiting or E.frameLoad()>=S.BUSY_US) then yielded=yielded+1; return end
             yielded=0
             S.frameMs=S.budget(elapsed)
-            E.measure("state-queries",S.step)
+            E.measure("state-queries",S.named)
         end)
     end
 end
@@ -1295,10 +1434,10 @@ end
 -- are not written again): the asked list (ClientGetters) and the reads without argument source (ClientCensus).
 function S.census()
     local missing,present={},0
-    local function check(name) if resolve(name) then present=present+1 else missing[#missing+1]=name end end
+    local function check(name) pause(); if resolve(name) then present=present+1 else missing[#missing+1]=name end end
     for _,e in ipairs(ns.ClientGetters or {}) do check(e[1]) end
     local open={}
-    for _,name in ipairs(ns.ClientCensus or {}) do if resolve(name) then open[#open+1]=name end end
+    for _,name in ipairs(ns.ClientCensus or {}) do pause(); if resolve(name) then open[#open+1]=name end end
     local values={tostring(present),tostring(#missing)}
     local function chunks(list)
         local part=""
@@ -1315,6 +1454,7 @@ function S.census()
     local text=table.concat(values,"|")
     write("OmniView.census",fingerprint(text),values,#values,"census",true)
 end
+S.CENSUS={"OmniView.census",run=S.census}
 -- The queries without a value this session, by reason, as one state.raw row "OmniView.outcomes" at logout (only
 -- when it differs from the last one). "idle" = nothing to ask about yet (no such ID, window or item seen).
 S.OUTCOMES={"error","protected","empty"}

@@ -452,6 +452,7 @@ function M.create(parent,t,menu,events,formatHeat)
     local name=ns.WorkspaceChrome.text(root,"meta","muted")
     name:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
     name:SetWordWrap(false)
+    root.resetButton,root.selector,root.nameText=reset,selector,name
     local textures,markers,pins,edges,explored={},{},{},{},{}
     local heatTiles={}
     local function hit(frame,x,y,w,h)
@@ -490,6 +491,7 @@ function M.create(parent,t,menu,events,formatHeat)
             end
             frame[2]:SetShown(pin.shape=="cross")
             frame.label:SetText(pin.label or "")
+            if rawget(root,"ink") then root.ink("mapTexts",frame.label,"meta","text") end
             frame:SetShown(not frame.outside)
         end
         for i=#data+1,#pins do pins[i]:Hide() end
@@ -581,6 +583,7 @@ function M.create(parent,t,menu,events,formatHeat)
                 label:SetText("!")
             end
             label:Show()
+            if rawget(root,"ink") then root.ink("mapTexts",label) end
         end
         for i=#clusters+1,#pool do pool[i]:Hide() end
     end
@@ -749,7 +752,43 @@ function M.create(parent,t,menu,events,formatHeat)
     end
 
     -- R4-23: in fill mode the header lies on a dark strip over the map
+    -- R4-190: name, 1:1 and legend are parts of the element (Workspace/Parts.lua). card gives part(id) -> arrangement, box.
+    local function place(id) if rawget(root,"part") then return root.part(id) end end
+    local function stands(id) local e=place(id); return not e or e.attached==true and not e.hide end
+    local function seat(frame,id,level)
+        local e,b=place(id)
+        if not e then return end
+        if e.hide then frame:Hide(); return end
+        if e.own and b then
+            if frame.SetParent then frame:SetParent(b) end
+            frame:ClearAllPoints(); frame:SetAllPoints(b)
+        elseif frame.SetParent and rawget(frame,"seated") then frame:SetParent(root) end
+        frame.seated=e.own or nil
+        return e.own
+    end
+    function root:seatParts()
+        if not rawget(self,"part") then return end
+        local e=place("mapName")
+        if rawget(self,"nameLine") then
+            local shown=self.nameLine=="selector" and selector or name
+            if e and not e.hide then shown:Show() end
+            seat(shown,"mapName")
+        end
+        if reset and rawget(self,"resetShown") then reset:Show(); seat(reset,"mapReset") end
+        for _,legend in ipairs({heatLegend or false,drawer and rawget(drawer,"legendFrame") or false}) do
+            if legend and (legend:IsShown() or rawget(legend,"partHidden")) then
+                local l,b=place("mapLegend")
+                legend.partHidden=l and l.hide or nil
+                legend:SetShown(not (l and l.hide))
+                if l and l.own then
+                    -- the legend keeps its size, its place is free
+                    legend:ClearAllPoints(); legend:SetPoint("BOTTOMLEFT",b,"BOTTOMLEFT",0,0)
+                end
+            end
+        end
+    end
     function root:layoutHeader(on,w)
+        on=on and (stands("mapName") or stands("mapReset"))
         if on then
             if not header then
                 header=CreateFrame("Frame",nil,root)
@@ -848,20 +887,25 @@ function M.create(parent,t,menu,events,formatHeat)
             return true
         end
         local showReset=reset and w>=115 and h>=55
-        if reset then reset:SetShown(showReset and true or false) end
+        if reset then
+            reset:SetShown(showReset and true or false); self.resetShown=showReset and true or nil
+            reset:ClearAllPoints(); reset:SetSize(32,20); reset:SetPoint("TOPRIGHT",root,"TOPRIGHT",0,0)
+        end
         local headerWidth=w-(showReset and 38 or 0)
         name:ClearAllPoints()
         name:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
         name:SetWidth(headerWidth)
         if #groups>1 and w>=60 and h>=55 then
-            selector:SetWidth(math.min(180,headerWidth))
+            selector:ClearAllPoints(); selector:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
+            selector:SetSize(math.min(180,headerWidth),20)
+            self.nameLine="selector"
             selector:SetLabel(t("MAP_CYCLE",self.mapName))
             selector:Show()
             name:Hide()
         elseif #groups==1 and h>=55 then
-            selector:Hide(); name:SetText(self.mapName); name:Show()
+            selector:Hide(); name:SetText(self.mapName); name:Show(); self.nameLine="name"
         else
-            selector:Hide(); name:Hide()
+            selector:Hide(); name:Hide(); self.nameLine=nil
         end
         local ratio=art and art.ratio or 1.5
         local previousWidth,previousHeight=width,height
@@ -875,7 +919,7 @@ function M.create(parent,t,menu,events,formatHeat)
             viewport:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
             viewport:SetSize(vw,vh)
         else
-            local top=h>=55 and 23 or 0
+            local top=h>=55 and (stands("mapName") or stands("mapReset")) and 23 or 0
             width=math.min(w,(h-top)*ratio)
             height=width/ratio
             vw,vh=width,height
@@ -904,6 +948,7 @@ function M.create(parent,t,menu,events,formatHeat)
         if drawer then
             if group.layers then drawer:legend(group.layers,w,h,23,toggleLayer) else drawer:hideLegend() end
         end
+        self:seatParts()
         self:Show()
         return art~=nil
     end

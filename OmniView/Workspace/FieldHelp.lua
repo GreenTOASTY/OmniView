@@ -545,6 +545,110 @@ variantRef|Genaue Ausführung des Gegenstands mit Zusatz und Verzauberung.|Exact
 vendorValue|Was ein Händler dafür bezahlt.|What a merchant pays for it.
 weekday|Fasst alles nach Wochentag zusammen.|Groups everything by weekday.
 yards|Zurückgelegte Strecke in Yards.|Distance covered in yards.
+entry|Platz des Eintrags in der aufgezeichneten Liste, beginnend bei 1.|Position of the entry in the recorded list, starting at 1.
+current|Ob dieser Eintrag zum neuesten bekannten Stand gehört. Mit dem Filter „Ja“ siehst du nur, was zuletzt galt.|Whether this entry belongs to the newest known state. Filter for yes to see only what applied last.
+keyID|Nummer, unter der das Spiel diesen Eintrag führt.|Number under which the game keeps this entry.
+date|Tag, an dem es erreicht wurde (Jahr-Monat-Tag).|Day it was reached (year-month-day).
+seller|Wer den Gegenstand verkauft.|Who sells the item.
+actionSlot|Nummer des Platzes auf den Aktionsleisten (1 bis 120).|Number of the slot on the action bars (1 to 120).
+itemLevel|Gegenstandsstufe.|Item level.
+icon|Nummer oder Name des Symbols im Spiel.|Number or name of the icon in the game.
+perCharacter|Ob das Makro nur zu diesem Charakter gehört.|Whether the macro belongs to this character only.
+entryID|Nummer der gewählten Möglichkeit an diesem Talentplatz.|Number of the chosen option at this talent place.
+namespace|Funktionsgruppe, die das Spiel Add-ons anbietet.|Group of functions the game offers to add-ons.
+activity|Nummer der Aktivität in der Gruppensuche.|Number of the activity in the group finder.
+leaderName|Anführer der angebotenen Gruppe.|Leader of the listed group.
+listedFor|Wie lange die Gruppe schon angeboten wurde.|How long the group had been listed.
+members|Wie viele Mitglieder die Gruppe hatte.|How many members the group had.
+illusion|Nummer des Verzauberungs-Aussehens.|Number of the enchantment look.
+bosses|Wie viele Bosse die Instanz hat.|How many bosses the instance has.
+bossesKilled|Wie viele Bosse du in dieser Instanz schon besiegt hast.|How many bosses you have already defeated in this instance.
+locked|Ob die Sperre gilt.|Whether the lockout is in force.
+sample|Verweis auf die Probe mit dem Tascheninhalt.|Reference to the sample with the bag contents.
+effect|Zeile mit einem Effekt des Gegenstands.|Line with an effect of the item.
+type|Datenart, die ausgeschaltet war.|Data type that was switched off.
+available|Wie viele Stück der Händler vorrätig hat. -1 bedeutet unbegrenzt.|How many pieces the merchant has in stock. -1 means unlimited.
+option|Antwort, die der NPC im Gespräch anbietet.|Answer the NPC offers in the conversation.
+optionID|Nummer der Antwort im Spiel.|Number of the answer in the game.
+stableSlot|Platz im Stall.|Slot in the stable.
+cost|Preis beim Lehrer.|Price at the trainer.
+service|Was der Lehrer beibringt.|What the trainer teaches.
+baseAppearance|Nummer des eigentlichen Aussehens des Gegenstands.|Number of the item's own look.
+hidden|Ob das Teil unsichtbar gemacht ist.|Whether the piece is made invisible.
+instance.lockouts.name|Name der Instanz, für die die Sperre gilt.|Name of the instance the lockout is for.
+instance.lockouts.id|Nummer der gespeicherten Instanz. Gleiche Nummer heißt: dieselbe Instanz.|Number of the saved instance. The same number means the same instance.
+instance.lockouts.remaining|Wie lange die Sperre beim Aufzeichnen noch galt. Für den aktuellen Stand die Zählart „Restzeit“ nehmen.|How long the lockout still ran when it was recorded. Use the clock "left" for the current value.
+instance.lockouts.progress|Besiegte Bosse und Bosse insgesamt, etwa 3/8.|Defeated bosses and all bosses, such as 3/8.
+instance.lockouts.size|Wie viele Spieler in die Instanz passen.|How many players the instance takes.
+achievement.list.completed|Ob der Erfolg erreicht ist.|Whether the achievement is earned.
+achievement.list.name|Name des Erfolgs.|Name of the achievement.
+achievement.list.category|Nummer der Erfolgsgruppe.|Number of the achievement category.
+achievement.criteria.name|Was für den Erfolg zu tun ist.|What has to be done for the achievement.
+achievement.criteria.completed|Ob diese Teilaufgabe erfüllt ist.|Whether this part is done.
+achievement.criteria.quantity|Wie viel davon geschafft ist.|How much of it is done.
+achievement.criteria.required|Wie viel nötig ist.|How much is needed.
+auction.seen.quantity|Stück in der Auktion.|Pieces in the auction.
+character.actions.kind|Was auf dem Platz liegt: spell (Zauber), item (Gegenstand) oder macro (Makro).|What is on the slot: spell, item or macro.
+character.actions.id|Nummer des Zaubers, Gegenstands oder Makros.|Number of the spell, item or macro.
+character.bindings.command|Was die Taste auslöst.|What the key triggers.
+character.bindings.key|Die belegte Taste.|The bound key.
+character.collection.id|Nummer des gesammelten Dings im Spiel.|Number of the collected thing in the game.
+character.macros.name|Name des Makros.|Name of the macro.
+character.macros.text|Befehle des Makros.|Commands of the macro.
+character.stats.stat|Name des Charakterwerts.|Name of the character stat.
+character.stats.value|Höhe des Charakterwerts.|Value of the character stat.
+character.talents.key|Stelle im Talentbaum.|Place in the talent tree.
+character.talents.name|Name des Talents.|Name of the talent.
+character.talents.rank|Verteilte Punkte in diesem Talent.|Points spent in this talent.
+client.settings.name|Name der Spieleinstellung.|Name of the game setting.
+client.settings.value|Wert der Spieleinstellung.|Value of the game setting.
+game.notice.value|Eingesetzter Teil der Meldung, etwa ein Name oder eine Zahl.|Inserted part of the message, such as a name or a number.
+ignore.list.name|Name des ignorierten Spielers.|Name of the ignored player.
+item.tooltip.line|Eine Zeile der Gegenstandsbeschreibung.|One line of the item description.
+item.reagent.itemID|Gegenstand, der als Material passt.|Item that fits as a material.
+item.lootsource.quantity|Stück aus dieser Quelle.|Pieces from this source.
+loot.rollresult.kind|Wie gewürfelt wurde, etwa Bedarf oder Gier.|How the roll was made, such as need or greed.
+loot.rollresult.roll|Gewürfelte Zahl.|Number rolled.
+mail.pending.sender|Von wem noch Post wartet.|Who the waiting mail is from.
+merchant.offer.price|Preis beim Händler.|Price at the merchant.
+minimap.tracking.name|Was auf der Minikarte angezeigt werden kann.|What can be shown on the minimap.
+npc.gossip.quest|Quest, die der NPC anbietet oder annimmt.|Quest the NPC offers or accepts.
+pet.stable.name|Name des Begleiters.|Name of the pet.
+profession.recipes.name|Name des Rezepts.|Name of the recipe.
+profession.recipes.kind|Schwierigkeit des Rezepts, etwa optimal (steigert sicher) oder trivial (steigert nicht mehr).|Difficulty of the recipe, such as optimal (sure skill gain) or trivial (no gain).
+progress.list.key|Nummer oder Name: bei Ruf die Fraktion, bei Haltbarkeit der Ausrüstungsplatz, sonst Währung oder Fertigkeit.|Number or name: the faction for reputation, the gear slot for durability, otherwise the currency or skill.
+progress.list.name|Name der Fraktion, Fertigkeit, Währung oder des Ausrüstungsplatzes.|Name of the faction, skill, currency or gear slot.
+progress.list.value|Stand in diesem Moment: Ruf, Fertigkeitspunkte, Menge oder Haltbarkeit.|Value at that moment: reputation, skill points, amount or durability.
+progress.list.maximum|Höchster oder nächster Stand.|Highest or next value.
+pvp.match.name|Name des Mitspielers oder Gegners.|Name of the player.
+quest.text.itemID|Gegenstand, den die Quest gibt.|Item the quest gives.
+quest.text.quantity|Stück dieser Belohnung.|Pieces of this reward.
+quest.meta.npc|NPC, der die Quest vergibt.|NPC that starts the quest.
+statistic.list.name|Name der Statistik.|Name of the statistic.
+statistic.list.value|Stand der Statistik, so wie das Spiel ihn anzeigt.|Value of the statistic as the game shows it.
+statistic.list.id|Nummer der Statistik.|Number of the statistic.
+trainer.offer.rank|Rang der Fähigkeit.|Rank of the ability.
+trainer.offer.state|available (lernbar), unavailable (noch nicht lernbar) oder used (schon gelernt).|available (can be learned), unavailable (not yet) or used (already learned).
+travel.taxinodes.name|Name des Flugpunkts.|Name of the flight point.
+travel.taxinodes.kind|Zustand des Flugpunkts, etwa erreichbar oder unbekannt.|State of the flight point, such as reachable or unknown.
+who.result.name|Name des gefundenen Spielers.|Name of the player found.
+world.poi.name|Name des Orts auf der Karte.|Name of the place on the map.
+world.explored.area|Nummer des aufgedeckten Gebiets.|Number of the uncovered area.
+combat.meter.name|Spieler, zu dem die Werte gehören.|Player the values belong to.
+diag.events.name|Name des Spielereignisses.|Name of the game event.
+diag.api.name|Name der geprüften Spielfunktion.|Name of the checked game function.
+diag.probe.key|Was geprüft wurde.|What was checked.
+diag.probe.value|Ergebnis der Prüfung.|Result of the check.
+copy|Nummer, an der das Spiel diese eine Instanz erkennt. Gleiche Nummer heißt: dieselbe Instanz.|Number by which the game knows this one instance. The same number means the same instance.
+fresh|Ob es eine neue Instanz war. Wieder in dieselbe hineinzugehen zählt nicht als neu.|Whether it was a new instance. Going back into the same one does not count as new.
+freeAt|Zeitpunkt, ab dem diese Instanz nicht mehr zu den fünf pro Stunde zählt.|Point in time from which this instance no longer counts towards the five per hour.
+inside|Ob du jetzt noch darin bist.|Whether you are still inside now.
+instanceId|Nummer des Dungeons oder Raids im Spiel.|Number of the dungeon or raid in the game.
+world.zone.start|Zeitpunkt, an dem du hineingegangen bist.|Point in time when you went in.
+world.zone.seconds|Wie lange du drin warst.|How long you were inside.
+endsAt|Zeitpunkt, zu dem es abläuft. Mit der Zählart „Zeit bis dahin“ läuft die Anzeige von selbst herunter.|Point in time when it runs out. With the clock "until" the display counts down by itself.
+startsAt|Zeitpunkt, zu dem es beginnt.|Point in time when it begins.
+progress.list.gain|Um wie viel der Stand gestiegen oder gefallen ist.|By how much the value rose or fell.
 ]]
 local help
 local function parsed()
