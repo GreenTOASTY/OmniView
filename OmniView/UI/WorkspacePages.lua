@@ -21,7 +21,7 @@ local TEXT={
         LINE_DISPLAY="Zeitreihe darstellen",LINE_GROUPED="Gruppierte Werte",LINE_RAW="Einzelne Messpunkte",LINE_SMOOTH="Gleitender Mittelwert (3 Gruppen)",LINE_RAW_LIMIT="Die letzten %d Punkte · für frühere Punkte Zeitraum eingrenzen",
         K_KILLS="Kills",K_NET="Netto-Gold",K_GOLD_H="Gold pro Stunde",K_XP_H="Erfahrung pro Stunde",K_ACTIVE="Aktive Spielzeit",
         K_INCOME="Einnahmen",K_TOP_MOBS="Häufigste Gegner",K_MONEY_BY="Gold nach Anlass",
-        C_INDEXING="Daten werden aufgebaut …",
+        C_INDEXING="Daten werden gelesen … %d %%",
         HISTORY_TITLE="Historische Daten fehlen in dieser Ansicht",
         HISTORY_TOOLTIP="Das Ergebnis kann unvollständig sein, weil frühere Daten im Archiv liegen. Aktiviere bzw. lade OmniView_History, damit die Oberfläche sie verwenden kann.",
         HISTORY_LIMITED="Im Spiel ist der Verlauf ab dem %s geladen. Frühere Ereignisse fehlen in diesem Ergebnis, sind aber im Archiv gesichert. Auf der Seite „Speicher“ kannst du mehr Verlauf laden.",
@@ -38,7 +38,7 @@ local TEXT={
         CREATE_JOIN_INNER="Nur Zeilen mit Treffer",
         C_PARTIAL_OFF="Unvollständig: teilweise nicht aufgezeichnet",C_SINCE="Daten erst seit %s",C_ARCHIVED="Zeitraum liegt im Archiv",
         C_LOG_BIG="Großes Kampflog (%s): Rechtsklick, dann „Kampflog laden“",C_LOG_COMBAT="Wird nach dem Kampf geladen",LOG_LOAD="Kampflog laden (%s)",LOG_LOAD_TIP="Liest auch die großen Tagesdateien des gewählten Zeitraums ein. Das kann das Spiel kurz anhalten. /reload gibt den Speicher wieder frei.",C_LOG_NONE="Noch keine Kampflogdaten",C_LOG_UNTIL="Kampflog bis %s",
-        C_CANVAS_INDEXING="Daten werden geladen …",C_CANVAS_EMPTY_CHAR="Keine Werte für diesen Charakter",
+        C_CANVAS_INDEXING="Lädt … %d %%",C_CANVAS_EMPTY_CHAR="Keine Werte für diesen Charakter",
         C_LOG_NO_PERIOD="Kein Fähigkeitsschaden im gewählten Zeitraum",C_LOG_NO_CHARACTER="Kein Fähigkeitsschaden für diesen Charakter",
         C_LOG_NO_DAMAGE="Fähigkeitsschaden fehlt · Hilfe zur Aufbereitung",C_LOG_NO_MINUTES="Kampflog-Minuten fehlen · im Companion aufbereiten",C_LOG_NO_MINUTES_PERIOD="Keine Kampflog-Minuten im gewählten Zeitraum",LOG_HELP="Hilfe zu Kampflogdaten",
         LOG_TITLE="Kampflogdaten",LOG_TOOLTIP="Diese Werte stammen aus dem offiziellen Kampflog. Der Companion liest ihn nach dem Spielen ein, im Spiel stehen sie ab dem nächsten Start bereit. Die laufende Sitzung ist deshalb noch nicht enthalten. Ist im Companion „Kampfdaten schon während des Spielens“ eingeschaltet, genügt /reload. Wähle einen längeren Zeitraum, um frühere Sitzungen zu sehen.",
@@ -51,21 +51,25 @@ local TEXT={
         LIB_GROUP_TIP_composed="Fertige Auswertungen, die mehrere Werte verrechnen oder kombinieren. Ein guter Start, wenn du nichts selbst bauen willst.",
         LIB_GROUP_TIP_own="Komponenten, die du erstellt, von deiner KI bekommen oder importiert hast.",
         LIB_ADD_TIP="In den aktuellen Workspace legen. Du kannst die Zeile auch mit der Maus hineinziehen.",LIB_REMOVE_TIP="Diese Komponente aus deiner Bibliothek löschen.",
-        LIB_TIP_SOURCE="Woher: %s",LIB_TIP_VIEW="Darstellung: %s",LIB_TIP_USE="Mit „+“ hinzufügen oder in den Workspace ziehen.",LIB_FIELD_PAGE="Weitere Einzelwerte (%d von %d)",LIB_FIELD_FIRST="Zurück zum Anfang",LIB_UNIT_copper="Kupfer",LIB_UNIT_seconds="Sekunden",LIB_NOT_FOUND="Keine passenden Bausteine.",MENU_CLOCK="Dauer als H:MM:SS anzeigen",MENU_DURATION="Dauer als Stunden und Minuten anzeigen",LIB_FOLD_OUT="Seitenleiste mit Komponenten aufklappen",LIB_FOLD_IN="Seitenleiste zuklappen",LIB_SUB="Hinzufügen · teilen · importieren",LIB_ALL="Alle",LIB_STD="Standard",LIB_OWN="Eigene",LIB_BASIC="Grundbausteine",LIB_COMPOSED="Zusammengesetzt",LIB_OWN_GROUP="Eigene Komponenten",LIB_EMPTY="Noch keine. „+ Komponente erstellen“ oder „Importieren“.",LIB_SHARE_PACKAGE="Komponenten teilen",LIB_SHARE="Workspace teilen",FILTER="Filter",PILL_LIVE="Live · etwa jede Sekunde",FOOT_TIP="Tipp: Layout bearbeiten, dann Ecken ziehen",LIB_TITLE="Komponentenbibliothek",LIB_IMPORT="Importieren",LIB_SPEC="Spezifikation für KI",LIB_PACKAGE="Komponenten dieses Workspace als Paket exportieren",EXPORT_PACKAGE_TITLE="Komponentenpaket als Text (zum Teilen oder Importieren)",
+        LIB_TIP_SOURCE="Woher: %s",LIB_TIP_VIEW="Darstellung: %s",LIB_TIP_USE="Mit „+“ hinzufügen oder in den Workspace ziehen.",LIB_FIELD_PAGE="Weitere Einzelwerte (%d von %d)",LIB_FIELD_FIRST="Zurück zum Anfang",LIB_UNIT_copper="Kupfer",LIB_UNIT_seconds="Sekunden",LIB_NOT_FOUND="Keine passenden Bausteine.",LIB_FOLD_OUT="Seitenleiste mit Komponenten aufklappen",LIB_FOLD_IN="Seitenleiste zuklappen",LIB_SUB="Hinzufügen · teilen · importieren",LIB_ALL="Alle",LIB_STD="Standard",LIB_OWN="Eigene",LIB_BASIC="Grundbausteine",LIB_COMPOSED="Zusammengesetzt",LIB_OWN_GROUP="Eigene Komponenten",LIB_EMPTY="Noch keine. „+ Komponente erstellen“ oder „Importieren“.",LIB_SHARE_PACKAGE="Komponenten teilen",LIB_SHARE="Workspace teilen",FILTER="Filter",PILL_LIVE="Live · etwa jede Sekunde",FOOT_TIP="Tipp: Layout bearbeiten, dann Ecken ziehen",LIB_TITLE="Komponentenbibliothek",LIB_IMPORT="Importieren",LIB_SPEC="Spezifikation für KI",LIB_PACKAGE="Komponenten dieses Workspace als Paket exportieren",EXPORT_PACKAGE_TITLE="Komponentenpaket als Text (zum Teilen oder Importieren)",
         LIB_SPEC_TITLE="OmniView-Spezifikation für KI",
+        SPEC_COMPACT="Kompakt",SPEC_FULL="Vollständig",
+        SPEC_COMPACT_TIP="Vor allem für kostenlose KI-Chats. Die Zeichenzahl ist begrenzt, damit du die Spezifikation auf einmal einfügen kannst.",
+        SPEC_FULL_TIP="Alle Funktionen, Quellen, Felder, Regeln und Beispiele. Am besten für einen Chat, der längere Texte oder Dateien annimmt.",
+        SPEC_FULL_LINK="Die vollständige Fassung ist für das Kopierfeld zu groß. Hier stehen die Links zur vollständigen Spezifikation und zu allen Client-Feldern.",
         SPEC_NOTE="Alles ist markiert (%s Zeichen): Strg+C drücken, in die KI einfügen und darunter deinen Wunsch schreiben. Ein Stück, keine zweite Nachricht.",
         -- R4-31 (owner 13.12.2026): building components can be left to any AI, explained step by step
-        AI_GUIDE_INTRO="Beschreib einer KI wie ChatGPT, Claude oder Gemini in normalen Worten, was du sehen möchtest. Sie schreibt daraus eine Komponente, die du hier einfügst.",
-        AI_GUIDE_S1="Klick unten links auf „Spezifikation kopieren“ und wähle oben deine KI. Der Text ist schon markiert: Strg+C drücken, Fenster schließen.",
+        AI_GUIDE_INTRO="Beschreib einer KI wie ChatGPT, Claude oder Gemini in normalen Worten, was du sehen möchtest. Sie zeigt dir erst einen Entwurf und schreibt dann eine Komponente, die du hier einfügst.",
+        AI_GUIDE_S1="„{SPEC_COMPACT}“ ist vor allem für kostenlose KI-Chats gedacht und hat eine begrenzte Zeichenzahl. „{SPEC_FULL}“ enthält alle Funktionen, Quellen und Felder. Strg+C kopiert den markierten Text.",
         AI_GUIDE_S2="Öffne die KI deiner Wahl und starte einen neuen Chat.",
         AI_GUIDE_S3="Strg+V ins Eingabefeld, darunter dein Wunsch, z. B. „Zeig mir mein Gold pro Stunde.“ Du kannst auch ein Bild oder eine Skizze mitschicken.",
-        AI_GUIDE_S4="Wähle bei Bedarf eine Darstellung. Kopiere dann nur den vollständigen JSON-Code von { bis } (Kopierknopf oder Strg+C).",
+        AI_GUIDE_S4="Die KI zeigt dir zuerst einen Entwurf als Bild. Sag ihr, ob er passt. Erst dann schickt sie den Code: Kopiere ihn ganz, von { bis } (Kopierknopf oder Strg+C).",
         AI_GUIDE_S5="Klick unten rechts auf „Antwort einfügen“, Strg+V, dann „Prüfen“ und „In aktuellen Workspace“.",
         AI_GUIDE_S6="Fertig: Die Komponente steht im Workspace und unter „Eigene“. Passt etwas nicht, sag der KI, was anders sein soll.",
         AI_GUIDE_WHERE="Auch ohne diese Anleitung: Ganz unten in der Bibliothek kopiert „Spezifikation für KI“ die Spezifikation, „Importieren“ darüber fügt die Antwort ein.",
         AI_GUIDE_SAFE="Die KI sieht nichts aus deinem Spiel, nur deine Beschreibung. Keine Passwörter oder Kontodaten hineinschreiben.",
         AI_GUIDE_HIDE="Hinweis in der Bibliothek ausblenden",AI_GUIDE_SHOWN="Hinweis wird ausgeblendet",
-        LIB_AI_TIP_TITLE="Empfohlen: Lass deine KI bauen",LIB_AI_TIP_SUB="Du sagst, was du willst. So geht es.",
+        LIB_AI_TIP_TITLE="Empfohlen: Lass deine KI bauen",LIB_AI_TIP_SUB="Du sagst, was du willst, sie zeigt dir erst einen Entwurf.",
         AI_TIP_SHOW="KI-Hinweis anzeigen",AI_TIP_HIDE="KI-Hinweis ausblenden",
         OPT_TIP_TRIGGER="Erklärungen: %s",OPT_OTHER_WS="Workspaces anderer Charaktere (%d)",TIP_OPT_OTHER_WS="Workspaces, die auf „Nur auf diesem Charakter“ stehen, erscheinen nur dort. Hier kannst du einen davon auch auf diesem Charakter zeigen.",OPT_TIP_hover="Maus ruhig halten",OPT_TIP_middle="Mittlere Maustaste",
         TIP_OPT_TIP_TRIGGER="Legt fest, wie Erklärungen aufgehen: wenn die Maus kurz ruhig über einem Element steht, oder erst beim Druck auf die mittlere Maustaste.",
@@ -155,7 +159,7 @@ local TEXT={
         HUD_OPT_TITLE="HUD-Anzeige · Darstellung",HUD_OPT_W="Breite (px)",HUD_OPT_H="Höhe (px)",HUD_OPT_ALPHA="Deckkraft: %d %%",
         HUD_OPT_LOCK="Fixiert (klickdurchlässig)",HUD_OPT_CLEAR="Transparenter Hintergrund",HUD_BG_LINKED="Hintergrund wie im Workspace",HUD_OPT_BARE="Nur Wert anzeigen (Mini-HUD)",
         HUD_OPT_INFO="Änderungen siehst du sofort. „Abbrechen“ stellt den alten Stand wieder her. Das Original in OmniView bleibt unverändert.",HUD_OPT_SAVE="Fertig",HUD_OPT_LAYER="Ebene: %s",HUD_LAYER_back="ganz hinten",HUD_LAYER_normal="normal",HUD_LAYER_front="vorne",HUD_LAYER_top="ganz vorne",HUD_OPT_CANCEL="Abbrechen",
-        OPT_LOOK="Erscheinungsbild",OPT_MAIN="Hauptfarbe wählen",OPT_ACCENT="Akzentfarbe wählen",WS_DUP="Duplizieren",WS_ONLY_CHAR="Nur auf diesem Charakter",WS_ALL_CHARS="Auf allen Charakteren zeigen",WS_COPY="%s · Kopie",WS_NEW_STD="Neuer Workspace (Standard)",WS_NEW_EMPTY="Leerer Workspace",WS_MORE="Weitere Workspaces auswählen",WS_NEW_STARTER="Vorlage: %s",WS_DELETE="Workspace löschen?",WS_PACKAGE="Komponenten exportieren",
+        OPT_LOG="Kampflog beim Login: %s",OPT_LOG_ask="jedes Mal fragen",OPT_LOG_always="immer starten",OPT_LOG_never="nie starten",TIP_OPT_LOG="Legt fest, ob OmniView beim Einloggen nach dem Kampflog fragt. „Immer starten“ schaltet es sofort und bei jedem Login ein, „nie starten“ fragt nicht mehr. Gilt für diesen Charakter.",OPT_LOOK="Erscheinungsbild",OPT_MAIN="Hauptfarbe wählen",OPT_ACCENT="Akzentfarbe wählen",WS_DUP="Duplizieren",WS_ONLY_CHAR="Nur auf diesem Charakter",WS_ALL_CHARS="Auf allen Charakteren zeigen",WS_COPY="%s · Kopie",WS_NEW_EMPTY="Leerer Workspace",WS_MORE="Weitere Workspaces auswählen",WS_NEW_STARTER="Vorlage: %s",WS_DELETE="Workspace löschen?",WS_PACKAGE="Komponenten exportieren",
         OPT_LOOK_HINT="Presets setzen Haupt- und Akzentfarbe. Die Kugeln oben rechts öffnen denselben Farbwähler.",
         OPT_VIEW="Sprache und Ansicht",OPT_VIEW_HINT="Eine neue Sprache übernimmt OmniView beim nächsten Öffnen nach /reload.",OPT_MINIMAP_ON="Minimap-Knopf: an",OPT_MINIMAP_OFF="Minimap-Knopf: aus",
         REP_TITLE="Fehler melden oder Vorschlag machen",REP_HINT="Was ist passiert? (optional, kurz)",REP_KIND_BUG="Art: Fehler",REP_KIND_IDEA="Art: Vorschlag",REP_HINT_IDEA="Dein Vorschlag (kurz)",
@@ -183,7 +187,7 @@ local TEXT={
         LINE_DISPLAY="Time series display",LINE_GROUPED="Grouped values",LINE_RAW="Individual observations",LINE_SMOOTH="Moving average (3 groups)",LINE_RAW_LIMIT="Latest %d points · narrow the period to see earlier points",
         K_KILLS="Kills",K_NET="Net gold",K_GOLD_H="Gold per hour",K_XP_H="Experience per hour",K_ACTIVE="Active play time",
         K_INCOME="Income",K_TOP_MOBS="Most killed",K_MONEY_BY="Gold by cause",
-        C_INDEXING="Building data …",
+        C_INDEXING="Reading data … %d %%",
         HISTORY_TITLE="Historical data is unavailable in this view",
         HISTORY_LIMITED="The game has loaded the history from %s on. Earlier events are missing in this result but are safe in the archive. You can load more history on the Storage page.",
         HISTORY_TOOLTIP="The result may be incomplete because older data is archived. Enable or load OmniView_History to use it here.",
@@ -200,7 +204,7 @@ local TEXT={
         CREATE_JOIN_INNER="Keep matching records only",
         C_PARTIAL_OFF="Incomplete: partly not recorded",C_SINCE="Data only since %s",C_ARCHIVED="Period lies in the archive",
         C_LOG_BIG="Large combat log (%s): right-click, then \"Load combat log\"",C_LOG_COMBAT="Loads after combat",LOG_LOAD="Load combat log (%s)",LOG_LOAD_TIP="Also reads the large day files of the chosen period. The game may pause briefly. /reload frees the memory again.",C_LOG_NONE="No combat log data yet",C_LOG_UNTIL="Combat log until %s",
-        C_CANVAS_INDEXING="Loading data …",C_CANVAS_EMPTY_CHAR="No values for this character",
+        C_CANVAS_INDEXING="Loading … %d %%",C_CANVAS_EMPTY_CHAR="No values for this character",
         C_LOG_NO_PERIOD="No ability damage in this period",C_LOG_NO_CHARACTER="No ability damage for this character",
         C_LOG_NO_DAMAGE="Ability damage missing · Processing help",C_LOG_NO_MINUTES="Combat log minutes missing · process with Companion",C_LOG_NO_MINUTES_PERIOD="No combat log minutes in the selected period",LOG_HELP="Combat log help",
         LOG_TITLE="Combat log data",LOG_TOOLTIP="These values come from the official combat log. The Companion reads it after you play, and they are available in the game from the next start. The current session is therefore not included yet. With “Combat data while you are still playing” switched on in the Companion, /reload is enough. Choose a longer period to see earlier sessions.",
@@ -213,20 +217,24 @@ local TEXT={
         LIB_GROUP_TIP_composed="Finished evaluations that combine several values. A good start if you do not want to build anything yourself.",
         LIB_GROUP_TIP_own="Components you created, received from your AI or imported.",
         LIB_ADD_TIP="Put it into the current workspace. You can also drag the row there.",LIB_REMOVE_TIP="Delete this component from your library.",
-        LIB_TIP_SOURCE="Source: %s",LIB_TIP_VIEW="Display: %s",LIB_TIP_USE="Add it with \"+\" or drag it into the workspace.",LIB_FIELD_PAGE="More recorded fields (%d of %d)",LIB_FIELD_FIRST="Back to the start",LIB_UNIT_copper="Copper",LIB_UNIT_seconds="Seconds",LIB_NOT_FOUND="No matching components.",MENU_CLOCK="Show duration as H:MM:SS",MENU_DURATION="Show duration in hours and minutes",LIB_FOLD_OUT="Open the component side panel",LIB_FOLD_IN="Close the side panel",LIB_SUB="Add · share · import",LIB_ALL="All",LIB_STD="Standard",LIB_OWN="Own",LIB_BASIC="Building blocks",LIB_COMPOSED="Composed",LIB_OWN_GROUP="Own components",LIB_EMPTY="None yet. \"+ Create component\" or \"Import\".",LIB_SHARE_PACKAGE="Share components",LIB_SHARE="Share workspace",FILTER="Filter",PILL_LIVE="Live · about once a second",FOOT_TIP="Tip: edit the layout, then drag the corners",LIB_TITLE="Component library",LIB_IMPORT="Import",LIB_SPEC="Specification for AI",LIB_PACKAGE="Export this workspace's components as a package",EXPORT_PACKAGE_TITLE="Component package as text (to share or import)",
+        LIB_TIP_SOURCE="Source: %s",LIB_TIP_VIEW="Display: %s",LIB_TIP_USE="Add it with \"+\" or drag it into the workspace.",LIB_FIELD_PAGE="More recorded fields (%d of %d)",LIB_FIELD_FIRST="Back to the start",LIB_UNIT_copper="Copper",LIB_UNIT_seconds="Seconds",LIB_NOT_FOUND="No matching components.",LIB_FOLD_OUT="Open the component side panel",LIB_FOLD_IN="Close the side panel",LIB_SUB="Add · share · import",LIB_ALL="All",LIB_STD="Standard",LIB_OWN="Own",LIB_BASIC="Building blocks",LIB_COMPOSED="Composed",LIB_OWN_GROUP="Own components",LIB_EMPTY="None yet. \"+ Create component\" or \"Import\".",LIB_SHARE_PACKAGE="Share components",LIB_SHARE="Share workspace",FILTER="Filter",PILL_LIVE="Live · about once a second",FOOT_TIP="Tip: edit the layout, then drag the corners",LIB_TITLE="Component library",LIB_IMPORT="Import",LIB_SPEC="Specification for AI",LIB_PACKAGE="Export this workspace's components as a package",EXPORT_PACKAGE_TITLE="Component package as text (to share or import)",
         LIB_SPEC_TITLE="OmniView specification for AI",
+        SPEC_COMPACT="Compact",SPEC_FULL="Complete",
+        SPEC_COMPACT_TIP="Primarily for free AI chats. The character count is limited so you can paste the specification in one message.",
+        SPEC_FULL_TIP="All functions, sources, fields, rules and examples. Best for chats that accept longer texts or files.",
+        SPEC_FULL_LINK="The complete edition is too long for the copy field. These links open the full specification and all client fields.",
         SPEC_NOTE="Everything is selected (%s characters): press Ctrl+C, paste it into the AI and write your wish below it. One piece, no second message.",
-        AI_GUIDE_INTRO="Tell an AI such as ChatGPT, Claude or Gemini in plain words what you want to see. It writes a component that you paste in here.",
-        AI_GUIDE_S1="Click \"Copy specification\" bottom left and pick your AI at the top. The text is already selected: press Ctrl+C, close the window.",
+        AI_GUIDE_INTRO="Tell an AI such as ChatGPT, Claude or Gemini in plain words what you want to see. It shows you a draft first and then writes a component that you paste in here.",
+        AI_GUIDE_S1="\"{SPEC_COMPACT}\" is mainly for free AI chats and limits the character count. \"{SPEC_FULL}\" includes all functions, sources and fields. Ctrl+C copies the selected text.",
         AI_GUIDE_S2="Open the AI of your choice and start a new chat.",
         AI_GUIDE_S3="Ctrl+V into the input field, your wish below it, e.g. \"Show me my gold per hour.\" You can also attach a picture or sketch.",
-        AI_GUIDE_S4="Choose a view if asked. Then copy only the complete JSON from { to } (use the code copy button or Ctrl+C).",
+        AI_GUIDE_S4="The AI first shows you a draft as a picture. Tell it whether it fits. Only then it sends the code: copy all of it, from { to } (use the code copy button or Ctrl+C).",
         AI_GUIDE_S5="Click \"Paste answer\" bottom right, Ctrl+V, then \"Check\" and \"Into current workspace\".",
         AI_GUIDE_S6="Done: the component is in your workspace and under \"Own\". If something is off, tell the AI what to change.",
         AI_GUIDE_WHERE="Also without this guide: at the very bottom of the library, \"Specification for AI\" copies the specification and \"Import\" above it pastes the answer.",
         AI_GUIDE_SAFE="The AI sees nothing from your game, only your description. Never put passwords or account data into it.",
         AI_GUIDE_HIDE="Hide the hint in the library",AI_GUIDE_SHOWN="The hint will be hidden",
-        LIB_AI_TIP_TITLE="Recommended: let your AI build it",LIB_AI_TIP_SUB="You say what you want. How it works.",
+        LIB_AI_TIP_TITLE="Recommended: let your AI build it",LIB_AI_TIP_SUB="You say what you want, it shows you a draft first.",
         AI_TIP_SHOW="Show AI hint",AI_TIP_HIDE="Hide AI hint",
         OPT_TIP_TRIGGER="Explanations: %s",OPT_OTHER_WS="Workspaces of other characters (%d)",TIP_OPT_OTHER_WS="Workspaces set to \"Only on this character\" appear only there. Here you can show one of them on this character as well.",OPT_TIP_hover="Hold mouse still",OPT_TIP_middle="Middle mouse button",
         TIP_OPT_TIP_TRIGGER="Sets how explanations open: when the mouse rests on an element for a moment, or only when you press the middle mouse button.",
@@ -316,7 +324,7 @@ local TEXT={
         HUD_OPT_TITLE="HUD display · Appearance",HUD_OPT_W="Width (px)",HUD_OPT_H="Height (px)",HUD_OPT_ALPHA="Opacity: %d %%",
         HUD_OPT_LOCK="Locked (click-through)",HUD_OPT_CLEAR="Transparent background",HUD_BG_LINKED="Use workspace background",HUD_OPT_BARE="Show value only (mini HUD)",
         HUD_OPT_INFO="Changes show at once. “Cancel” restores the previous state. The original in OmniView stays unchanged.",HUD_OPT_SAVE="Done",HUD_OPT_LAYER="Layer: %s",HUD_LAYER_back="at the back",HUD_LAYER_normal="normal",HUD_LAYER_front="in front",HUD_LAYER_top="topmost",HUD_OPT_CANCEL="Cancel",
-        OPT_LOOK="Appearance",OPT_MAIN="Choose main colour",OPT_ACCENT="Choose accent colour",WS_DUP="Duplicate",WS_ONLY_CHAR="Only on this character",WS_ALL_CHARS="Show on all characters",WS_COPY="%s · Copy",WS_NEW_STD="New workspace (standard)",WS_NEW_EMPTY="Empty workspace",WS_MORE="Choose more workspaces",WS_NEW_STARTER="Template: %s",WS_DELETE="Delete workspace?",WS_PACKAGE="Export components",
+        OPT_LOG="Combat log at login: %s",OPT_LOG_ask="ask every time",OPT_LOG_always="always start",OPT_LOG_never="never start",TIP_OPT_LOG="Sets whether OmniView asks about the combat log when you log in. \"Always start\" switches it on now and at every login, \"never start\" stops asking. Applies to this character.",OPT_LOOK="Appearance",OPT_MAIN="Choose main colour",OPT_ACCENT="Choose accent colour",WS_DUP="Duplicate",WS_ONLY_CHAR="Only on this character",WS_ALL_CHARS="Show on all characters",WS_COPY="%s · Copy",WS_NEW_EMPTY="Empty workspace",WS_MORE="Choose more workspaces",WS_NEW_STARTER="Template: %s",WS_DELETE="Delete workspace?",WS_PACKAGE="Export components",
         OPT_LOOK_HINT="Presets set main and accent colour. The orbs at the top right open the same colour picker.",
         OPT_VIEW="Language and view",OPT_VIEW_HINT="OmniView takes a new language the next time it opens after /reload.",OPT_MINIMAP_ON="Minimap button: on",OPT_MINIMAP_OFF="Minimap button: off",
         REP_TITLE="Report a problem or suggest something",REP_HINT="What happened? (optional, short)",REP_KIND_BUG="Type: problem",REP_KIND_IDEA="Type: suggestion",REP_HINT_IDEA="Your suggestion (short)",
@@ -378,7 +386,32 @@ end
 for _,field in ipairs({"item","spell","quest","npc"}) do
     FORMAT[field]=function(v) return type(v)=="number" and ns.WorkspaceProvider.keyLabel(field,v,L.lang and L.lang() or "de") or "–" end
 end
+FORMAT.yards,FORMAT["yards/h"]=FORMAT.number,FORMAT.number
+-- R4-201: the style of the element being drawn; every number of it is written the way the player chose
+local showing
+function S.ShownStyle() return showing end
+function S.PlainValue(unit,v) return (FORMAT[unit] or FORMAT.count)(v) end
+local COIN_OF={gold=1,silver=2,copper=3}
+function S.ScaledValue(unit,v,style,short)
+    local Change=ns.WorkspaceChange
+    local scale=Change.scale(unit,style)
+    local n=v/scale[2]
+    local tail=scale[3] or "|T"..COIN[COIN_OF[style.numbers]]..":0:0:2:0|t"
+    return (short and ns.WorkspaceRoom.brief(n) or Change.decimal(n))..tail..(unit:find("/h",1,true) and "/h" or "")
+end
 local function format(unit,v,style)
+    style=style or showing
+    if type(v)=="string" then return FORMAT.text(v) end
+    if style and type(v)=="number" and v==v and math.abs(v)<2^53 then
+        if ns.WorkspaceChange.scale(unit,style) then return S.ScaledValue(unit,v,style,style.shortNumbers) end
+        if style.shortNumbers and not (unit=="seconds" and style.durationClock) then
+            local before=showing
+            showing=style
+            local text=ns.WorkspaceRoom.short(unit,v)
+            showing=before
+            return text
+        end
+    end
     if unit=="seconds" and style and style.durationClock and type(v)=="number" and v==v and math.abs(v)<2^53 then
         local seconds=math.floor(math.abs(v)+0.5)
         return string.format("%s%d:%02d:%02d",v<0 and "-" or "",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60)
@@ -388,7 +421,7 @@ end
 S.FormatValue=format
 -- a value on an axis: as short as it can be (2 g instead of 2 g 0 s)
 function S.FormatTick(unit,v)
-    if (unit=="copper" or unit=="copper/h") and type(v)=="number" and v~=0 then
+    if (unit=="copper" or unit=="copper/h") and type(v)=="number" and v~=0 and not ns.WorkspaceChange.scale(unit,showing) then
         local a=math.floor(math.abs(v)+0.5)
         local sign,tail=v<0 and "-" or "",unit=="copper/h" and " /h" or ""
         for i,size in ipairs({10000,100}) do
@@ -412,10 +445,17 @@ function S.ChartTitle(query)
     return type(by)=="string" and T("AXIS_TITLE",what,Prov.fieldLabel(by,L.lang())) or what
 end
 
+-- R4-193: the waiting text says how far it is (a source that is read afterwards counts from the same 100 %)
+function S.IndexingText(short)
+    local P=ns.WorkspaceProvider
+    local part=P.progress and P.progress()
+    return T(short and "C_CANVAS_INDEXING" or "C_INDEXING",part and math.floor(part*100) or P.state.ready and 99 or 0)
+end
 local COVERAGE={indexing="C_INDEXING",archived="C_ARCHIVED",off="C_OFF",["no-data"]="C_NODATA",empty="C_NODATA"}
 local function caption(status,default)
     if status=="join-limit" then return T("C_JOIN_LIMIT") end
     if status=="partial" then return T("C_PARTIAL_OFF") end
+    if status=="indexing" then return S.IndexingText() end
     return COVERAGE[status] and T(COVERAGE[status]) or default or ""
 end
 
@@ -496,7 +536,7 @@ end
 local function workspaceActor(ws,item,def)
     local journal=ns.ReloadedJournal
     local scope=item.scope or def.scope
-    if not scope and type(ws.scopeActor)=="number" then return ws.scopeActor,true end
+    if not scope and type(ws.scopeActor)=="number" then return ns.WorkspaceProvider.character(ws.scopeActor),true end
     if (scope or ws.scope)=="character" then return journal and journal.actor,true end
     return nil,false
 end
@@ -572,7 +612,7 @@ function S.evaluateItem(item,ws,definition,previous)
     for i,part in ipairs(def.parts and def.parts.values or {}) do
         local r=Q.evaluate(part.formula,def.defs,range,scope)
         historyMissing=historyMissing or r.historyMissing
-        values[i]={value=r.value,unit=part.unit or r.unit,status=r.status}
+        values[i]={value=r.value,unit=ns.WorkspaceChange.unit(part.formula,part.unit or r.unit),status=r.status}
     end
     if def.view=="canvas" then
         return {def=def,kind="canvas",values=values,status="ok",range=range,scope=scope,historyMissing=historyMissing}
@@ -585,7 +625,7 @@ function S.evaluateItem(item,ws,definition,previous)
     end
     if def.view=="metric" then
         local r=Q.evaluate(def.formula,def.defs,range,scope)
-        return {def=def,kind="metric",values=values,range=range,scope=scope,value=r.value,unit=def.unit or r.unit,status=r.status,
+        return {def=def,kind="metric",values=values,range=range,scope=scope,value=r.value,unit=ns.WorkspaceChange.unit(def.formula,def.unit or r.unit),status=r.status,
             historyMissing=historyMissing or r.historyMissing,primaryHistoryMissing=r.historyMissing,recordingOff=r.recordingOff,log=r.log}
     end
     if def.view=="heatmap" then
@@ -628,7 +668,7 @@ function S.evaluateItem(item,ws,definition,previous)
         local e=Q.events(def.query,range,scope,state.size,page>0 and state.pages[page].before or nil,page>0 and state.bounds or nil)
         if page==0 then state.bounds={from=e.from,to=e.to} end
         state.first,state.older=e.events[1],e.older
-        return {def=def,page=page+1,zoom=state.zoom,kind="events",values=values,range=range,scope=scope,events=e.events or {},from=e.from,to=e.to,unit=def.unit or e.unit,
+        return {def=def,page=page+1,zoom=state.zoom,kind="events",values=values,range=range,scope=scope,events=e.events or {},from=e.from,to=e.to,unit=ns.WorkspaceChange.unit(def,def.unit or e.unit),
             status=e.coverage and e.coverage.status or (e.error and "error") or "ok",
             historyMissing=historyMissing or (e.coverage and e.coverage.historyMissing),
             primaryHistoryMissing=e.coverage and e.coverage.historyMissing,recordingOff=e.coverage and e.coverage.recordingOff,log=e.coverage and e.coverage.log}
@@ -674,7 +714,7 @@ function S.evaluateItem(item,ws,definition,previous)
         end
     elseif def.view=="histogram" then r=Q.histogram(def.query,range,scope)
     else r=Q.run(def.query,range,scope) end
-    return {def=def,kind="rows",seriesMode=mode,older=r.older,histogram=def.view=="histogram" and r or nil,values=values,range=range,scope=scope,rows=r.rows or {},unit=def.unit or r.unit,status=r.coverage and r.coverage.status or r.status,
+    return {def=def,kind="rows",seriesMode=mode,older=r.older,histogram=def.view=="histogram" and r or nil,values=values,range=range,scope=scope,rows=r.rows or {},unit=ns.WorkspaceChange.unit(def,def.unit or r.unit),status=r.coverage and r.coverage.status or r.status,
         since=r.coverage and r.coverage.since,
         historyMissing=historyMissing or (r.coverage and r.coverage.historyMissing),
         primaryHistoryMissing=r.coverage and r.coverage.historyMissing,recordingOff=r.coverage and r.coverage.recordingOff,log=r.coverage and r.coverage.log}
@@ -729,14 +769,18 @@ end
 -- Paket 6 (E23): colours of the matching rules of each placed item, on top of style and paint (not saved)
 local ruleStyles=setmetatable({},{__mode="k"})
 -- QA-089: title, value lines with amounts and the place left for the plot. Small charts keep the short form.
-local function plotArea(card,r,w,h,lo,hi)
+local function plotArea(card,r,w,h,lo,hi,above)
     local C=ns.WorkspaceChrome
-    local area={x=0,w=w,h=h,full=false}
+    above=above or 0
+    local area={x=0,w=w,h=h-above>14 and h-above or h,full=false}
     local chart=card.box.chart
     local lines=rawget(card,"axisLines")
     local parts=rawget(card,"resolvedParts")
     local hidden=parts and parts.axis and parts.axis.hide
-    local ticks=not hidden and w>=130 and h>=70 and hi>lo and C.ticks(lo,hi,r.unit,math.max(1,math.min(5,math.floor((h-14)/28)))) or {}
+    local titled,numbers=parts and parts.axisTitle,parts and parts.axisTicks
+    local titleH=titled and (titled.hide or titled.own) and 0 or math.max(13,(titled and titled.fontSize or 0)+3)
+    local numberH=numbers and not numbers.hide and numbers.fontSize or 11
+    local ticks=not hidden and w>=130 and h>=70+titleH-13 and hi>lo and C.ticks(lo,hi,r.unit,math.max(1,math.min(5,math.floor((h-titleH-1)/math.max(28,numberH*2.5))))) or {}
     if not lines and #ticks>0 then
         lines={labels={}}
         card.axisLines=lines
@@ -749,8 +793,8 @@ local function plotArea(card,r,w,h,lo,hi)
         for i=1,#lines do lines[i]:Hide(); lines.labels[i]:Hide() end
     end
     if #ticks==0 then return area end
-    local titled=parts and parts.axisTitle
-    area.full,area.h=true,titled and (titled.hide or titled.own) and h-4 or h-14
+    -- R4-197: the title has a line of its own above the highest number and the values on the bars
+    area.full,area.h=true,h-titleH-math.max(numberH/2+1,above)
     lines.title:SetText(S.ChartTitle(r.def.query))
     if not (titled and titled.own) then lines.title:SetWidth(w) end
     if titled then S.SeatText(card,"axisTitle",lines.title,chart,function() lines.title:SetPoint("TOPLEFT",chart,"TOPLEFT",0,0); lines.title:SetWidth(w) end) end
@@ -764,6 +808,7 @@ local function plotArea(card,r,w,h,lo,hi)
             lines.labels[i]=label
             lines[i]=chart:CreateTexture(nil,"BACKGROUND")
         end
+        S.PartInk(card,"axisTicks",label,"meta","muted")
         label:SetText(S.FormatTick(r.unit,v))
         gutter=math.max(gutter,label.GetStringWidth and label:GetStringWidth() or 0)
     end
@@ -773,8 +818,8 @@ local function plotArea(card,r,w,h,lo,hi)
         local y=(v-lo)/(hi-lo)*area.h
         local label,rule=lines.labels[i],lines[i]
         label:ClearAllPoints()
-        label:SetPoint("RIGHT",chart,"BOTTOMLEFT",gutter-5,math.max(5,y))
-        label:SetWidth(math.max(1,gutter-5))
+        label:SetPoint("RIGHT",chart,"BOTTOMLEFT",gutter-5,math.max(numberH/2,y))
+        label:SetWidth(math.max(1,gutter-5)); label:SetWordWrap(false)
         label:Show()
         S.PartInk(card,"axisTicks",label,"meta","muted")
         rule:ClearAllPoints()
@@ -789,8 +834,8 @@ end
 -- QA-083: places names of very different amounts in a column of height h without overlap. Names keep the
 -- order of their bands; what finds no room is added up in the last line. Returns the list and the rest.
 S.LABEL_ROW=12
-function S.spreadLabels(column,h)
-    local row=S.LABEL_ROW
+function S.spreadLabels(column,h,row)
+    row=row or S.LABEL_ROW
     local room=math.max(0,math.floor(h/row))
     local out,rest={},nil
     local shown=#column<=room and #column or math.max(0,room-1)
@@ -877,7 +922,8 @@ local function drawSankey(card,r,w,h)
             y=y+n.weight*scale+gap
             total=total+n.weight
         end
-        for _,place in ipairs(S.spreadLabels(column,h)) do
+        local inked=card.resolvedParts and card.resolvedParts.plotNames
+        for _,place in ipairs(S.spreadLabels(column,h,math.max(S.LABEL_ROW,(inked and inked.fontSize or 0)+1))) do
             local n=place.node
             used=used+1
             local label=layer.nodes[used]
@@ -1019,7 +1065,7 @@ local function drawNetwork(card,r,w,h)
         card.networkPlot=layer
     end
     local config=r.def.network or {}
-    local shown={}
+    local shown,dots={},{}
     local count=0
     local sizeKey=config.size=="degree" and "degree" or "weight"
     local maxSize=1
@@ -1062,10 +1108,33 @@ local function drawNetwork(card,r,w,h)
         frame.dot:SetColorTexture(red*strength,green*strength,blue*strength,1)
         frame.name,frame.info=n.label,format(r.unit,n.weight).." · "..T("FLOW_EDGES",ns.Locale.number(n.degree))
         frame.label:SetText(n.label)
-        frame.label:SetShown(config.labels=="always" or (config.labels~="hover" and #nodes<=12))
         frame.label.partHidden=nil
         S.PartInk(card,"plotNames",frame.label,"meta","text")
         frame:Show()
+        dots[#dots+1]={n.x-size/2,h-n.y-size/2,n.x+size/2,h-n.y+size/2}
+    end
+    -- R4-197: the strongest nodes are named first, beside their dot where no other name or dot stands
+    local named=config.labels=="always" or (config.labels~="hover" and #nodes<=12)
+    local places=card.resolvedParts and card.resolvedParts.plotNames
+    local taken={}
+    for i=1,count do
+        local frame,d=layer.nodes[i],dots[i]
+        local label=frame.label
+        local wide,high=math.min(90,ns.WorkspaceRoom.width(label)+1),ns.WorkspaceRoom.size(label,11)
+        local found
+        if named and not (places and places.hide) then
+            local mx,my=(d[1]+d[3])/2,(d[2]+d[4])/2
+            for _,p in ipairs({{"TOP","BOTTOM",0,-1,mx-wide/2,d[4]+1},{"BOTTOM","TOP",0,1,mx-wide/2,d[2]-1-high},{"LEFT","RIGHT",3,0,d[3]+3,my-high/2},{"RIGHT","LEFT",-3,0,d[1]-3-wide,my-high/2}}) do
+                local x,y=p[5],p[6]
+                local ok=x>=0 and y>=0 and x+wide<=w and y+high<=h
+                for _,list in ipairs({taken,dots}) do
+                    for _,o in ipairs(list) do if o~=d and x<o[3]+2 and x+wide>o[1]-2 and y<o[4] and y+high>o[2] then ok=false end end
+                end
+                if ok then found=p; taken[#taken+1]={x,y,x+wide,y+high}; break end
+            end
+        end
+        label:SetShown(found~=nil)
+        if found then label:ClearAllPoints(); label:SetPoint(found[1],frame,found[2],found[3],found[4]); label:SetWidth(wide); label:SetJustifyH("CENTER") end
     end
     for i=count+1,#layer.nodes do layer.nodes[i]:Hide() end
     local used=0
@@ -1101,6 +1170,7 @@ local function styleOf(def,item)
     end
     return style
 end
+S.StyleOf=styleOf
 local function styleColor(style,key,fallback)
     local hex=style[key]
     if hex then return ns.WorkspaceTheme.rgb(hex) end
@@ -1321,7 +1391,8 @@ local function newCard(content,kind)
         -- R4-47: free surface of placed pieces
         card.canvasView=ns.WorkspaceCanvasView.create(chart,card)
     elseif kind=="map" then
-        card.mapPanel=ns.WorkspaceMapView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,nil,format)
+        card.mapPanel=ns.WorkspaceMapView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,nil,
+            function(unit,v) return format(unit,v,S.StyleOf(rawget(card,"def"),rawget(card,"item"))) end)
         card.mapPanel.part=function(id) return card.resolvedParts and card.resolvedParts[id],rawget(card.box,id) end
         card.mapPanel.ink=function(id,fs,font,color) S.PartInk(card,id,fs,font,color) end
         card.mapName=ownText(card.mapPanel.nameText); card.mapPick=ownText(card.mapPanel.selector.label)
@@ -2366,10 +2437,14 @@ local function fillUpright(card,ws)
         end
     end
     applyConditions(card,ws,r)
+    if rawget(card,"first") then ns.WorkspaceRoom.axis(card) end
 end
 local function fillCard(card,ws)
     if hudWaiting(card,ws) then return end
+    local before=showing
+    showing=S.StyleOf(rawget(card,"def"),rawget(card,"item"))
     drawn(card,fillUpright,ws)
+    showing=before
 end
 S.FillCard=fillCard
 -- R4-64, QA-073: lists and tables show what fits and scroll with the wheel; the caption names the visible part
@@ -2378,6 +2453,60 @@ local function scrollRows(card,ws,r,total,fit)
     local offset=ns.WorkspaceChrome.scroll(card.box.chart,card.wheelRows,total,fit,function() fillCard(card,ws) end)
     r.window=total>fit and fit>0 and T("ROWS_WINDOW",offset+1,math.min(total,offset+fit),total) or nil
     return offset
+end
+-- R4-197: the columns of a table share its width. Usual places as long as everything fits; otherwise every column gets
+-- what it needs, then the share, the count and at last the names give way.
+function S.FitTable(card,rows,offset,shown,cw,unit,full,columns)
+    local Room=ns.WorkspaceRoom
+    local parts=card.resolvedParts or {}
+    local HEAD={key="headKey",value="headValue",n="headCount",share="headShare"}
+    local need,cell={},{}
+    local function measure(key)
+        local most=0
+        for n=1,shown do most=math.max(most,Room.width(card.trows[n][key])) end
+        local e,h=parts[columns[key]],parts[HEAD[key]]
+        cell[key]=e and (e.own or e.hide) and 0 or most
+        need[key]=math.max(cell[key],h and (h.own or h.hide) and 0 or Room.width(card.head[key]))
+    end
+    for key in pairs(HEAD) do measure(key) end
+    local at={hidden={}}
+    card.tableColumns=at
+    if need.key<=cw*0.46-4 and need.value<=cw*0.24-4 and need.n<=cw*0.15-4 and need.share<=cw*0.15-4 then
+        at.key=cw*0.46
+        for key,c in pairs({value={0.70,0.24},n={0.85,0.15},share={1,0.15}}) do at[key]={cw*c[1],cw*c[2]-4} end
+        return
+    end
+    local order={"value","n","share"}
+    local gap=8
+    local least=math.min(need.key,math.max(30,cw*0.3))
+    local function rest() local w=cw; for _,key in ipairs(order) do if not at.hidden[key] and need[key]>0 then w=w-need[key]-gap end end return w end
+    if rest()<least then for _,key in ipairs(order) do need[key]=cell[key]>0 and math.max(cell[key],math.min(need[key],cell[key]+12)) or need[key] end end
+    if rest()<least and need.value>0 then
+        for n=1,shown do card.trows[n].value:SetText(Room.short(unit,rows[n+offset].value)) end
+        measure("value"); need.value=math.max(cell.value,math.min(need.value,cell.value+12))
+    end
+    if rest()<least then at.hidden.share=true end
+    if rest()<least then at.hidden.n=true end
+    if rest()<math.min(least,20) then need.value=math.min(need.value,cw); if cw-need.value-gap<14 then at.hidden.key=true end end
+    local x=cw
+    for i=#order,1,-1 do
+        local key=order[i]
+        if not at.hidden[key] then
+            at[key]={x,math.max(1,need[key])}
+            if need[key]>0 then x=x-need[key]-gap end
+        end
+    end
+    at.key=x
+end
+function S.ShowTableColumns(card,columns)
+    local parts=card.resolvedParts or {}
+    local hidden=rawget(card,"tableColumns") and card.tableColumns.hidden or {}
+    local HEAD={key="headKey",value="headValue",n="headCount",share="headShare"}
+    for key,id in pairs(columns) do
+        local e,h=parts[id],parts[HEAD[key]]
+        card.head[key]:SetShown(not (h and h.hide) and (not hidden[key] or h and h.own or false))
+        for _,row in ipairs(card.trows) do row[key]:SetShown(not (e and e.hide) and (not hidden[key] or e and e.own or false)) end
+    end
 end
 function fillCardBody(card,ws)
     local r=S.evaluateItem(card.item,ws,rawget(card,"def"),rawget(card,"lastResult"))
@@ -2429,7 +2558,7 @@ function fillCardBody(card,ws)
             pieceMenu=interactive and function(index,anchor,row) S.OpenTextMenu(card,index,anchor,row) end or nil,
             locked=rawget(card,"projection") and ws.locked==true,
             valueText=function(unit,res)
-                if res.status=="indexing" then return T("C_CANVAS_INDEXING") end
+                if res.status=="indexing" then return S.IndexingText(true) end
                 if res.value==nil and r.scope and r.scope.actor
                     and (res.status=="no-data" or res.status=="empty") then return T("C_CANVAS_EMPTY_CHAR") end
                 return format(unit,res.value,style)
@@ -2747,6 +2876,10 @@ function fillCardBody(card,ws)
         local cx,cy=radius,chh/2
         local parts=card.resolvedParts or {}
         local ringPart,namePart,valuePart=parts.pieRing,parts.pieNames,parts.pieValues
+        -- R4-197: no room for a legend beside the ring: the ring takes the place, the names appear on pointing
+        local placed=ringPart and (ringPart.own or ringPart.hide) or namePart and namePart.own or valuePart and valuePart.own
+        local bare=not placed and cw-size-12<44
+        if bare then size=math.max(10,math.min(chh,cw)); radius=size/2; thick=math.max(3,radius*0.42); rad=radius-thick/2; cx,cy=cw/2,chh/2 end
         if ringPart and ringPart.own and parts.chart then
             size=math.max(10,math.min(ringPart.w,ringPart.h)); radius=size/2; thick=math.max(3,radius*0.42); rad=radius-thick/2
             cx,cy=ringPart.x-parts.chart.x+ringPart.w/2,parts.chart.y+parts.chart.h-ringPart.y-ringPart.h/2
@@ -2778,12 +2911,12 @@ function fillCardBody(card,ws)
             end
         end
         for i=n+1,#card.ring do card.ring[i]:Hide() end
-        local pitch=16
+        local pitch=math.max(16,(namePart and namePart.fontSize or 0)+4,(valuePart and valuePart.fontSize or 0)+4)
         local left=ringPart and ringPart.hide and not (namePart and namePart.own) and 0 or math.max(10,math.min(chh,cw*0.45))+12
         local moved=namePart and valuePart and (namePart.own or valuePart.own)
         local fit=math.max(0,math.floor(chh/pitch))
         for i,row in ipairs(card.legend) do
-            local s=i<=fit and slices[i] or nil
+            local s=not bare and i<=fit and slices[i] or nil
             if s then
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT",card.box.chart,"TOPLEFT",left,-(i-1)*pitch)
@@ -2813,13 +2946,39 @@ function fillCardBody(card,ws)
                 row:Show()
             else row.rawKey=nil; row.itemKey=nil; row:Hide() end
         end
+        if not moved and not bare then
+            local Room=ns.WorkspaceRoom
+            local shown=math.min(fit,#slices)
+            local room=cw-left-12
+            local function write(mode)
+                local most=0
+                for i=1,shown do
+                    local s,fs=slices[i],card.legend[i].value
+                    local share=string.format("%d %%",math.floor(s.value/total*100+0.5))
+                    fs:SetText(mode==3 and share or (mode==2 and Room.short or format)(r.unit,s.value).." · "..share)
+                    most=math.max(most,Room.width(fs))
+                end
+                return most
+            end
+            local need=valuePart and valuePart.hide and 0 or write(1)
+            for mode=2,3 do if need>room*0.6 then need=write(mode) end end
+            local valueW=math.min(room,need>0 and need+1 or 0)
+            for i=1,shown do
+                local row=card.legend[i]
+                row.value:SetWidth(valueW); row.value:SetWordWrap(false)
+                row.name:SetShown(room-valueW-6>=14 and not (namePart and namePart.hide))
+            end
+        else for _,row in ipairs(card.legend) do row.value:SetWidth(0) end end
         card.caption:SetText(#slices==0 and caption(r.status,T("C_EMPTY_LIST")) or caption(r.status=="ok" and "" or r.status,rowsNote(r)))
         return
     end
     if card.kind=="table" then
         local total=0
         for _,row in ipairs(rows) do if type(row.value)=="number" then total=total+math.abs(row.value) end end
-        local pitch=16
+        local parts=card.resolvedParts or {}
+        local letters=0
+        for _,id in ipairs({"colKey","colValue","colCount","colShare","headKey","headValue","headCount","headShare"}) do letters=math.max(letters,parts[id] and not parts[id].own and parts[id].fontSize or 0) end
+        local pitch=math.max(16,letters+4)
         local fit=math.max(0,math.floor(chh/pitch)-1)
         local offset=scrollRows(card,ws,r,#rows,fit)
         if #rows>fit then cw=cw-6 end
@@ -2836,20 +2995,24 @@ function fillCardBody(card,ws)
         card.head.value:SetText(valueHead)
         card.head.n:SetText(Prov.recordNoun(src,lang()))
         local function place(o,parent,y)
-            o.key:ClearAllPoints(); o.key:SetPoint("TOPLEFT",parent,"TOPLEFT",0,y); o.key:SetWidth(math.max(10,cw*0.46))
-            o.value:ClearAllPoints(); o.value:SetPoint("TOPRIGHT",parent,"TOPLEFT",cw*0.70,y)
-            o.n:ClearAllPoints(); o.n:SetPoint("TOPRIGHT",parent,"TOPLEFT",cw*0.85,y)
-            o.share:ClearAllPoints(); o.share:SetPoint("TOPRIGHT",parent,"TOPLEFT",cw,y)
+            local at=rawget(card,"tableColumns")
+            o.key:ClearAllPoints(); o.key:SetPoint("TOPLEFT",parent,"TOPLEFT",0,y); o.key:SetWidth(at and math.max(1,at.key) or math.max(10,cw*0.46))
+            for _,c in ipairs({{"value",0.70},{"n",0.85},{"share",1}}) do
+                local fs=o[c[1]]
+                fs:ClearAllPoints(); fs:SetPoint("TOPRIGHT",parent,"TOPLEFT",at and at[c[1]] and at[c[1]][1] or cw*c[2],y)
+                fs:SetWidth(at and at[c[1]] and at[c[1]][2] or 0)
+            end
         end
         -- R4-190: each column and each heading can have a place of its own
-        local parts=card.resolvedParts or {}
         local COLUMNS={key="colKey",value="colValue",n="colCount",share="colShare"}
+        local usual=place
         card.placeHead=function()
             local kept={}
             for id,key in pairs(HEAD_PARTS) do kept[key]=parts[id] and parts[id].own end
             local dummy=setmetatable({},{__index=function(_,key) return kept[key] and SILENT or card.head[key] end})
-            place(dummy,card.box.chart,0)
+            usual(dummy,card.box.chart,0)
         end
+        card.tableColumns=nil
         card.placeHead()
         seatInner(card)
         local placeRow=place
@@ -2860,6 +3023,7 @@ function fillCardBody(card,ws)
                 if e and e.own then
                     local b=card.box[id]
                     o[key]:ClearAllPoints()
+                    o[key]:SetWidth(0)
                     o[key]:SetPoint("TOPLEFT",b,"TOPLEFT",0,-(n-1)*pitch); o[key]:SetPoint("RIGHT",b,"RIGHT",0,0)
                 end
             end
@@ -2883,6 +3047,11 @@ function fillCardBody(card,ws)
                 row:Show()
             else row.rawKey=nil; row:Hide() end
         end
+        S.FitTable(card,rows,offset,math.min(fit,#rows),cw,r.unit,function(v) return format(r.unit,v,style) end,COLUMNS)
+        card.placeHead()
+        seatInner(card)
+        for n,row in ipairs(card.trows) do if n<=fit and rows[n+offset] then place(row,row,0,n) end end
+        S.ShowTableColumns(card,COLUMNS)
         card.caption:SetText(#rows==0 and caption(r.status,T("C_EMPTY_LIST")) or caption(r.status=="ok" and "" or r.status,rowsNote(r)))
         return
     end
@@ -2890,12 +3059,17 @@ function fillCardBody(card,ws)
         local n=math.min(#rows,BARS)
         local w=rawget(card,"chartW") or (card:GetWidth() or 300)-20
         local h=math.max(1,rawget(card,"chartH") or (card:GetHeight() or 200)-70)
-        local area=plotArea(card,r,w,h,0,max)
+        local tags=style.valueLabels
+        local tagged=card.resolvedParts and card.resolvedParts.barValues
+        local above=tags~=false and not (tagged and tagged.hide) and (tagged and tagged.fontSize or 11)+2 or 0
+        local area=plotArea(card,r,w,h,0,max,above)
+        if not area.full and h-above<=14 then tags=false end
         w,h=area.w,area.h
         -- R2-10: bars keep a sensible width; few bars do not stretch over the whole card
         local gap=n>0 and math.max(math.min(6,w/(n*4)),1) or 0
         if r.histogram then gap=0 elseif style.barGap then gap=style.barGap end
         local cw=n>0 and math.max(1,math.min((w-(n-1)*gap)/n,r.histogram and w or (style.barWidth or 48))) or 0
+        local tagList={}
         for i,col in ipairs(card.columns) do
             local row=rows[i]
             if row and i<=n and type(row.value)=="number" and max>0 then
@@ -2903,18 +3077,20 @@ function fillCardBody(card,ws)
                 col:SetPoint("BOTTOMLEFT",card.box.chart,"BOTTOMLEFT",area.x+(i-1)*(cw+gap),0)
                 col:SetSize(cw,h)
                 col.fill:SetShown(not r.histogram or row.value>0)
-                col.fill:SetHeight(math.max(1,(area.full and h or h>40 and h-12 or h)*math.abs(row.value)/max))
+                col.fill:SetHeight(math.max(1,h*math.abs(row.value)/max))
                 col.key,col.label=keyText(row),format(r.unit,row.value)
-                local tags=style.valueLabels
                 col.tag:SetTextColor(styleColor(style,"text","text"))
-                col.tag:SetText(tags~=false and (cw>=18 or (tags and cw>=10)) and format(r.unit,row.value) or "")
                 S.PartInk(card,"barValues",col.tag,"meta")
+                if tags~=false and (cw>=18 or (tags and cw>=10)) and not (tagged and tagged.hide) then
+                    tagList[#tagList+1]={fs=col.tag,bar=col.fill,x=area.x+(i-1)*(cw+gap)+cw/2,w=cw,top=math.max(1,h*math.abs(row.value)/max),value=row.value,full=format(r.unit,row.value)}
+                else col.tag:SetText("") end
                 col.rawKey=selectable and row.key or nil
                 if isSelected(row.key) then col.fill:SetColorTexture(ns.Theme.Color("text"))
                 else col.fill:SetColorTexture(barColor(style,i)) end
                 col:Show()
             else col.key=nil; col:Hide() end
         end
+        ns.WorkspaceRoom.tags(tagList,area.x,area.x+w,r.unit)
         card.top:SetText(area.full and (n>=5 and w>=240 and keyText(rows[math.floor((n+1)/2)]) or "") or n>0 and max>0 and T("AXIS_MAX",format(r.unit,max)) or "")
         card.first:SetText(rows[1] and keyText(rows[1]) or "")
         card.last:SetText(n>1 and keyText(rows[n]) or "")
@@ -2924,11 +3100,12 @@ function fillCardBody(card,ws)
         return
     end
     local ch=rawget(card,"chartH") or (card:GetHeight() or ROWS*20+70)-70
-    local pitch=math.max(10,math.min(20,ch/math.max(1,math.min(#rows,ROWS))))
+    local pn,pv=card.resolvedParts and card.resolvedParts.rowNames,card.resolvedParts and card.resolvedParts.rowValues
+    local letters=math.max(pn and pn.fontSize or 0,pv and pv.fontSize or 0)
+    local pitch=math.max(10,letters+3,math.min(20,ch/math.max(1,math.min(#rows,ROWS))))
     local fit=math.floor(ch/pitch)
     local offset=scrollRows(card,ws,r,#rows,fit)
     local edge=#rows>fit and 6 or 0
-    local pn,pv=card.resolvedParts and card.resolvedParts.rowNames,card.resolvedParts and card.resolvedParts.rowValues
     local split=pn and pv and (pn.own or pv.own)
     for n=#card.lines+1,math.min(fit,#rows) do card.addLine(n) end
     for n,line in ipairs(card.lines) do
@@ -2957,6 +3134,29 @@ function fillCardBody(card,ws)
         line.hit.itemKey=row and valuable and row.key or nil
         line.hit:SetShown(row~=nil)
     end
+    -- R4-197: names and values share the line; a value never runs over its name
+    if not split then
+        local Room=ns.WorkspaceRoom
+        local valueW,nameW=0,cw-edge
+        if not (pv and pv.hide) then
+            nameW,valueW=Room.pair(cw-edge,function(short)
+                local most=0
+                for n,line in ipairs(card.lines) do
+                    local row=n<=fit and rows[n+offset]
+                    if row then
+                        line.value:SetText((short and Room.short or format)(r.unit,row.value,style))
+                        most=math.max(most,Room.width(line.value))
+                    end
+                end
+                return most
+            end,8)
+        end
+        for n,line in ipairs(card.lines) do
+            line.value:SetWidth(valueW)
+            if n<=fit and rows[n+offset] and valueW>0 then Room.shrink(line.value,valueW) end
+            line.name:SetShown(nameW>0 and not (pn and pn.hide))
+        end
+    else for _,line in ipairs(card.lines) do line.value:SetWidth(0); line.name:SetShown(not (pn and pn.hide)) end end
     local status=r.status
     card.caption:SetText(#rows==0 and caption(status,T("C_EMPTY_LIST")) or caption(status=="ok" and "" or status,rowsNote(r)))
 end
@@ -3051,7 +3251,8 @@ local function workspaceBuild(view)
     for _,surface in ipairs({scroll,content}) do
         surface:EnableMouse(true)
         surface:SetScript("OnMouseUp",function(_,button)
-            if button=="RightButton" and S.OpenWorkspaceBackgroundMenu then S.OpenWorkspaceBackgroundMenu(view) end
+            if button=="RightButton" and S.OpenWorkspaceBackgroundMenu then S.OpenWorkspaceBackgroundMenu(view)
+            elseif button=="LeftButton" and S.ClickFreeSpace then S.ClickFreeSpace(view) end
         end)
     end
     view.empty=C.text(content,"body","muted")
@@ -3112,7 +3313,7 @@ local function workspaceRefresh(view)
     if type(ws.scopeActor)=="number" then
         scopeLabel=T("SCOPE_UNAVAILABLE")
         for _,entry in ipairs(S.recordedCharacters()) do
-            if entry.id==ws.scopeActor then scopeLabel=entry.label; break end
+            if entry.id==ns.WorkspaceProvider.character(ws.scopeActor) then scopeLabel=entry.label; break end
         end
     end
     view.scopeDrop:SetLabel(scopeLabel)
@@ -3719,6 +3920,8 @@ local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
     {"MENU_FILTER",function(c) S.OpenFilter(c) end,nil,"data"},
     {"MENU_TIMELINE",function(c) S.TimelineMenu(c) end,"timeline","data"},
     {"MENU_RULES",function(c) S.OpenBehavior(c) end,"behavior","data"},
+    -- R4-200: font size and colour of names, values, headings … without taking the element apart
+    {"TOPIC_TEXT",nil,nil,"text"},
     {"LOOK_MENU",nil,nil,"look"},
     {"TURN_RESET",function(c) ns.WorkspaceParts.setTurn(c.item,0); refreshWorkspace() end,"turned","look"},
     {"MENU_REMOVE",function(c) ns.WorkspaceSpec.removeItem(workspaceSettings(),c.index); refreshWorkspace() end},
@@ -3833,7 +4036,8 @@ function S.OpenItemMenu(card)
             and not ns.WorkspaceMapView.cutOf(card.item),
         mapcutted=card.kind=="map" and not rawget(card,"projection") and type(rawget(card,"item"))=="table" and ns.WorkspaceMapView.cutOf(card.item)~=nil,
         mappick=card.kind=="map" and not rawget(card,"projection") and type(rawget(card,"item"))=="table" and definition and not definition.liveMap and rawget(card,"mapPanel")~=nil}
-    local entries={}
+    -- R4-201: what the element shows comes first
+    local entries=definition and type(rawget(card,"item"))=="table" and S.DataEntries(card) or {}
     for _,action in ipairs(MENU) do
         local key,run,mode,topic=action[1],action[2],action[3],action[4]
         if mode==nil or show[mode] then
@@ -3878,6 +4082,8 @@ function S.OpenItemMenu(card)
                     look[1].line=true
                     S.IntoTopic(topic,look,entries)
                 end
+            elseif key=="TOPIC_TEXT" then
+                for _,e in ipairs(S.TextEntries(card)) do e.topic=topic; entries[#entries+1]=e end
             elseif key=="PARTS_STACK" then
                 entries[#entries+1]=S.LayerMenu(function(direction) S.MoveBoardLayer(card,direction) end)
             else
@@ -3903,15 +4109,6 @@ function S.OpenItemMenu(card)
             entries[#entries+1]={T("LINE_DISPLAY"),sub=modes,topic="data"}
         end
         local result=rawget(card,"lastResult")
-        if definition.view=="timer" or result and result.unit=="seconds" then
-            local clock=styleOf(definition,card.item).durationClock
-            entries[#entries+1]={T(clock and "MENU_DURATION" or "MENU_CLOCK"),topic="data",function()
-                local item=card.item
-                item.paint=item.paint or {}
-                item.paint.durationClock=not clock
-                refreshWorkspace()
-            end}
-        end
         if result and result.log and not result.log.covered then
             entries[#entries+1]={T("LOG_HELP"),openLogHelp,tip=T("LOG_TOOLTIP"),key="LOG_HELP",topic="data"}
         end
@@ -6491,7 +6688,7 @@ function S.ToggleLibrary(force)
         lib.spec=Theme.CreateButton(foot,T("LIB_SPEC"),228,20,"ghost",function()
             if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then
                 S.CloseWindowChildren()
-                S.ShowSpec()
+                S.OpenAIGuide()
             end
         end)
         lib.spec:SetPoint("TOPLEFT",10,-96)
@@ -6857,20 +7054,25 @@ function S.OpenAIGuide()
             local lib=S.libraryPanel
             if lib and lib:IsShown() then S.ToggleLibrary(true) end
         end)
-        d.copy=Theme.CreateButton(d,T("AI_GUIDE_COPY"),220,26,"primary",function()
+        local function copySpec(full)
             if not (ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText) then return end
             -- the copy window lies below dialogs: step aside and come back when it closes
             d:Hide()
-            S.ShowSpec()
+            S.ShowSpec(full)
             local copy=_G.OmniViewCopyWindow
             if copy and copy.HookScript and not rawget(d,"hooked") then
                 d.hooked=true
                 copy:HookScript("OnHide",function() if d.back then d.back=nil; d:Show() end end)
             end
             d.back=true
-        end)
+        end
+        d.copy=Theme.CreateButton(d,T("SPEC_COMPACT"),130,26,"primary",function() copySpec(false) end)
         d.copy:SetPoint("BOTTOMLEFT",16,14)
-        d.import=Theme.CreateButton(d,T("AI_GUIDE_IMPORT"),220,26,"primary",function()
+        d.copy:SetTip(T("SPEC_COMPACT_TIP"))
+        d.full=Theme.CreateButton(d,T("SPEC_FULL"),130,26,"default",function() copySpec(true) end)
+        d.full:SetPoint("LEFT",d.copy,"RIGHT",8,0)
+        d.full:SetTip(T("SPEC_FULL_TIP"))
+        d.import=Theme.CreateButton(d,T("AI_GUIDE_IMPORT"),176,26,"primary",function()
             d:Hide(); d.pulse(false); S.OpenImport()
         end)
         d.import:SetPoint("BOTTOMRIGHT",-16,14)
@@ -6894,7 +7096,7 @@ function S.OpenAIGuide()
     local y=-40-height(d.intro,32)-16
     local all={T("AI_GUIDE_INTRO")}
     for i,row in ipairs(d.steps) do
-        local text=T("AI_GUIDE_S"..i)
+        local text=T("AI_GUIDE_S"..i):gsub("{([A-Z_]+)}",function(key) return T(key) end)
         all[#all+1]=i..". "..text
         row.text:SetText(text)
         local h=math.max(26,height(row.text,26)+8)
@@ -6921,11 +7123,22 @@ function S.OpenAIGuide()
     return d
 end
 -- R4-149: the specification for an AI, one piece per AI profile; the last choice is kept
-function S.ShowSpec()
+function S.ShowSpec(full)
     local Spec=ns.WorkspaceSpec
-    local text=Spec.describe(lang())
+    local copy=ns.UI.CopyWindow
+    local text=Spec.describe(lang(),full)
+    if full then
+        local ending=text:find("\n## Remember\n",1,true)
+        if ending then
+            text=text:sub(1,ending)..Spec.describeClient().."\n"..text:sub(ending)
+        end
+    end
     local count=select(2,text:gsub("[^\128-\191]",""))
-    ns.UI.CopyWindow:ShowText(text,T("LIB_SPEC_TITLE"),T("SPEC_NOTE",ns.Locale.number(count)))
+    local title=T("LIB_SPEC_TITLE").." · "..T(full and "SPEC_FULL" or "SPEC_COMPACT")
+    copy:ShowText(text,title,T("SPEC_NOTE",ns.Locale.number(count)))
+    if full and copy.lost then
+        copy:ShowText(Spec.AI_REFERENCE.."\n"..Spec.AI_CLIENT,title,T("SPEC_FULL_LINK"))
+    end
 end
 function S.OpenImport(fromBuilder)
     local Theme=ns.Theme
@@ -7267,6 +7480,11 @@ function S.OpenHUDMenu(entry,anchor)
         {T("HUD_REMOVE"),function() S.RemoveHUDEntry(entry) end},
     }
     local linked=S.hudLink(entry)
+    local shown=S.hudRoot and rawget(S.hudRoot,"cards") and S.hudRoot.cards[entry]
+    if shown and not entry.locked then
+        for _,e in ipairs(S.DataEntries(shown)) do entries[#entries+1]=e end
+        for _,e in ipairs(S.TextEntries(shown)) do e.topic="text"; entries[#entries+1]=e end
+    end
     if linked then table.insert(entries,1,{T("HUD_MENU_EDIT"),function() S.EditHUDLinked(entry) end}) end
     if not entry.locked then
         local item=linked or entry.item
@@ -7738,6 +7956,20 @@ local function optionsBuild(view)
         view.minimap:SetLabel(minimapLabel())
     end)
     view.minimap:SetPoint("LEFT",view.lang,"RIGHT",8,0)
+    -- R4-194 (owner 20.12.2026): the combat log question can be set here, not only by command
+    local CL=ns.CombatLogConsent
+    if CL and CL.mode then
+        local function logLabel() return T("OPT_LOG",T("OPT_LOG_"..CL.mode())) end
+        view.combatLog=Theme.CreateButton(lv,logLabel(),280,24,"default",function()
+            local entries={}
+            for _,mode in ipairs({"ask","always","never"}) do
+                entries[#entries+1]={T("OPT_LOG_"..mode),function() CL.setMode(mode); view.combatLog:SetLabel(logLabel()) end}
+            end
+            S.BoardPopup(view.combatLog,entries)
+        end)
+        view.combatLog:SetTip(T("TIP_OPT_LOG"))
+        view.combatLog:SetPoint("LEFT",view.minimap,"RIGHT",8,0)
+    end
     view.history=Theme.CreateButton(lv,"",195,24,"default",function()
         ns.WorkspaceTheme.settings()
         OmniViewDB.ui.hideHistoryNotice=not OmniViewDB.ui.hideHistoryNotice or nil
@@ -7881,14 +8113,14 @@ function S.OpenReport()
         -- R4-125 (owner 14.12.2026): a short pointer to the Companion for players without it
         local tip=Theme.CreateText(d,"GameFontHighlightSmall","accent")
         tip:SetPoint("TOPLEFT",text,"BOTTOMLEFT",0,-8); tip:SetPoint("RIGHT",-14,0)
-        tip:SetJustifyH("LEFT"); tip:SetWordWrap(true); tip:SetText(T("REP_COMPANION",ns.constants.COMPANION_URL or ""))
+        tip:SetJustifyH("LEFT"); tip:SetWordWrap(true); tip:SetText(T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true))
         d.tip=tip
         d.state=Theme.CreateText(d,"GameFontHighlightSmall","good")
         d.state:SetPoint("BOTTOMLEFT",14,46); d.state:SetPoint("RIGHT",-14,0); d.state:SetJustifyH("LEFT")
         d.copy=Theme.CreateButton(d,T("REP_COPY"),150,24,"default",function()
             local report=ns.Diag.report(box:GetText(),nil,d.kind)
             if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then
-                ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW"),T("REP_COMPANION",ns.constants.COMPANION_URL or ""))
+                ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW"),not ns.UI.CompanionNote.installed() and T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true) or nil)
             end
         end)
         d.copy:SetPoint("BOTTOMLEFT",14,12)
@@ -7903,10 +8135,15 @@ function S.OpenReport()
         d.send:SetPoint("BOTTOMRIGHT",-14,12)
         -- the info text decides the height, so nothing is cut off in either language
         local function high(fs) return math.ceil(fs.GetStringHeight and fs:GetStringHeight() or 40) end
-        local need=68+84+10+high(text)+8+high(tip)+16+16+46
-        if need>300 then d:SetHeight(need) end
+        -- R4-206: no pointer to the Companion once it is installed
+        function d.fit()
+            local offer=not ns.UI.CompanionNote.installed()
+            tip:SetShown(offer)
+            d:SetHeight(math.max(300,68+84+10+high(text)+(offer and 8+high(tip) or 0)+16+16+46))
+        end
         S.reportDialog=d
     end
+    d.fit()
     d.state:SetText("")
     d:Show(); d:Raise()
     d.box:SetFocus()

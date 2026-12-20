@@ -448,7 +448,8 @@ function L.paint(value)
                 out.colors[i]=hex(v[i])
             end
         elseif (k=="accent" or k=="text" or k=="background" or k=="border") and hex(v) then out[k]=hex(v)
-        elseif k=="durationClock" and type(v)=="boolean" then out[k]=v
+        elseif (k=="durationClock" or k=="shortNumbers") and type(v)=="boolean" then out[k]=v
+        elseif k=="numbers" and ns.WorkspaceChange.NUMBERS[v] then out[k]=v
         else return nil end
     end
     return out

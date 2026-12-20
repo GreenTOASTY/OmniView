@@ -921,6 +921,8 @@ local function build(view)
     ad.intro:SetText(T("ST_AD_TEXT"))
     ad.link=Theme.CreateButton(ad,T("ST_AD_LINK"),200,28,"primary",function() if S.ShowCompanionDialog then S.ShowCompanionDialog() end end)
     ad.linkNote=text(ad,"GameFontHighlightSmall","muted"); ad.linkNote:SetText(T("ST_AD_LINK_NOTE")); ad.linkNote:SetJustifyH("RIGHT")
+    -- R4-205: the honest word about the Windows warning
+    ad.warn=text(ad,"GameFontHighlightSmall","muted"); ad.warn:SetText(ns.UI.CompanionNote.text())
     ad.table=CreateFrame("Frame",nil,ad,Theme.BACKDROP_TEMPLATE)
     Theme.ApplyBackdrop(ad.table,"dark","edge")
     ad.compBack=tex(ad.table,"BACKGROUND",{0.95,0.74,0.30,0.06})
@@ -948,7 +950,7 @@ local function build(view)
     for i=1,4 do local c=chip(ad,"muted"); c:Set(T("ST_TRUST_"..i)); ad.trust[i]=c end
     function ad.layout(w)
         local y=head(ad,w,ad.plain and 0 or 220)
-        for _,f in ipairs({ad.link,ad.linkNote}) do f:SetShown(not ad.plain) end
+        for _,f in ipairs({ad.link,ad.linkNote,ad.warn}) do f:SetShown(not ad.plain) end
         for _,s in ipairs(ad.steps) do s.n:SetShown(not ad.plain); s.t:SetShown(not ad.plain); s.d:SetShown(not ad.plain) end
         for _,c in ipairs(ad.trust) do c:SetShown(not ad.plain) end
         ad.link:ClearAllPoints(); ad.link:SetPoint("TOPRIGHT",-PAD,-PAD)
@@ -989,6 +991,7 @@ local function build(view)
             sh=math.max(sh,yy-y)
         end
         y=y+sh+GAP
+        y=put(ad.warn,PAD,y,tw)+GAP
         local x=PAD
         for _,c in ipairs(ad.trust) do
             local cwid=tonumber(c:GetWidth()) or 100
@@ -1548,6 +1551,7 @@ local function build(view)
     rescue.get.title=text(rescue.get,"GameFontHighlightLarge","text"); rescue.get.title:SetText(T("ST_C_GET"))
     rescue.get.text=text(rescue.get,"GameFontHighlightSmall","text"); rescue.get.text:SetText(T("ST_C_GET_TEXT"))
     rescue.get.time=text(rescue.get,"GameFontHighlightSmall","muted"); rescue.get.time:SetText(T("ST_C_GET_TIME"))
+    rescue.get.warn=text(rescue.get,"GameFontHighlightSmall","muted"); rescue.get.warn:SetText(ns.UI.CompanionNote.text(true))
     rescue.get.button=Theme.CreateButton(rescue.get,T("ST_AD_LINK"),200,28,"primary",function() if S.ShowCompanionDialog then S.ShowCompanionDialog() end end)
     rescue.del=Theme.CreateCard(rescue)
     rescue.del.chip=chip(rescue.del,"muted"); rescue.del.chip:Set(T("ST_C_DEL_CHIP"))
@@ -1589,7 +1593,7 @@ local function build(view)
         local label=rescue.del.auto.label
         label:SetWidth(math.max(60,cw-2*PAD-30)); label:SetWordWrap(true)
         local lh=h(label)
-        local a=card(rescue.get,{rescue.get.title,rescue.get.text,rescue.get.time,{frame=rescue.get.button,h=34}})
+        local a=card(rescue.get,{rescue.get.title,rescue.get.text,rescue.get.time,{frame=rescue.get.button,h=34},rescue.get.warn})
         local b=card(rescue.del,{rescue.del.title,rescue.del.text,rescue.del.how,{frame=rescue.del.choice,h=34},{frame=rescue.del.auto,h=math.max(30,lh+12),off=math.max(0,lh/2-8)},
             rescue.del.warn,{frame=rescue.del.button,h=34},rescue.del.result})
         rescue.get:ClearAllPoints(); rescue.del:ClearAllPoints()

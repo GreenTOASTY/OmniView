@@ -832,7 +832,7 @@ local generation=0
 local function fresh()
     generation=generation+1
     local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
-        xp={},place={},own={},ownGuid={},bindings={},players={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
+        xp={},place={},own={},ownGuid={},characters=ns.JournalStore.Characters(),bindings={},players={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
     s.records.combat_time=s.records.combat_intervals
@@ -1315,9 +1315,18 @@ readers["pvp.match@1"]=function(seq,f,at)
     end
     push("pvp_match",rec)
 end
+-- R4-192: the number of the character behind the number of a row; the same character may have several (merged journal)
+function P.character(actor)
+    if type(actor)~="number" or actor<=0 then return actor end
+    local J=ns.ReloadedJournal
+    if J and J.Character then actor=J:Character(actor) end
+    return P.state.characters:Of(actor)
+end
 local function ownIdentity(actor,f)
     if not actor or actor<=0 then return end
     local s=P.state
+    s.characters:Add(actor,f)
+    actor=P.character(actor)
     if type(f.name)=="string" then s.own[actor]=f.name end
     if type(f.guid)=="string" then
         local known=s.ownGuid[f.guid]
@@ -2197,6 +2206,7 @@ local function index(seq,kind,fields,at,session,st,actor)
     local s=P.state
     if seq<=s.upto then return end
     s.upto=seq
+    actor=P.character(actor)
     local context=s.actor~=actor or s.questSession~=session or kind=="coverage.gap@1" or kind=="journal.recording@1"
         or kind:sub(1,8)=="session." or not s.first
     if context then
@@ -2321,6 +2331,42 @@ function P.syncRaw(st)
 end
 
 P.STALL_SECONDS=5
+-- R4-193 (owner 19.12.2026: "ganz lange bei allen Schaltflächen Building Data"): how long the index may work in this
+-- frame. In combat FRAME_MS as before. Otherwise as much as fits beside the game's own work until a frame lasts
+-- FRAME_AIM, or WAIT_AIM while the player has OmniView open and waits for it; behind the loading screen nobody sees
+-- frames. gap = time since the previous step began, used = what that step took.
+P.FRAME_AIM,P.WAIT_AIM,P.SHARE_MAX,P.WAIT_MAX,P.LOADING_MS=16,24,10,18,30
+function P.frameMs(gap,used)
+    if type(InCombatLockdown)=="function" and InCombatLockdown() then return P.FRAME_MS end
+    if P.loading then return P.LOADING_MS end
+    local UI=ns.UI and ns.UI.Standalone
+    local waiting=UI and UI.IsShown and UI.IsShown()
+    local most=waiting and P.WAIT_MAX or P.SHARE_MAX
+    if not gap or not used or gap>250 then return math.min(most,2*P.FRAME_MS) end
+    return math.max(P.FRAME_MS,math.min(most,(waiting and P.WAIT_AIM or P.FRAME_AIM)-math.max(0,gap-used)))
+end
+-- How much of the rows is read, 0..1 (nil: not building). Until the first row it is 0.
+function P.progress()
+    local s,st=P.state,store()
+    if not st or s.ready or not s.building then return nil end
+    local from=s.from or 0
+    return math.max(0,math.min(1,(s.upto-from-(s.skipped or 0))/math.max(1,st.size-from-(s.gap or 0))))
+end
+-- Once the journal is open the index starts by itself for a player who uses the windows (opened in the last EARLY_DAYS
+-- days), so it is mostly ready when the window opens. Everybody else pays neither time nor memory.
+P.EARLY_DAYS=14
+function P.startEarly()
+    local timer=C_Timer and C_Timer.After
+    local seen=type(OmniViewDB)=="table" and OmniViewDB.windowSeen
+    local now=type(time)=="function" and time() or 0
+    if not timer or type(seen)~="number" or now-seen>P.EARLY_DAYS*86400 then return false end
+    P.loading=true
+    local J=ns.ReloadedJournal
+    if J and J.Subscribe then J:Subscribe("LOADING_SCREEN_DISABLED","omniview.provider",function() P.loading=nil end) end
+    timer(8,function() P.loading=nil end)
+    timer(0,function() P.ensure() end)
+    return true
+end
 -- Build or continue the index. Lazy: the first query or the OmniView window starts it.
 -- With C_Timer a batch per frame, else synchronously (tests, logout).
 function P.ensure()
@@ -2347,6 +2393,7 @@ function P.ensure()
     if s.upto<st.base and s.upto>=covered then s.upto=st.base end
     -- only the newest parts of a long history are loaded (see Workspace/History.lua)
     if s.upto<first-1 then s.upto=first-1 end
+    s.from,s.gap,s.skipped=s.upto,math.max(0,st.base-math.max(covered,s.upto)),nil
     s.archived=(st.base>covered or first>1) and true or nil
     s.limited=first>1 or nil
     local timer=C_Timer and C_Timer.After
@@ -2364,13 +2411,14 @@ function P.ensure()
         -- FRAME_MS per frame instead of after a fixed 400 rows (packed rows cost far more than plain ones).
         local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
         local begin=clock and clock()
+        if begin then s.budget=P.frameMs(s.lastBegin and begin-s.lastBegin,s.lastUsed); s.lastBegin=begin end
+        local function again() s.lastUsed=begin and clock()-begin; timer(0,step) end
         local stop=clock and st.size or math.min(st.size,s.upto+P.BATCH)
         -- 14.12.2026: the next packed segment is decoded over several frames first (see Store:Prefetch)
         if clock and s.decoder then
-            local deadline=begin+P.FRAME_MS
-            P.decodeDeadline=deadline
+            P.decodeDeadline=begin+s.budget
             coroutine.resume(s.decoder)
-            if coroutine.status(s.decoder)~="dead" then timer(0,step); return end
+            if coroutine.status(s.decoder)~="dead" then again(); return end
             s.decoder=nil
         end
         local function prefetch(seq,full)
@@ -2380,17 +2428,17 @@ function P.ensure()
                     if debugprofilestop()>=(P.decodeDeadline or 0) then coroutine.yield() end
                 end,full)
             end)
-            P.decodeDeadline=begin+P.FRAME_MS
+            P.decodeDeadline=begin+s.budget
             coroutine.resume(s.decoder)
             if coroutine.status(s.decoder)~="dead" then return false end
             s.decoder=nil
             return true
         end
         for seq=s.upto+1,stop do
-            if begin and seq%8==0 and clock()-begin>=P.FRAME_MS then break end
+            if begin and seq%8==0 and clock()-begin>=s.budget then break end
             if not prefetch(seq) then break end
             -- after the history the indexing continues behind the base
-            if seq>covered and seq<=st.base then s.upto=st.base; break end
+            if seq>covered and seq<=st.base then s.skipped=s.gap; s.upto=st.base; break end
             local row=src:Get(seq,true)
             -- Format 4 kept only the header of bag samples. The batch reader needs the slot arrays.
             if row and row.type=="item.sample@1" and row.fields.scope==nil then
@@ -2411,7 +2459,7 @@ function P.ensure()
             else s.upto=seq end
         end
         if s.upto<st.size then
-            if timer then timer(0,step) else step() end
+            if timer then again() else step() end
         else
             s.building=false; s.ready=true
             if covered>0 and ns.WorkspaceHistory then
@@ -2522,11 +2570,11 @@ local function rawRows(id,from)
                 if view then row,reason=view:Get(seq) end
                 if not row and reason then s.rawMissing[id]=reason end
                 if row and src.generic then
-                    genericDecode(src,out,seq,row.type,row.fields,row.observedAt,row.session,row.actor)
+                    genericDecode(src,out,seq,row.type,row.fields,row.observedAt,row.session,P.character(row.actor))
                 elseif row and src.listOf then
-                    E.decode(src,out,seq,row.fields,row.observedAt,row.session,row.actor)
+                    E.decode(src,out,seq,row.fields,row.observedAt,row.session,P.character(row.actor))
                 elseif row then
-                    out[#out+1]=rawRecord(seq,row.fields,row.observedAt,row.session,row.actor,src)
+                    out[#out+1]=rawRecord(seq,row.fields,row.observedAt,row.session,P.character(row.actor),src)
                 end
                 pause()
             end
@@ -2724,7 +2772,7 @@ local function farmValues(src,s,st)
     if type(data)~="table" or data.version~=1 or type(data.streams)~="table" then return end
     externalRows("farm_values",s,st,data.streams[st.data.stream],function(x)
         if num(x[1]) and num(x[2]) and num(x[3]) then
-            return {t=x[1],seq=0,actor=x[2],item=x[3],map=num(x[4]),x=num(x[5]),y=num(x[6]),
+            return {t=x[1],seq=0,actor=P.character(x[2]),item=x[3],map=num(x[4]),x=num(x[5]),y=num(x[6]),
                 quantity=num(x[7]),soldQuantity=num(x[8]),openSaleQuantity=num(x[9]),pricedSaleQuantity=num(x[10]),
                 historicalMarket=num(x[11]),observedNet=num(x[12]),assumedReturnQuantity=num(x[13])}
         end
@@ -2851,7 +2899,7 @@ function P.records(id,from,to)
         for _,r in ipairs(s.records.movement) do
             if view and inRange(r,from,to) then
                 local row=view:Get(r.seq)
-                if row then out[#out+1]=rawRecord(r.seq,row.fields,row.observedAt,row.session,row.actor,P.sources[id]) end
+                if row then out[#out+1]=rawRecord(r.seq,row.fields,row.observedAt,row.session,P.character(row.actor),P.sources[id]) end
             end
         end
         return out
@@ -3257,7 +3305,10 @@ function P.keyLabel(field,key,lang)
     if (field=="levelDiff") and n then return n>0 and "+"..n or tostring(n) end
     if field=="itemClass" and n then return className(n) or (ITEM_CLASS[n] and ITEM_CLASS[n][i]) or ((i==2 and "Class " or "Warenklasse ")..n) end
     if field=="itemSubclass" and n then return P.subclassLabel(nil,n,lang) end
-    if field=="actor" and n then return P.state and P.state.own[n] or ((i==2 and "Character " or "Charakter ")..n) end
+    if field=="actor" and n then
+        n=P.character(n)
+        return P.state and P.state.own[n] or ((i==2 and "Character " or "Charakter ")..n)
+    end
     if field=="class" and n and PLAYER_CLASS[n] then return PLAYER_CLASS[n][i] end
     if field=="race" and RACE[key] then return RACE[key][i] end
     if field=="sex" and (n==2 or n==3) then return n==2 and (i==2 and "male" or "männlich") or (i==2 and "female" or "weiblich") end

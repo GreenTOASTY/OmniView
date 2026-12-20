@@ -13,7 +13,7 @@ S.day=day
 -- one value per line with CRLF, strings quoted, floats in shortest round-trip form, trailing nils
 -- dropped, and after the first gap in a row every value carries its index ("[10] = ").
 local function number(v)
-    if v==math.floor(v) and math.abs(v)<2^53 then return string.format("%d",v) end
+    if v==math.floor(v) and math.abs(v)<2^53 then return string.format("%.0f",v) end
     for digits=14,17 do
         local text=string.format("%."..digits.."g",v)
         if tonumber(text)==v then return text end

@@ -38,7 +38,20 @@ local function setPoints(region,list,dx,dy,card)
     end
 end
 
--- the letters inside the box of a text: the client turns a text around its letters, not around its box
+-- The letters inside the box of a text. R4-211 (two pictures of the owner, 20.12.2026): the client turns a text around the
+-- point it is aligned to: the left end of left-aligned, the right end of right-aligned, the middle of centred letters.
+-- A turned text therefore hangs on exactly this point (pivot), halfway up its lines.
+local SIDE={LEFT={"LEFT",-0.5},RIGHT={"RIGHT",0.5}}
+local function pivot(fs)
+    local p=SIDE[fs:GetJustifyH()]
+    if p then return p[1],p[2] end
+    return "CENTER",0
+end
+T.pivot=pivot
+local function middle(fs)
+    local jv=fs:GetJustifyV()
+    if jv~="MIDDLE" then fs:SetJustifyV("MIDDLE"); return jv end
+end
 local function letters(fs,x,y,w,h,scale)
     local tw,th=num(fs:GetStringWidth()),num(fs:GetStringHeight())
     if not tw or tw<=0 then return nil end
@@ -60,6 +73,7 @@ function T.text(fs,box,w,h,degrees,alignH,alignV,inset)
     fs:SetRotation(rad(degrees))
     if degrees==0 then
         if rawget(fs,"turnedBox") then
+            if rawget(fs,"turnedV") then fs:SetJustifyV(fs.turnedV); fs.turnedV=nil end
             fs.turnedBox=nil
             fs:ClearAllPoints(); fs:SetSize(0,0)
             fs:SetPoint("TOPLEFT",box,"TOPLEFT",inset or 0,-(inset or 0)); fs:SetPoint("BOTTOMRIGHT",box,"BOTTOMRIGHT",-(inset or 0),inset or 0)
@@ -75,8 +89,11 @@ function T.text(fs,box,w,h,degrees,alignH,alignV,inset)
     local dx=alignH=="LEFT" and (tw-w)/2 or alignH=="RIGHT" and (w-tw)/2 or 0
     local dy=alignV=="TOP" and (h-th)/2 or alignV=="BOTTOM" and (th-h)/2 or 0
     local c,s=cos(rad(degrees)),sin(rad(degrees))
+    fs.turnedV=middle(fs) or rawget(fs,"turnedV")
     fs:SetSize(tw,th)
-    fs:SetPoint("CENTER",box,"CENTER",dx*c-dy*s,dx*s+dy*c)
+    local side,part=pivot(fs)
+    dx=dx+part*tw
+    fs:SetPoint(side,box,"CENTER",dx*c-dy*s,dx*s+dy*c)
 end
 
 -- the part of a picture inside its clip: new place and texture coordinates
@@ -209,9 +226,11 @@ function T.apply(card,degrees,skip)
             else e.alpha=e.line:GetAlpha(); e.line:SetAlpha(0) end
         elseif e.x then
             local region=e.region
-            local mx,my=around(state,e.x+e.tw/2,e.y+e.th/2)
+            local side,part="CENTER",0
+            if region:GetObjectType()=="FontString" then side,part=pivot(region); e.jv=middle(region) end
+            local mx,my=around(state,e.x+e.tw*(0.5+part),e.y+e.th/2)
             region:ClearAllPoints()
-            region:SetPoint("CENTER",card,"TOPLEFT",mx/s,-my/s)
+            region:SetPoint(side,card,"TOPLEFT",mx/s,-my/s)
             region:SetSize(max(0.01,e.tw/s),max(0.01,e.th/s))
             if e.crop then region:SetTexCoord(unpack(e.crop)) end
             if e.model then region.tilt=-angle; if region.SetRoll then region:SetRoll(-angle) end
@@ -235,6 +254,7 @@ function T.upright(card)
             local region=e.region
             if e.alpha then region:SetAlpha(e.alpha) end
             setPoints(region,e.points)
+            if e.jv then region:SetJustifyV(e.jv) end
             region:SetSize(e.w or 0,e.h or 0)
             if e.uv then region:SetTexCoord(unpack(e.uv)) end
             if e.model then region.tilt=nil; if region.SetRoll then region:SetRoll(0) end

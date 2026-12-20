@@ -246,6 +246,7 @@ function D.create(map,viewport,root,t,format)
                 if not each and p.n>1 then
                     local text=nextLabel()
                     place(text,"CENTER",map,x,y)
+                    text.mapX,text.mapY=x,y
                     say(text,ns.Locale.number(p.n))
                     show(text)
                 end
@@ -270,7 +271,9 @@ function D.create(map,viewport,root,t,format)
                 if layer.layer.numbers and w>=26 and h>=12 then
                     local text=nextLabel()
                     place(text,"CENTER",map,(cell.col+0.5)*w,(cell.row+0.5)*h)
+                    text.mapX,text.mapY=(cell.col+0.5)*w,(cell.row+0.5)*h
                     say(text,format and format(layer.unit,cell.value) or ns.Locale.number(cell.value))
+                    if format and ns.WorkspaceRoom.width(text)>w-2 then say(text,ns.WorkspaceRoom.short(layer.unit,cell.value)) end
                     show(text)
                 end
             end
@@ -317,6 +320,7 @@ function D.create(map,viewport,root,t,format)
             end
         end
         self.lineCount=used
+        self.texts=drawn
         self.hits=hitPoints
     end
 
@@ -401,7 +405,7 @@ function D.create(map,viewport,root,t,format)
                     text=text.."  "..valueText(layer.unit,layer.low).." – "..valueText(layer.unit,layer.high)
                 end
                 if layer.heat and layer.max and layer.max>0 then text=text.."  ≤ "..valueText(layer.unit,layer.max) end
-                if layer.busy then text=text.." · "..t("C_INDEXING") end
+                if layer.busy then text=text.." · "..ns.UI.Standalone.IndexingText() end
                 row.text:SetTextColor(ns.Theme.Color(layer.off and "muted" or "text"))
                 row.text:SetText(text)
                 widest=math.max(widest,(row.text.GetStringWidth and row.text:GetStringWidth() or 100)+32)

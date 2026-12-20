@@ -1,7 +1,8 @@
 local _,ns=...
--- R4-181 (owner 19.12.2026): the first setup has two pages. OmniView records everything, so there is nothing to
--- choose about the recording here; single kinds of data are switched off on the Recording page. Page 1: what
--- OmniView does and how explanations open (R4-132). Page 2: what to look at first; a play style opens its ready
+-- R4-181 (owner 19.12.2026), R4-203 (20.12.2026): the first setup has three pages. OmniView records everything, so
+-- there is nothing to choose about the recording here; single kinds of data are switched off on the Recording page.
+-- Page 1: what OmniView does and how explanations open (R4-132). Page 2: the three ways to use it, sharing in chat and
+-- the Companion, each with its button. Page 3: what to look at first; a play style opens its ready
 -- page with one click and sorts the lessons, it never changes the recording. Earlier versions (R4-80, R4-110,
 -- R4-140) asked for profiles and levels per area. Shown once when OmniView first opens; again from the options.
 local S=ns.UI.Standalone
@@ -15,15 +16,19 @@ local TEXT={
         SETUP_AGAIN="Ersteinrichtung starten",TIP_OPT_SETUP="Zeigt noch einmal die kurze Einführung: Erklärungen einstellen und eine fertige Seite öffnen.",
         SETUP_HOUR="etwa %s je Spielstunde",SETUP_HOUR_NONE="kaum Speicher",SETUP_HOUR_UNKNOWN="Speicherbedarf noch nicht gemessen",
         SETUP_welcome_H="Willkommen bei OmniView",
-        SETUP_welcome="OmniView schreibt ab jetzt alles mit, was du im Spiel erlebst, und macht daraus Zahlen, Diagramme und Karten. Du musst nichts einstellen: Alles ist an und wird platzsparend auf deinem Rechner gespeichert.\n\nWird dir die Spieldatei zu groß: Auf der Seite „Speicher“ siehst du, welches Thema wie viel Platz braucht. Klick ein Thema an, dann klappt es auf und du stellst ein, wie genau es aufgezeichnet wird.\n\nFast jeder Knopf hat eine kurze Erklärung. Wie soll sie aufgehen?",
+        SETUP_welcome="OmniView schreibt ab jetzt mit, was Add-ons im Spiel lesen dürfen, und macht daraus Zahlen, Diagramme und Karten. Du musst nichts einstellen: Alles ist an und wird platzsparend auf deinem Rechner gespeichert.\n\nNichts davon verlässt deinen Rechner, außer du gibst es selbst weiter.\n\nFast jeder Knopf hat eine kurze Erklärung. Wie soll sie aufgehen?",
         SETUP_TRIGGER_hover="Maus kurz ruhig halten",SETUP_TRIGGER_middle="Mittlere Maustaste drücken",
         SETUP_SAMPLE="Hier ausprobieren",
         SETUP_SAMPLE_hover="Halte die Maus kurz auf „Hier ausprobieren“.",
         SETUP_SAMPLE_middle="Drücke auf „Hier ausprobieren“ die mittlere Maustaste.",
         SETUP_SAMPLE_TIP="So sieht eine Erklärung in OmniView aus. Sie hilft dir bei Knöpfen und Einträgen.",
         SETUP_OFF="Bei dir sind %d Datenarten oder Chatkanäle ausgeschaltet. Davon wird nichts aufgezeichnet.",
+        SETUP_ways_H="Das machst du daraus",SETUP_GO_BUILD="So geht es",SETUP_GO_ASK="KI-Export öffnen",SETUP_GO_ALL="Mehr dazu",
+        TIP_SETUP_GO="Beendet die Einrichtung und öffnet das Passende. Über „Optionen“ kommst du jederzeit hierher zurück.",
+        SETUP_SHARE_H="Teile, was du baust",SETUP_SHARE="Anzeigen, HUD-Elemente, ganze Seiten und Layouts schickst du im Chat an andere, die OmniView auch haben. Sie übernehmen sie mit zwei Klicks, mit ihren eigenen Daten.",
+        SETUP_COMPANION_H="Der Companion fehlt noch",
         SETUP_end_H="Was möchtest du zuerst sehen?",
-        SETUP_end="Ein Klick öffnet eine fertige Seite und stellt passende Lektionen nach oben. Aufgezeichnet wird immer alles, egal was du wählst. Mit „Fertig“ startest du ohne Vorlage.",
+        SETUP_end="Ein Klick öffnet eine fertige Seite und stellt passende Lektionen nach oben. Deine Aufzeichnungseinstellungen bleiben so, wie sie sind. Mit „%s“ startest du ohne Vorlage.",
         SETUP_T_mixed="Von allem etwas",SETUP_T_mixed_D="Öffnet alle sechs fertigen Seiten.",
         SETUP_T_farmer="Farmer",SETUP_T_farmer_D="Beute, Rohstoffe, Gold pro Stunde, gute Stellen.",
         SETUP_T_trader="Händler",SETUP_T_trader_D="Auktionshaus, Preise, Einnahmen und Ausgaben.",
@@ -34,7 +39,7 @@ local TEXT={
         TIP_SETUP_TYPE="Öffnet die fertige Seite dafür und beendet die Einrichtung. An der Aufzeichnung ändert das nichts.",
         SETUP_MORE_H="Oder lieber erst kennenlernen:",
         SETUP_END_LESSONS="Lektionen ansehen",
-        SETUP_AI_BUILD="Anzeigen mit KI bauen",TIP_SETUP_AI_BUILD="Öffnet die Anleitung: So beschreibt eine KI wie ChatGPT, Claude oder Gemini eine Anzeige, die du nur noch einfügst.",
+        SETUP_AI_BUILD="Anzeigen mit KI bauen",TIP_SETUP_AI_BUILD="Öffnet die Anleitung: Du sagst einer KI, was du sehen willst, sie zeigt dir einen Entwurf, und du fügst das Ergebnis ein.",
     },
     en={
         SETUP_TITLE="First setup",SETUP_STEP="Step %d of %d",
@@ -42,15 +47,19 @@ local TEXT={
         SETUP_AGAIN="Run first setup",TIP_OPT_SETUP="Shows the short introduction again: set up explanations and open a ready-made page.",
         SETUP_HOUR="about %s per hour of play",SETUP_HOUR_NONE="hardly any storage",SETUP_HOUR_UNKNOWN="storage need not measured yet",
         SETUP_welcome_H="Welcome to OmniView",
-        SETUP_welcome="From now on OmniView records everything you experience in the game and turns it into numbers, charts and maps. There is nothing to set up: everything is on and stored on your computer in little space.\n\nIf the save file gets too large for you: the \"Storage\" page shows how much room each topic takes. Click a topic to unfold it and set how exactly it is recorded.\n\nAlmost every button has a short explanation. How should it open?",
+        SETUP_welcome="From now on OmniView records what the game lets addons read and turns it into numbers, charts and maps. There is nothing to set up: everything is on and stored on your computer in little space.\n\nNone of it leaves your computer unless you pass it on yourself.\n\nAlmost every button has a short explanation. How should it open?",
         SETUP_TRIGGER_hover="Keep the mouse still briefly",SETUP_TRIGGER_middle="Press the middle mouse button",
         SETUP_SAMPLE="Try it here",
         SETUP_SAMPLE_hover="Keep the pointer still over “Try it here”.",
         SETUP_SAMPLE_middle="Press the middle mouse button over “Try it here”.",
         SETUP_SAMPLE_TIP="This is what a tooltip looks like in OmniView. It explains buttons and entries.",
         SETUP_OFF="%d kinds of data or chat channels are switched off for you. Nothing is recorded for them.",
+        SETUP_ways_H="What you make of it",SETUP_GO_BUILD="How it works",SETUP_GO_ASK="Open AI export",SETUP_GO_ALL="More about it",
+        TIP_SETUP_GO="Ends the setup and opens what fits. \"Options\" brings you back here at any time.",
+        SETUP_SHARE_H="Share what you build",SETUP_SHARE="Send displays, HUD elements, whole pages and layouts in the chat to others who have OmniView too. They take them over with two clicks, with their own data.",
+        SETUP_COMPANION_H="The Companion is not installed yet",
         SETUP_end_H="What would you like to see first?",
-        SETUP_end="One click opens a ready-made page and moves matching lessons to the top. Everything is always recorded, whatever you pick. \"Done\" starts without a template.",
+        SETUP_end="One click opens a ready-made page and moves matching lessons to the top. Your recording settings stay the same. \"%s\" starts without a template.",
         SETUP_T_mixed="A bit of everything",SETUP_T_mixed_D="Opens all six ready-made pages.",
         SETUP_T_farmer="Farmer",SETUP_T_farmer_D="Loot, resources, gold per hour, good spots.",
         SETUP_T_trader="Trader",SETUP_T_trader_D="Auction house, prices, income and expenses.",
@@ -61,7 +70,7 @@ local TEXT={
         TIP_SETUP_TYPE="Opens the ready-made page for it and ends the setup. It does not change the recording.",
         SETUP_MORE_H="Or get to know it first:",
         SETUP_END_LESSONS="Show the lessons",
-        SETUP_AI_BUILD="Build displays with AI",TIP_SETUP_AI_BUILD="Opens the guide: how an AI like ChatGPT, Claude or Gemini describes a display that you only paste in.",
+        SETUP_AI_BUILD="Build displays with AI",TIP_SETUP_AI_BUILD="Opens the guide: you tell an AI what you want to see, it shows you a draft, and you paste the result.",
     },
 }
 local L=ns.Locale
@@ -71,7 +80,7 @@ for lang,list in pairs(TEXT) do
 end
 local function T(key,...) return L.get(key,...) end
 
-Setup.STEPS={"welcome","end"}
+Setup.STEPS={"welcome","ways","end"}
 Setup.STYLES={"mixed","farmer","trader","pve","traveller","collector","pvp"}
 
 local function ui()
@@ -98,7 +107,7 @@ end
 
 local function build()
     local Th,R=ns.Theme,ns.Recording
-    local w=Th.CreateWindow("OmniViewSetup",600,520)
+    local w=Th.CreateWindow("OmniViewSetup",640,520)
     w:SetFrameStrata("DIALOG")
     w.header=Th.CreateHeader(w,"OmniView",T("SETUP_TITLE"))
     if w.header.close then w.header.close:SetScript("OnClick",function() Setup.Close() end) end
@@ -168,6 +177,65 @@ local function build()
         end
     end
     do
+        local p=page("ways")
+        local function text(parent,font,color)
+            local fs=Th.CreateText(parent,font,color)
+            fs:SetJustifyH("LEFT"); if fs.SetWordWrap then fs:SetWordWrap(true) end
+            return fs
+        end
+        local GO={
+            {"BUILD",function() S.OpenAIGuide() end},
+            {"ASK",function() S.Select("export") end},
+            {"ALL",function() S.Select("help"); ns.UI.Help.Select(S.views.help,"ai_companion") end}}
+        p.ways={}
+        for i,g in ipairs(GO) do
+            local box=CreateFrame("Frame",nil,p,Th.BACKDROP_TEMPLATE)
+            Th.ApplySoftBackdrop(box,"panel","accent")
+            box.title=text(box,"GameFontNormal","accent"); box.title:SetText(i..". "..T("WAY_"..g[1].."_H"))
+            box.text=text(box,"GameFontHighlightSmall","text"); box.text:SetText(T("WAY_"..g[1]))
+            box.example=text(box,"GameFontHighlightSmall","muted"); box.example:SetText(T("WAY_"..g[1].."_EX"))
+            box.go=Th.CreateButton(box,T("SETUP_GO_"..g[1]),140,24,"default",function() Setup.Close(); g[2]() end)
+            Th.SetTip(box.go,T("TIP_SETUP_GO"))
+            p.ways[i]=box
+        end
+        local function extra(head,body)
+            local e={head=text(p,"GameFontNormal","accent"),body=text(p,"GameFontHighlightSmall","text")}
+            e.head:SetText(head); e.body:SetText(body)
+            return e
+        end
+        p.share=extra(T("SETUP_SHARE_H"),T("SETUP_SHARE"))
+        p.companion=extra(T("SETUP_COMPANION_H"),ns.UI.CompanionNote.text(true))
+        p.link=Th.CreateButton(p,T("HELP_LINK"),140,24,"default",function() ns.UI.CompanionNote.Show() end)
+        Th.SetTip(p.link,T("TIP_HELP_LINK"))
+        local function high(fs) return math.ceil(fs.GetStringHeight and tonumber(fs:GetStringHeight()) or 14) end
+        local function put(fs,x,y,width) fs:ClearAllPoints(); fs:SetPoint("TOPLEFT",x,-y); fs:SetWidth(width) end
+        -- places everything below each other and returns the height the page needs
+        function p:Refresh()
+            local W=600
+            local y=0
+            for _,box in ipairs(self.ways) do
+                put(box.title,12,9,W-176); local h=9+high(box.title)+4
+                put(box.text,12,h,W-176); h=h+high(box.text)+4
+                put(box.example,12,h,W-176); h=h+high(box.example)+10
+                box:ClearAllPoints(); box:SetPoint("TOPLEFT",20,-y); box:SetSize(W,h)
+                box.go:ClearAllPoints(); box.go:SetPoint("RIGHT",-12,0)
+                y=y+h+8
+            end
+            local function place(e,width)
+                put(e.head,24,y+4,width); y=y+4+high(e.head)+3
+                put(e.body,24,y,width); y=y+high(e.body)+8
+            end
+            place(self.share,W-8)
+            local offer=not ns.UI.CompanionNote.installed()
+            self.companion.head:SetShown(offer); self.companion.body:SetShown(offer); self.link:SetShown(offer)
+            if offer then
+                self.link:ClearAllPoints(); self.link:SetPoint("TOPLEFT",20+W-152,-(y+8))
+                place(self.companion,W-172)
+            end
+            return y
+        end
+    end
+    do
         local p=page("end")
         p.rows={}
         for i,id in ipairs(Setup.STYLES) do
@@ -206,7 +274,8 @@ function Setup.Go(index)
     w.index=index
     local id=Setup.STEPS[index]
     w.language:SetShown(index==1)
-    w.title:SetText(T("SETUP_"..id.."_H")); w.body:SetText(T("SETUP_"..id))
+    w.title:SetText(T("SETUP_"..id.."_H"))
+    w.body:SetText(T(id=="ways" and "WAY_LEAD" or "SETUP_"..id,T("SETUP_DONE")))
     w.step:SetText(T("SETUP_STEP",index,#Setup.STEPS))
     local h=w.body.GetStringHeight and w.body:GetStringHeight()
     h=type(h)=="number" and h>0 and h or 60
@@ -215,7 +284,9 @@ function Setup.Go(index)
             p:ClearAllPoints()
             p:SetPoint("TOPLEFT",w,"TOPLEFT",0,-ns.Theme.HEADER_HEIGHT-14-28-h-14)
             p:SetPoint("BOTTOMRIGHT",w,"BOTTOMRIGHT",0,52)
-            p:Show(); p:Refresh()
+            p:Show()
+            local need=p:Refresh() or 0
+            w:SetHeight(math.max(520,math.ceil(ns.Theme.HEADER_HEIGHT+14+28+h+14+need+10+52)))
         else p:Hide() end
     end
     w.back:SetShown(index>1); w.skip:SetShown(index==1)

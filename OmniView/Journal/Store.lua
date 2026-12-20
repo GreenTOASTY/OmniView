@@ -708,3 +708,72 @@ function Store:UnpackAll()
     self.packedBytes = 0
     return count
 end
+
+-- R4-192 (owner 20.12.2026): one character is one character, however many rows introduce it. A merged journal keeps
+-- every row, so a character can own several numbers; a login without region or GUID could add another. Nothing in the
+-- journal is rewritten: every reader asks here for the first number of the character. tools/characters.py has the
+-- same rules for the Companion.
+--   1. the same GUID is the same character (a region that was not known does not matter, two different ones do)
+--   2. a row without GUID belongs to the character of the same name and realm, if there is exactly one
+local Characters = {}
+Characters.__index = Characters
+function Store.Characters() return setmetatable({up={},info={},guids={},names={}},Characters) end
+function Characters:Of(id)
+    local up = self.up[id]
+    while up do id = up; up = self.up[id] end
+    return id
+end
+local function nameKey(f)
+    if type(f.name)=="string" and f.name~="" and type(f.realm)=="string" and f.realm~="" then return f.name.."\0"..f.realm end
+end
+local function single(self, list, test)
+    local found
+    for _, id in ipairs(list or {}) do
+        id = self:Of(id)
+        if id~=found and test(self.info[id]) then
+            if found then return nil end
+            found = id
+        end
+    end
+    return found
+end
+function Characters:Find(f)
+    local guid = type(f.guid)=="string" and f.guid~="" and f.guid or nil
+    if guid then
+        local found = single(self,self.guids[guid],function(i) return i.region==f.region end)
+            or single(self,self.guids[guid],function(i) return i.region==nil or f.region==nil end)
+        if found then return found end
+    end
+    local key = nameKey(f)
+    return key and single(self,self.names[key],function(i)
+        return (not guid or not i.guid) and (i.region==nil or f.region==nil or i.region==f.region)
+    end) or nil
+end
+-- id: number of the row identity.actor@1 (for identity.observed@1 the number it belongs to)
+function Characters:Add(id, f)
+    local root = self:Of(id)
+    local same = self:Find(f)
+    if not self.info[root] then
+        if same and same~=root then self.up[root] = same; root = same else self.info[root] = {} end
+    elseif same and same~=root and (not self.info[root].guid or self.info[root].guid==f.guid) then
+        local first, later = math.min(root,same), math.max(root,same)
+        local a, b = self.info[first], self.info[later]
+        a.guid, a.region = a.guid or b.guid, a.region or b.region
+        self.up[later], self.info[later], root = first, nil, first
+    end
+    local info = self.info[root]
+    if type(f.guid)=="string" and f.guid~="" then
+        info.guid = info.guid or f.guid
+        local list = self.guids[f.guid]
+        if not list then list = {}; self.guids[f.guid] = list end
+        list[#list+1] = root
+    end
+    if info.region==nil then info.region = f.region end
+    local key = nameKey(f)
+    if key then
+        local list = self.names[key]
+        if not list then list = {}; self.names[key] = list end
+        list[#list+1] = root
+    end
+    return root
+end

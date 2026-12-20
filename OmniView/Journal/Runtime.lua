@@ -36,10 +36,6 @@ local function readPlayer()
         faction=read(UnitFactionGroup,"string","player")}
 end
 
-local function guidKey(fields)
-    if fields.guid then return tostring(fields.region or "?") .. "/" .. fields.guid end
-end
-
 local function equalIdentity(a, b)
     for _, key in ipairs({"guid","guidStatus","name","realm","region","faction"}) do
         if a[key] ~= b[key] then return false end
@@ -50,10 +46,11 @@ end
 local function remember(self, seq, kind, journal)
     if kind == "identity.actor@1" or kind == "identity.observed@1" then
         local event = journal:Get(seq)
-        local id = kind == "identity.actor@1" and seq or event.actor
-        local key = guidKey(event.fields)
+        local id = self.characters:Add(kind == "identity.actor@1" and seq or event.actor,event.fields)
         self.alias[id] = event.fields
-        if key then self.guid[key] = id; self.knownKey[id] = key end
+        for other in pairs(self.alias) do
+            if self.characters:Of(other) ~= other then self.alias[other] = nil end
+        end
     elseif kind == "session.started@1" or kind == "session.ended@1" then
         local event = journal:Get(seq)
         self.lastSession = kind == "session.started@1" and seq or event.session
@@ -129,15 +126,21 @@ local function characterMarker(char)
     return nil, false
 end
 
+-- R4-192: the first number of the character behind a number from a row (one character may have several).
+function Runtime:Character(id)
+    return self.characters and type(id)=="number" and self.characters:Of(id) or id
+end
+
 function Runtime:Start(fields, at)
     if self.active or self.status ~= "ready" then return end
     local marker, writable = characterMarker(OmniViewDBChar)
-    local key = guidKey(fields)
-    local actor = key and self.guid[key]
-    if not actor and marker and marker.stream == self.store.data.stream and self.alias[marker.actor] then
-        local known = self.knownKey[marker.actor]
-        if not key or not known or key == known then actor = marker.actor end
+    local actor = fields.guid and self.characters:Find(fields)
+    if not actor and marker and marker.stream == self.store.data.stream and type(marker.actor) == "number" then
+        local known = self:Character(marker.actor)
+        local info = self.characters.info[known]
+        if info and (not fields.guid or not info.guid) then actor = known end
     end
+    actor = actor or self.characters:Find(fields)
     if not actor then
         actor = self:Emit("identity.actor@1",fields,at)
         if not actor then return end
@@ -193,7 +196,7 @@ function Runtime:Open()
     build = self.detectedBuild
     self.unreviewedBuild = version ~= "1.60.1" or interface ~= 16001 or (build ~= "71346" and build ~= "71427")
     self.build, self.interface = build, interface
-    self.guid, self.knownKey, self.alias = {}, {}, {}
+    self.characters, self.alias = Store.Characters(), {}
     self.status = "checking"
     self.startedAt = type(GetTime) == "function" and GetTime() or nil
     local stream = string.format("dr-%s-%08x-%08x-%08x",tostring(now() or 0),
@@ -238,6 +241,7 @@ function Runtime:Open()
         if ns.Diag then ns.Diag.info("journal", "ready size=%s base=%s version=%s steps=%d ms=%s dropped=%d", tostring(journal.size), tostring(journal.base), tostring(journal.data and journal.data.version), self.startSteps or 0, tostring(self.startMs), self.droppedEarly or 0) end
         if ns.JournalStats then pcall(ns.JournalStats.attach,journal) end
         if ns.JournalPacking then pcall(ns.JournalPacking.schedule) end
+        if ns.WorkspaceProvider and ns.WorkspaceProvider.startEarly then pcall(ns.WorkspaceProvider.startEarly) end
         if self.pending then
             local pending = self.pending
             self.pending = nil

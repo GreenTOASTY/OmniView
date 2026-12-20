@@ -31,7 +31,11 @@ local MSG={
     -- download link is shown in the window and can be copied
     why={"Das Spiel kann jeden Treffer, jede Heilung, jeden Zauber und jeden Tod in deiner Umgebung in eine Datei schreiben (Logs\\WoWCombatLog.txt). Add-ons dürfen diese Datei nicht lesen, auch nicht in einer späteren Sitzung.\n\nNur mit dem OmniView Companion (Windows-Programm, kostenlos, Link unten) kommen die Daten in OmniView an: Er liest die Datei nach dem Spielen und verknüpft sie mit deinem Journal. Dann siehst du Schaden, Heilung, Kills und Tode genau, auch für Auswertungen mit einer KI.\n\nOhne Companion bringt das Protokoll OmniView nichts, nur dir selbst oder anderen Werkzeugen. Die Datei bleibt auf deinem Rechner und wächst schnell (etwa 50 bis 200 MB je Abend); der Companion räumt sie auf.",
         "The game can write every hit, heal, spell and death around you into a file (Logs\\WoWCombatLog.txt). Add-ons may not read this file, not even in a later session.\n\nOnly with the OmniView Companion (Windows program, free, link below) do the data reach OmniView: it reads the file after playing and links it with your journal. Then you see exact damage, healing, kills and deaths, also for analyses with an AI.\n\nWithout the Companion the log gives OmniView nothing, only yourself or other tools. The file stays on your computer and grows fast (about 50 to 200 MB per evening); the Companion tidies it up."},
-    commands={"Jederzeit auch per Befehl: /omniview combatlog on | off | always | never | ask","Any time by command: /omniview combatlog on | off | always | never | ask"},
+    -- R4-206: with the Companion installed the window neither offers nor explains it as missing
+    whyReady={"Das Spiel kann jeden Treffer, jede Heilung, jeden Zauber und jeden Tod in deiner Umgebung in eine Datei schreiben (Logs\\WoWCombatLog.txt).\n\nDein OmniView Companion liest die Datei nach dem Spielen und verknüpft sie mit deinem Journal. Dann siehst du Schaden, Heilung, Kills und Tode genau, auch für Auswertungen mit einer KI.\n\nDie Datei bleibt auf deinem Rechner und wächst schnell (etwa 50 bis 200 MB je Abend); der Companion räumt sie auf.",
+        "The game can write every hit, heal, spell and death around you into a file (Logs\\WoWCombatLog.txt).\n\nYour OmniView Companion reads the file after playing and links it with your journal. Then you see exact damage, healing, kills and deaths, also for analyses with an AI.\n\nThe file stays on your computer and grows fast (about 50 to 200 MB per evening); the Companion tidies it up."},
+    -- R4-194: the choice is also in the options
+    commands={"Später ändern: auf der Seite „Optionen“ bei „Kampflog beim Login“","Change it later: on the page \"Options\" at \"Combat log at login\""},
     remember={"Nicht mehr fragen (Auswahl für diesen Charakter merken)","Do not ask again (remember for this character)"},
     start={"Starten","Start"},skip={"Nicht starten","Do not start"},
     link={"Companion herunterladen: %s","Download the Companion: %s"},copy={"Link kopieren","Copy link"},
@@ -151,17 +155,24 @@ local function themedDialog()
     w.icon:SetSize(28,28); w.icon:SetPoint("TOPLEFT",18,top); w.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
     w.body=Th.CreateText(w,"GameFontHighlight","text")
     w.body:SetPoint("TOPLEFT",58,top); w.body:SetPoint("TOPRIGHT",-18,top)
-    w.body:SetText(M("why"))
+    local Note=ns.UI and ns.UI.CompanionNote
+    local ready=Note and Note.installed()
+    w.body:SetText(M(ready and "whyReady" or "why"))
     w.commands=Th.CreateText(w,"GameFontHighlightSmall","muted")
     w.commands:SetPoint("BOTTOMLEFT",18,78); w.commands:SetPoint("BOTTOMRIGHT",-18,78)
     w.commands:SetText(M("commands"))
     local url=ns.constants and ns.constants.COMPANION_URL
-    if url then
+    if url and not ready then
+        if Note then
+            w.warn=Th.CreateText(w,"GameFontHighlightSmall","muted")
+            w.warn:SetPoint("BOTTOMLEFT",18,132); w.warn:SetPoint("RIGHT",-18,0); w.warn:SetJustifyH("LEFT")
+            w.warn:SetText(Note.text())
+        end
         w.link=Th.CreateText(w,"GameFontHighlightSmall","accent")
         w.link:SetPoint("BOTTOMLEFT",18,104); w.link:SetPoint("RIGHT",-136,0); w.link:SetJustifyH("LEFT")
         w.link:SetText(M("link",url))
         w.copy=Th.CreateButton(w,M("copy"),110,22,"default",function()
-            if ns.UI and ns.UI.CopyWindow then ns.UI.CopyWindow:ShowText(url,M("copyTitle")) end
+            if Note then Note.Show() elseif ns.UI and ns.UI.CopyWindow then ns.UI.CopyWindow:ShowText(url,M("copyTitle")) end
         end)
         w.copy:SetPoint("BOTTOMRIGHT",-18,100)
     end
@@ -181,7 +192,9 @@ local function themedDialog()
     if w.header.close then w.header.close:SetScript("OnClick",function() choose(false) end) end
     -- grow with the text
     local h=w.body.GetStringHeight and w.body:GetStringHeight()
-    if type(h)=="number" and h>0 then w:SetHeight(math.max(330,height+14+h+160)) end
+    local low=ready and 112 or 160
+    if url and not ready and Note and w.warn.GetStringHeight then low=low+(tonumber(w.warn:GetStringHeight()) or 0) end
+    if type(h)=="number" and h>0 then w:SetHeight(math.max(ready and 280 or 330,height+14+h+low)) end
     return w
 end
 L.themedDialog=themedDialog
@@ -268,6 +281,14 @@ E.on("ADDON_ACTION_FORBIDDEN",function(addon,fn)
     if fn and fn:find("LoggingCombat",1,true) then settings().blocked=true end
 end)
 
+-- R4-194: the same choice from the options. "Always" also starts the log right away.
+function L.mode() return settings().mode end
+function L.setMode(mode)
+    if mode~="ask" and mode~="always" and mode~="never" then return end
+    settings().mode=mode
+    record("mode-"..mode)
+    if mode=="always" and not L.active() then L.set(true,"start-always") end
+end
 function L.command(arg)
     arg=arg or ""
     local s=settings()

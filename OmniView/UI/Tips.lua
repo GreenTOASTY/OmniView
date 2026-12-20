@@ -208,7 +208,6 @@ Nur die Figur zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Sta
 Nur das Diagramm zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts, buttons and the background. "Default arrangement" brings everything back.
 Nur die Zahl zeigen|Blendet alle Texte und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts and the background. "Default arrangement" brings everything back.
 Einzelteile anordnen (Doppelklick)|Namen, Werte, Spalten oder Achsentexte bekommen eigene Rahmen und lassen sich getrennt verschieben.|Names, values, columns or axis texts get frames of their own and can be moved separately.
-Wieder als Ganzes anordnen|Fasst die Einzelteile wieder zu einem Rahmen zusammen. Schon verschobene bleiben, wo sie sind.|Combines the single parts into one frame again. Parts already moved stay where they are.
 Eigenen Text entfernen|Zeigt wieder den Text von OmniView.|Shows OmniView's own text again.
 Knopfrahmen ausblenden|Lässt nur die Schrift des Knopfes stehen. Er funktioniert weiter.|Leaves only the writing of the button. It goes on working.
 Knopfrahmen zeigen|Zeigt den Knopf wieder mit Rahmen.|Shows the button with its frame again.
@@ -357,7 +356,9 @@ Workspace importieren|Fügt eine ganze Seite ein, die du bekommen hast.|Adds a w
 Workspace umbenennen|Gibt diesem Workspace einen anderen Namen.|Gives this workspace another name.
 Workspace|Deine Seiten mit allen Karten.|Your pages with all cards.
 Leerer Workspace|Legt eine leere Seite an.|Creates an empty page.
-Neuer Workspace (Standard)|Legt eine Seite mit den üblichen Karten an.|Creates a page with the usual cards.
+jedes Mal fragen|Beim Einloggen fragt OmniView, ob das Kampflog laufen soll.|At login OmniView asks whether the combat log should run.
+immer starten|Schaltet das Kampflog jetzt und bei jedem Login ein, ohne zu fragen.|Switches the combat log on now and at every login without asking.
+nie starten|OmniView fragt nicht mehr und schaltet das Kampflog nicht ein.|OmniView no longer asks and does not switch the combat log on.
 Spezifikation für KI|Der Bauplan für deine KI. Kopiere ihn in den Chat mit der KI und schreibe darunter, was du sehen möchtest.|The building plan for your AI. Copy it into the chat with the AI and write below it what you want to see.
 Kräuter (Handwerkswaren)=Herbs (trade goods)|Zählt nur Kräuter.|Counts only herbs.
 Links|Linksbündig.|Aligned left.
@@ -399,6 +400,9 @@ Spalten bearbeiten|Spalten hinzufügen, umbenennen oder entfernen.|Add, rename o
 Tabelle %d*|Eine Tabelle auf dieser Fläche.|A table on this surface.
 Zahl %d*|Eine Zahl auf dieser Fläche.|A number on this surface.
 Standard|Die mitgelieferten Komponenten oder die übliche Einstellung.|The included components or the usual setting.
+Einzelteile ausblenden, Anordnung behalten|Schließt die Rahmen um die Einzelteile. Alles bleibt, wo du es hingeschoben hast.|Closes the frames around the single parts. Everything stays where you moved it.
+Alle Texte|Schriftgröße und Farbe für alle Texte dieses Elements auf einmal.|Font size and colour for all texts of this element at once.
+Wieder zusammenfügen|Setzt Namen, Werte, Spaltenköpfe und Achsentexte zurück an ihren Platz im Diagramm oder in der Liste. Farben, Schriftgrößen und eigene Texte bleiben.|Puts names, values, headings and axis texts back to their place in the chart or list. Colours, font sizes and own texts stay.
 Standardanordnung|Setzt alle Teile auf ihren ursprünglichen Platz.|Puts all parts back to their original place.
 Text bearbeiten|Ändert den Text.|Changes the text.
 Text bearbeiten (Doppelklick)|Ändert den Text. Ein Doppelklick auf das Teil geht schneller.|Changes the text. A double click on the part is quicker.

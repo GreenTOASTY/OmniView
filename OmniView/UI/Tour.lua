@@ -15,15 +15,15 @@ local TEXT={
         TOUR_JUMP="Gleich zum Bauen",
         TOUR_nav_hud="„HUD“: Anzeigen direkt auf deinem Spielbildschirm, zum Beispiel Gold pro Stunde beim Farmen. Auf dieser Seite siehst du alle und kannst sie ein- und ausblenden. Auf Wunsch erscheinen sie nur in der Stadt, auf dem Schlachtfeld oder nach einem Ereignis.",
         TOUR_nav_recording="„Aufzeichnung“: Hier steht jede Datenart, die OmniView mitschreibt, nach Themen sortiert. Alles ist an, und du kannst es so lassen. Einzelnes lässt sich abschalten. Was aus ist, kann später niemand auswerten, auch keine KI.",
-        TOUR_nav_export="„KI-Export“: Macht aus deinen Daten einen Text, den du bei ChatGPT, Claude oder Gemini einfügst. Dann kannst du Fragen stellen wie „Womit verdiene ich am meisten?“.",
+        TOUR_nav_export="„KI-Export“: macht aus einem kurzen Zeitraum einen Text, den du bei ChatGPT, Claude oder Gemini einfügst. Dann kannst du fragen: „Womit verdiene ich am meisten?“ Für lange Zeiträume schreibt der Companion eine Datenbank.",
         TOUR_nav_storage="„Speicher“: Zeigt, wie voll die Spieldatei ist und wie viel Platz jedes Thema braucht. Der OmniView Companion für Windows sichert ältere Daten und wertet das Kampflog aus.",
         TOUR_nav_options="„Optionen“: Sprache, Farben, Erklärungen, Minimap-Knopf und Rückmeldung an den Entwickler.",
-        TOUR_nav_help="„Hilfe“: Kurze Erklärungen zu allem. Am wichtigsten ist der Block „Mit der KI“: Dort steht Schritt für Schritt, wie du deine KI für dich arbeiten lässt.",
+        TOUR_nav_help="„Hilfe“: Kurze Erklärungen zu allem. Auf der Startseite stehen die drei Wege: Anzeigen bauen, Daten befragen, die ganze Geschichte auswerten.",
         TOUR_range="Der Zeitraum für die ganze Seite: heute, diese Woche, alles oder selbst gewählt. Alle Karten rechnen sofort um.",
         TOUR_scope="Welcher Charakter zählt: der aktuelle, ein anderer oder alle zusammen.",
         TOUR_filter="Hiermit schränkst du die Seite weiter ein, zum Beispiel nur ein Gebiet oder nur eine Gegnerart.",
         TOUR_add="„+“ legt eine weitere Seite an, leer oder aus einer Vorlage wie Farmer oder Händler.",
-        TOUR_ai="Das Wichtigste zuerst: Du musst nichts selbst bauen. Sag deiner KI, was du sehen willst, und füge ihre Antwort ein. Das klappt meistens besser und schneller. „Lass deine KI bauen“ zeigt dir, wie. Wir bauen jetzt trotzdem eine kleine Anzeige von Hand, damit du weißt, wo du später etwas änderst.",
+        TOUR_ai="Das Wichtigste zuerst: Du musst nichts selbst bauen. Sag deiner KI, was du sehen willst. Sie zeigt dir einen Entwurf, danach fügst du ihre Antwort ein. Das klappt meistens besser und schneller. „Lass deine KI bauen“ zeigt dir, wie. Wir bauen jetzt trotzdem eine kleine Anzeige von Hand, damit du weißt, wo du später etwas änderst.",
         TOUR_workspace="Das ist dein Workspace. Öffne ihn mit dem markierten Reiter. Auf den Vorlagenseiten stehen oben die Werte dieser Sitzung und darunter die Verläufe.",
         TOUR_library="Öffne die Bibliothek am rechten Rand. Dort findest du fertige Komponenten und deine eigenen.",
         TOUR_create="Klicke auf „+ Komponente erstellen“.",
@@ -33,10 +33,12 @@ local TEXT={
         TOUR_edit="Deine Komponente liegt im Workspace. Klicke auf „Layout bearbeiten“, damit du sie bewegen kannst.",
         TOUR_move="Ziehe die markierte Karte an eine andere Stelle. An der Ecke unten rechts änderst du ihre Größe.",
         TOUR_inside="Auch im Inneren lässt sich alles verschieben: Rechtsklick auf die Karte, dann „Bearbeiten“. Titel, Wert und Formen sind dort einzeln beweglich. Wenn du das nicht möchtest, geh auf „Überspringen“.",
-        TOUR_inside_done="Jetzt bearbeitest du das Innere der Karte. Ziehe zum Beispiel den Titel. Der Griff oben in der Mitte dreht ein Teil. Bist du fertig: Rechtsklick auf die Karte und „Fertig“. Erst danach kommt ihr normales Menü wieder.",
+        TOUR_inside_done="Jetzt bearbeitest du das Innere der Karte. Ziehe zum Beispiel den Titel. Der Griff oben in der Mitte dreht ein Teil. Bist du fertig, klicke auf eine freie Stelle. „Rückgängig“ oben nimmt jeden Schritt zurück.",
         TOUR_hud="Jetzt auf den Bildschirm: Rechtsklick auf die Karte, dann „Auf HUD anzeigen“. Oder ziehe die Karte einfach aus dem OmniView-Fenster heraus. Die Anzeige bleibt sichtbar, wenn OmniView geschlossen ist.",
+        TOUR_share="Gefällt sie dir? Rechtsklick auf die Karte, „Speichern und teilen“: So schickst du sie im Chat an andere, die OmniView haben. Geteilt wird nur der Aufbau, nie deine Daten.",
         TOUR_hud_move="Ziehe die neue Anzeige an die gewünschte Stelle auf dem Bildschirm. Falls das OmniView-Fenster sie verdeckt, ziehe das Fenster kurz zur Seite.",
-        TOUR_companion="Geschafft. Noch ein Tipp: Das Spiel kann nur eine begrenzte Menge Daten behalten. Der OmniView Companion für Windows sichert ältere Daten und wertet auch das Kampflog aus.\nAls Nächstes: kurze Lektionen zu jedem Diagramm und jeder Funktion, unter „Hilfe“ › „Lektionen“.",
+        TOUR_finish="Geschafft. Deine Daten sichert der Companion, du musst nichts weiter tun.\nAls Nächstes: kurze Lektionen zu jedem Diagramm und jeder Funktion, unter „Hilfe“ › „Rundgang und Lektionen“.",
+        TOUR_companion="Geschafft. Noch ein Tipp: Das Spiel kann nur eine begrenzte Menge Daten behalten. Der OmniView Companion für Windows sichert ältere Daten, wertet das Kampflog aus und schreibt alles in eine Datenbank für deine KI.\nAls Nächstes: kurze Lektionen zu jedem Diagramm und jeder Funktion, unter „Hilfe“ › „Rundgang und Lektionen“.",
     },
     en={
         TOUR_START="Start the tour",TOUR_STEP="Tour · step %d of %d",TOUR_NEXT="Next",TOUR_BACK="Back",TOUR_WORKSPACE_RETURN="Return from Help to the highlighted Workspace tab. Its top bar sets the period for all cards.",TOUR_SKIP="Skip",TOUR_END="End the tour",TOUR_DONE="Done",TOUR_LESSON="%s · step %d of %d",TOUR_LESSON_END="End the lesson",
@@ -44,15 +46,15 @@ local TEXT={
         TOUR_JUMP="Straight to building",
         TOUR_nav_hud="\"HUD\": displays right on your game screen, such as gold per hour while farming. This page lists them all, and you can show or hide them. If you like, they appear only in a city, on a battleground or after an event.",
         TOUR_nav_recording="\"Recording\": every kind of data OmniView records, sorted by topic. Everything is on and can stay that way. You can switch off single kinds. What is off cannot be evaluated later, not even by an AI.",
-        TOUR_nav_export="\"AI export\": turns your data into text you paste into ChatGPT, Claude or Gemini. Then you can ask questions such as \"What earns me the most?\".",
+        TOUR_nav_export="\"AI export\": turns a short period into text you paste into ChatGPT, Claude or Gemini. For long periods the Companion writes a database. Then you can ask questions such as \"What earns me the most?\".",
         TOUR_nav_storage="\"Storage\": shows how full the game file is and how much room each topic takes. The OmniView Companion for Windows backs up older data and evaluates the combat log.",
         TOUR_nav_options="\"Options\": language, colours, explanations, minimap button and feedback to the developer.",
-        TOUR_nav_help="\"Help\": short explanations of everything. The most important part is the block \"With AI\": it shows step by step how to let your AI do the work.",
+        TOUR_nav_help="\"Help\": short explanations of everything. The start page shows the three ways: build displays, ask your data, evaluate the whole story.",
         TOUR_range="The period for the whole page: today, this week, everything or your own choice. All cards recalculate at once.",
         TOUR_scope="Which character counts: the current one, another one or all together.",
         TOUR_filter="Narrows the page down further, for example to one zone or one kind of enemy.",
         TOUR_add="\"+\" creates another page, empty or from a template such as Farmer or Trader.",
-        TOUR_ai="First things first: you do not have to build anything yourself. Tell your AI what you want to see and paste its answer. That usually works better and faster. \"Let your AI build it\" shows you how. We still build a small display by hand now, so you know where to change things later.",
+        TOUR_ai="First things first: you do not have to build anything yourself. Tell your AI what you want to see. It shows you a draft, then you paste its answer. That usually works better and faster. \"Let your AI build it\" shows you how. We still build a small display by hand now, so you know where to change things later.",
         TOUR_workspace="This is your workspace. Open it with the marked tab. Starter pages show this session at the top and history below.",
         TOUR_library="Open the library at the right edge. It holds ready-made components and your own.",
         TOUR_create="Click \"+ Create component\".",
@@ -62,10 +64,12 @@ local TEXT={
         TOUR_edit="Your component is in the workspace. Click \"Edit layout\" so you can move it.",
         TOUR_move="Drag the marked card to another place. The bottom right corner changes its size.",
         TOUR_inside="Everything inside can be moved as well: right click on the card, then \"Edit\". Title, value and shapes move one by one. If you do not want that, choose \"Skip\".",
-        TOUR_inside_done="You are now editing the inside of the card. Drag the title, for example. The grip at the top centre turns a part. When you are finished: right click on the card and \"Done\". Only then its normal menu returns.",
+        TOUR_inside_done="You are now editing the inside of the card. Drag the title, for example. The grip at the top centre turns a part. When you are finished, click a free spot. \"Undo\" at the top takes back every step.",
         TOUR_hud="Now onto your screen: right click on the card, then \"Show on HUD\". Or simply drag the card out of the OmniView window. The display stays visible while OmniView is closed.",
+        TOUR_share="Do you like it? Right click on the card, \"Save and share\": that sends it in the chat to others who have OmniView. Only the layout is shared, never your data.",
         TOUR_hud_move="Drag the new display where you want it on your screen. If the OmniView window covers it, move the window aside first.",
-        TOUR_companion="Done. One more tip: the game can keep only a limited amount of data. The OmniView Companion for Windows backs up older data and also evaluates the combat log. Next: short lessons for every chart and feature under \"Help\" › \"Lessons\".",
+        TOUR_finish="Done. The Companion backs up your data, there is nothing else to do.\nNext: short lessons for every chart and feature under \"Help\" › \"Tour and lessons\".",
+        TOUR_companion="Done. One more tip: the game can keep only a limited amount of data. The OmniView Companion for Windows backs up older data, evaluates the combat log and writes everything into a database for your AI. Next: short lessons for every chart and feature under \"Help\" › \"Tour and lessons\".",
     },
 }
 for code,list in pairs(TEXT) do
@@ -168,7 +172,9 @@ Tour.STEPS={
         local entry=Tour.hud
         return before and entry and (entry.x~=before[1] or entry.y~=before[2])
     end},
-    {id="companion"},
+    {id="share",explain=true,target=card},
+    -- R4-206: the Companion is only offered while it is not installed
+    {id="companion",text=function() return T(ns.UI.CompanionNote.installed() and "TOUR_finish" or "TOUR_companion") end},
 }
 
 local function steps() return Tour.list or Tour.STEPS end
@@ -313,7 +319,7 @@ function Tour.Go(index,back,relabel)
     w.back:SetLabel(T("TOUR_BACK"))
     w.back:SetEnabled(index>1)
     w.stop:SetLabel(T(title and "TOUR_LESSON_END" or "TOUR_END"))
-    w.jump:SetLabel(T("TOUR_JUMP")); w.jump:SetShown(step.explain==true)
+    w.jump:SetLabel(T("TOUR_JUMP")); w.jump:SetShown(step.explain==true and step.id~="share")
     if index==#list then w.stop:Hide() else w.stop:Show() end
     Tour.Mark()
 end

@@ -4,7 +4,9 @@ local _,ns=...
 -- steps across frames, so the game never stalls. Optional pseudonymization (off by default) replaces
 -- names of players and guilds and player GUIDs by stable labels; own free texts are left out then.
 -- Data that the Companion has archived is not in the game any more; the header says so.
-local X={FORMAT="OMNIVIEW-AI/1",VERSION=4,BATCH=250,FRAME_MS=6,PART_MIN=2,PART_MAX=999}
+local X={FORMAT="OMNIVIEW-AI/1",VERSION=4,BATCH=250,FRAME_MS=6,PART_MIN=2,PART_MAX=999,
+    IDLE_MS=12,    -- R4-208: per frame outside of combat, while the player waits for the export page
+    BUILD_NOW=30}  -- more parts than this are counted at once and only written when the player asks for them
 ns.AIBrief=X
 local K=ns.Catalog
 
@@ -299,7 +301,7 @@ function X.sessionList(max)
     for _,e in ipairs(list) do
         local ok,row=pcall(function() return store and store:Get(e.id) end)
         if ok and row and row.type=="session.started@1" then
-            e.actor=row.actor
+            e.actor=J and J.Character and J:Character(row.actor) or row.actor
             if row.observedAt and row.observedAt<e.from then e.from=row.observedAt end
         end
         local f=e.actor and J and J.alias and J.alias[e.actor]
@@ -653,6 +655,7 @@ end
 -- QA-133: what is left of it, and control characters from raw messages of other add-ons, would reach the edit box
 -- and the clipboard: the separator of raw values and a lone "|" become "¦", the rest is dropped.
 local function markup(s)
+    if not s:find("[|%z\1-\8\11\12\14-\31\127]") then return s end -- nearly every text
     s=s:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|cn[%w_]+:",""):gsub("|r","")
     s=s:gsub("|H(%a+):(%-?%d*)[^|]*|h(.-)|h",function(kind,id,text)
         if id~="" then return text.."<"..kind..":"..id..">" end
@@ -690,14 +693,19 @@ local function utf8Text(s)
     return table.concat(parts)
 end
 
+function X.cleanText(s)
+    return utf8Text(markup(s))
+end
+
 local function escape(s,inList)
+    if not s:find("[\\\t\r\n\128-\255%$%[%],]") then return s end -- nearly every text
     s=utf8Text(s):gsub("\\","\\\\"):gsub("\t","\\t"):gsub("\r",""):gsub("\n","\\n")
     if inList then s=s:gsub(",","\\,"):gsub("%]","\\]") end
     if s:sub(1,1)=="$" or s:sub(1,1)=="[" then s="\\"..s end
     return s
 end
 local function number(v)
-    if v==math.floor(v) and v>-1e15 and v<1e15 then return string.format("%d",v) end
+    if v==math.floor(v) and v>-1e15 and v<1e15 then return string.format("%.0f",v) end -- R4-208: the game refuses %d beyond 2^31
     local s=string.format("%.6g",v)
     if tonumber(s)~=v then s=string.format("%.17g",v) end
     return s
@@ -941,17 +949,21 @@ local function playerLines(people,p)
     return lines
 end
 
--- One frame of background work: with a clock until FRAME_MS is used up, otherwise a fixed row count.
+-- Milliseconds of one frame the export may use: more while the player looks at the page outside of combat.
+local function frameMs()
+    return type(InCombatLockdown)=="function" and not InCombatLockdown() and X.IDLE_MS or X.FRAME_MS
+end
+-- One frame of background work: with a clock until frameMs() is used up, otherwise a fixed row count.
 local function frameBudget(async)
     local clock=async and type(debugprofilestop)=="function" and debugprofilestop
     if not clock then
         local left=X.BATCH
         return function() left=left-1; return left>=0 end
     end
-    local begin,n=clock(),0
+    local begin,n,ms=clock(),0,frameMs()
     return function()
         n=n+1
-        return n%16~=0 or clock()-begin<X.FRAME_MS
+        return n%16~=0 or clock()-begin<ms
     end
 end
 
@@ -968,7 +980,7 @@ local function segmentGate(store,async)
                 store:Prefetch(seq,function() if clock()>=deadline then coroutine.yield() end end)
             end)
         end
-        deadline=clock()+X.FRAME_MS
+        deadline=clock()+frameMs()
         local ok,err=coroutine.resume(opener)
         if not ok then
             opener=nil
@@ -1134,8 +1146,9 @@ function X.run(options)
             session=row.session
             put("@session "..tostring(session))
         end
-        if row.actor~=actor then
-            actor=row.actor
+        local who=ns.ReloadedJournal and ns.ReloadedJournal.Character and ns.ReloadedJournal:Character(row.actor) or row.actor
+        if who~=actor then
+            actor=who
             put("@actor "..tostring(actor))
         end
         local info=sessions[session]
@@ -1375,7 +1388,40 @@ function X.run(options)
 end
 
 -- Check the whole selection first. Only the explicit optimize action searches subperiods.
-function X.prepare(now,onDone,limit,optimize,multipart)
+-- R4-208: how long a value is as text, without building it (only plans the parts; the encoder decides)
+local function textSize(v)
+    local t=type(v)
+    if t=="number" then
+        if v~=math.floor(v) then return 8 end
+        local n=v<0 and 2 or 1
+        v=math.abs(v)
+        while v>=10 and n<17 do v=v/10; n=n+1 end
+        return n
+    end
+    if t=="string" then
+        if v:find("[|\\\t\n\1-\31]") then return #escape(markup(v)) end
+        return #v
+    end
+    if t=="boolean" then return 1 end
+    if t~="table" then return 0 end
+    local n=1
+    for i=1,#v do n=n+1+textSize(v[i]) end
+    return math.max(2,n)
+end
+-- What a row weighs does not depend on the choice: measured once while the export page is open, so ticking a topic or
+-- another period counts again in an instant. Rows never change; new ones are simply added.
+local scan
+function X.forgetScan() scan=nil end
+local function scanOf(store,key)
+    if not scan or scan.key~=key then scan={key=key,at={},type={},session={},weight={},raw={}} end
+    return scan
+end
+-- Stops a running calculation (the page then counts again from what is already known).
+function X.cancel()
+    selectionRevision,X.lastFit=selectionRevision+1,nil
+end
+-- full: also write the parts of a very large choice; without it only their number is given (fit.estimate)
+function X.prepare(now,onDone,limit,optimize,multipart,full)
     if X.running or X.fitting then return nil,"running" end
     local live=ns.ReloadedJournal and ns.ReloadedJournal.store
     if not live then return nil,"journal" end
@@ -1405,15 +1451,15 @@ function X.prepare(now,onDone,limit,optimize,multipart)
         or "# Part %d of %d, data only. The explanations are in part 1; aliases (@type) from earlier parts still apply."
     local partLimit=limit-#partNote-100
     local names=pseudo and newPseudonyms(lang) or nil
-    local estimate=newWriter()
     local timeline,settings={},{}
     -- R4-159: sources with data in the period that are not chosen, for the table of contents
-    local inventory={}
+    local inventory,kinds={},{}
     local seq,stop,base=0,store.size,store.base
     local async=onDone and C_Timer and C_Timer.After
     local ready=segmentGate(store,async)
     local result,reason
     X.fitting=true
+    X.progress={phase="count",done=0,total=1}
     if store.archive then
         store.oldCache,ns.WorkspaceHistory.CACHE=ns.WorkspaceHistory.CACHE,X.ARCHIVE_CACHE
     end
@@ -1425,7 +1471,7 @@ function X.prepare(now,onDone,limit,optimize,multipart)
             H.forget()
             if window then window.archive,window.lost=true,store.lost end
         end
-        X.fitting=false
+        X.fitting,X.progress=false,nil
         X.lastFit=window
         result,reason=window,err
         if onDone then onDone(window,err) end
@@ -1444,7 +1490,7 @@ function X.prepare(now,onDone,limit,optimize,multipart)
             if not (drop and drop[name]) then
                 local value=row.fields[name]
                 if row.type=="journal.recording@1" and name=="off" then value=nil end
-                local size=#estimate.value(value)
+                local size=textSize(value)
                 if size==0 then tail=tail+1 else bytes,tail=bytes+tail+size+1,0 end
             end
         end
@@ -1501,12 +1547,12 @@ function X.prepare(now,onDone,limit,optimize,multipart)
     local function split(whole)
         -- R4-155: records larger than a piece become several units with the same row; nothing is left out
         local chunk=math.max(800,math.floor((partLimit-X.HEAD_ROOM)*0.9))
-        local units={}
+        local units,events={},timeline
         for _,event in ipairs(timeline) do
             if event.bytes>chunk then
                 local n=math.ceil(event.bytes*1.3/chunk)+1
                 for k=1,n do
-                    units[#units+1]={at=event.at,seq=event.seq,session=event.session,bytes=chunk,piece=k,pieces=n,chunk=chunk}
+                    units[#units+1]={at=event.at,seq=event.seq,session=event.session,bytes=chunk,piece=k,pieces=n,chunk=chunk,whole=event.bytes}
                 end
             else
                 units[#units+1]=event
@@ -1517,6 +1563,40 @@ function X.prepare(now,onDone,limit,optimize,multipart)
         local cap=math.max(1,partLimit-1600)
         local weights={[0]=0}
         for i,event in ipairs(timeline) do weights[i]=weights[i-1]+event.bytes end
+        -- R4-208: thousands of parts were written only to show their number
+        local about=math.ceil(weights[total]/(partLimit*0.93))
+        if not wanted and not full and about>X.BUILD_NOW then
+            whole.estimate,whole.rows,whole.bytes,whole.skipped,whole.omitted=about,#events,weights[total],0,{}
+            whole.counts=kinds
+            done(whole)
+            return
+        end
+        X.progress={phase="build",done=0,total=math.max(1,wanted and math.min(wanted*cap,weights[total]) or weights[total])}
+        -- A record that does not fit although it was measured: smaller pieces, or one more piece at its end.
+        local function resplit(i)
+            local u=timeline[i]
+            local fresh={}
+            local last=i
+            if not u.piece or u.piece==1 then
+                local size,c=u.whole or u.bytes,u.chunk and math.floor(u.chunk/2) or chunk
+                if c<400 then return false end
+                while timeline[last+1] and timeline[last+1].seq==u.seq do last=last+1 end
+                local n=math.ceil(size*1.3/c)+1
+                for k=1,n do fresh[k]={at=u.at,seq=u.seq,session=u.session,bytes=c,piece=k,pieces=n,chunk=c,whole=size} end
+            elseif u.piece==u.pieces then
+                for k=u.piece,u.piece+1 do
+                    fresh[#fresh+1]={at=u.at,seq=u.seq,session=u.session,bytes=u.chunk,piece=k,pieces=u.piece+1,chunk=u.chunk,whole=u.whole}
+                end
+            else return false end
+            local rest={}
+            for k=last+1,total do rest[#rest+1]=timeline[k] end
+            for k,v in ipairs(fresh) do timeline[i+k-1]=v end
+            for k,v in ipairs(rest) do timeline[i+#fresh+k-1]=v end
+            for k=i+#fresh+#rest,total do timeline[k]=nil end
+            total=i+#fresh+#rest-1
+            for k=i,total do weights[k]=weights[k-1]+timeline[k].bytes end
+            return true
+        end
         local start,attempt=1,0
         local keepStart=X.partsFrom()=="start"
         if wanted and not keepStart and weights[total]>wanted*cap*0.95 then
@@ -1604,6 +1684,7 @@ function X.prepare(now,onDone,limit,optimize,multipart)
                 cap=math.floor(math.max(cap*0.6,math.min(cap*2,target)))
             end
             left=right+1
+            if X.progress then X.progress.done=weights[right]-weights[start-1] end
             if async then async(0,nextPart) end
         end
         -- fallback: a smaller part 1 that already fits, kept if the measured larger one does not
@@ -1621,6 +1702,7 @@ function X.prepare(now,onDone,limit,optimize,multipart)
                         try(math.floor((left+right)/2))
                         return
                     end
+                    if err=="too-large" and resplit(left) then try(left); return end
                     done(nil,err)
                     return
                 end
@@ -1775,37 +1857,57 @@ function X.prepare(now,onDone,limit,optimize,multipart)
             search()
         end)
     end
+    local known=scanOf(store,table.concat({tostring(live),store.archive and store.key or "",tostring(pseudo),tostring(multipart and true or maxLine)},":"))
     local function collectBatch()
         if changed() then done(nil,"changed"); return true end
         local more=frameBudget(async)
         while seq<stop and more() do
             local i=seq+1
             if i>base or store.pinned[i] or (store.archive and store.holds(i)) then
-                if not ready(i) then return false end
-                local row=store:Get(i)
-                if row then
-                    if names then collect(names,row) end
-                    local at=row.observedAt
-                    if at and at<=to then
-                        local isSetting=row.type=="journal.recording@1"
-                        local event={at=at,seq=i,coverage=isSetting,session=row.session}
-                        if isSetting then settings[#settings+1]=event end
-                        local kind=K.kind(row.type)
-                        if (not from or at>=from) and not selected[kind] and (not only or only[row.session]) and not isSetting then
-                            local e=inventory[kind]
-                            if not e then e={n=0,b=0}; inventory[kind]=e end
-                            e.n=e.n+1
-                            e.b=e.b+rowSize(store,row,pseudo)
-                        end
-                        if (not from or at>=from) and selected[kind] and (not only or only[row.session]) then
-                            if optimize or multipart then event.bytes=weight(row) end
-                            timeline[#timeline+1]=event
-                        end
+                -- known from an earlier count; names for the pseudonyms have to be read from every row
+                local row
+                local at,rowType,rowSession=known.at[i],known.type[i],known.session[i]
+                if names or rowType==nil then
+                    if not ready(i) then return false end
+                    row=store:Get(i)
+                    if row then
+                        at,rowType,rowSession=row.observedAt,row.type,row.session
+                        known.at[i],known.type[i],known.session[i]=at,rowType,rowSession
                     end
                 end
+                if rowType and at and at<=to then
+                    local isSetting=rowType=="journal.recording@1"
+                    local kind=K.kind(rowType)
+                    local inside=(not from or at>=from) and (not only or only[rowSession])
+                    local chosen,other=inside and selected[kind],inside and not selected[kind] and not isSetting
+                    -- first everything that may have to wait for a segment, then the lists
+                    local sizes=chosen and (optimize or multipart) and known.weight or other and known.raw or nil
+                    local size=sizes and sizes[i]
+                    if sizes and not size then
+                        if not row then
+                            if not ready(i) then return false end
+                            row=store:Get(i)
+                        end
+                        size=row and (other and rowSize(store,row,pseudo) or not other and weight(row)) or 0
+                        sizes[i]=size
+                    end
+                    if names then collect(names,row) end
+                    local event={at=at,seq=i,coverage=isSetting,session=rowSession}
+                    if isSetting then settings[#settings+1]=event end
+                    if other then
+                        local e=inventory[kind]
+                        if not e then e={n=0,b=0}; inventory[kind]=e end
+                        e.n,e.b=e.n+1,e.b+size
+                    elseif chosen then
+                        event.bytes=size
+                        kinds[kind]=(kinds[kind] or 0)+1
+                        timeline[#timeline+1]=event
+                    end
+                elseif rowType and names then collect(names,row) end
             end
             seq=i
         end
+        X.progress.done,X.progress.total=math.max(0,seq-base),math.max(1,stop-base)
         if seq<stop then return false end
         finish()
         return true
@@ -1827,7 +1929,7 @@ end
 
 -- Extended export through the Companion: the order is kept in SavedVariables (written by the game
 -- at the next reload or logout) and read by the Companion. Nothing leaves the game otherwise.
-X.DOWNLOAD="https://github.com/GreenTOASTY/OmniView/releases"
+X.DOWNLOAD=ns.constants.COMPANION_URL
 -- R4-163 (owner 18.12.2026): "eine .sql export aus dem spiel heruas zu erzeugen". output "sqlite" asks the
 -- Companion for its SQLite database of the period instead of the text export; older Companions ignore it.
 function X.queueJob(now,output)

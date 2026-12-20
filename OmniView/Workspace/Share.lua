@@ -19,7 +19,7 @@ function H.checksum(text)
         a=(a+text:byte(i))%65521
         b=(b+a)%65521
     end
-    return string.format("%08x",b*65536+a)
+    return string.format("%04x%04x",b,a)
 end
 
 -- "|" separates header fields and starts chat escapes: escape it (and the escape mark itself) so any text

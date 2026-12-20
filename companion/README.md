@@ -7,7 +7,9 @@ Its only network connection is the feedback form, and only when you send a repor
 - Code: this folder and the modules in [`tools`](../tools). Standard library only.
 - Start: `pythonw companion/app.py` from the top folder (Python 3.13 or newer, Windows)
 - Build: `python -m pip install pyinstaller`, then `python -B companion/build.py`
-- Finished program: [Releases](https://github.com/GreenTOASTY/OmniView/releases)
+- Finished program, direct download: [OmniViewCompanion-windows.zip](https://github.com/GreenTOASTY/OmniView/releases/latest/download/OmniViewCompanion-windows.zip)
+
+**Windows shows a warning at the first start. That is normal.** OmniView is the hobby project of a single person, built with AI. The signature that makes Windows trust a program costs money I cannot spare for it right now. Maybe later. To start it, choose "More info", then "Run anyway". Not sure? Let a virus scanner check the file first, or read the source code. The addon also works without the Companion.
 
 Unofficial. Not affiliated with, endorsed by or supported by Blizzard Entertainment.
 

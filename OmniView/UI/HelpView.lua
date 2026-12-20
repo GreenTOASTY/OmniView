@@ -1,25 +1,39 @@
 local _,ns=...
--- R4-02 (owner's wish 13.12.2026): page "Help" with short topics: what OmniView is, how it works, what to
--- watch out for, which settings matter and where they are. Clear rather than complete: a list of topics
--- on the left, one short text on the right and a button that opens the matching page (no web links).
+-- R4-202 (owner 20.12.2026): the help built anew. A start page with the three ways to use OmniView, then short
+-- topics in five groups. Every text is plain marked-up text (see H.parse), drawn as numbered steps, points,
+-- example sentences and notes. Names of buttons are placeholders ({KEY}), so a renamed button never leaves an
+-- outdated text behind; a test checks that every name exists. The AI topics are in AIHelp.lua.
 local S=ns.UI.Standalone
 local H={}
 ns.UI.Help=H
 
 local TEXT={
     de={
-        NAV_HELP="Hilfe",HELP_EYEBROW="HILFE UND ERSTE SCHRITTE",
-        HELP_INTRO="Wähle links ein Thema. Jeder Text ist kurz, „Öffnen“ bringt dich zur passenden Seite.",
-        HELP_OPEN="Öffnen: %s",HELP_OPEN_GUIDE="Anleitung öffnen",HELP_PROMPTS="Fragen zum Kopieren",HELP_LESSONS="Lektionen öffnen",HELP_LINK="Link kopieren",
+        NAV_HELP="Hilfe",HELP_OPEN="Öffnen: %s",HELP_OPEN_GUIDE="Anleitung öffnen",HELP_PROMPTS="Fragen zum Kopieren",HELP_LESSONS="Lektionen öffnen",HELP_LINK="Link kopieren",
+        HELP_SHOW="Zeig mir, wie",HELP_HOME="Start",HELP_EXAMPLE="Beispiel kopieren",TIP_HELP_EXAMPLE="Ein Klick zeigt den Satz zum Kopieren.",
         TIP_HELP_OPEN_GUIDE="Öffnet die Schritt-für-Schritt-Anleitung mit dem Bauplan für deine KI.",TIP_HELP_PROMPTS="Zeigt alle Beispielfragen als Text. Kopiere eine davon mit Strg+C und gib sie deiner KI.",
-        HELP_SEC_start="EINSTIEG",HELP_SEC_ai="MIT DER KI · EMPFOHLEN",HELP_SEC_use="BEDIENEN",HELP_SEC_data="DATEN UND COMPANION",TIP_HELP_TOPIC="Öffnet dieses Thema rechts daneben.",TIP_HELP_OPEN="Bringt dich zu der Seite, um die es in diesem Thema geht.",
+        TIP_HELP_LESSONS="Öffnet die Liste aller Lektionen zum Mitmachen.",TIP_HELP_LINK="Zeigt den Download-Link zum Kopieren und was beim ersten Start zu beachten ist.",
+        TIP_HELP_SHOW="Öffnet das passende Hilfethema.",
+        HELP_SEC_start="LOSLEGEN",HELP_SEC_ai="MIT DEINER KI",HELP_SEC_build="BAUEN UND ÄNDERN",HELP_SEC_play="IM SPIEL",HELP_SEC_data="DEINE DATEN",
+        TIP_HELP_TOPIC="Öffnet dieses Thema rechts daneben.",TIP_HELP_OPEN="Bringt dich zu der Seite, um die es in diesem Thema geht.",
+        -- the three ways, also used by the first setup
+        WAY_LEAD="OmniView merkt sich alles, was das Spiel Add-ons verrät: Gold, Beute, Kämpfe, Wege, Begegnungen und vieles mehr. Und das machst du daraus:",
+        WAY_BUILD_H="Anzeigen im Spiel",WAY_BUILD="Sag einer KI, was du sehen willst, oder bau es selbst. Auf Wunsch bleibt die Anzeige beim Spielen auf dem Bildschirm.",WAY_BUILD_EX="„Zeig mir mein Gold pro Stunde, grün ab 50 Gold.“",
+        WAY_ASK_H="Frag deine Daten",WAY_ASK="Kopiere deinen Spielabend oder ein Thema als Textpaket in eine KI. Lass dir Antworten, Bilder oder Geschichten geben.",WAY_ASK_EX="„Erzähl meinen letzten Spielabend als Abenteuer.“",
+        WAY_ALL_H="Deine ganze Geschichte",WAY_ALL="Für Wochen und Monate schreibt der Companion eine echte Datenbank, die eine KI perfekt auswerten kann. Du lädst die Datei einfach bei ihr hoch.",WAY_ALL_EX="„Was hat sich seit letztem Monat verbessert?“",
     },
     en={
-        NAV_HELP="Help",HELP_EYEBROW="HELP AND FIRST STEPS",
-        HELP_INTRO="Pick a topic on the left. Every text is short, \"Open\" takes you to the matching page.",
-        HELP_OPEN="Open: %s",HELP_OPEN_GUIDE="Open the guide",HELP_PROMPTS="Questions to copy",HELP_LESSONS="Open the lessons",HELP_LINK="Copy link",
+        NAV_HELP="Help",HELP_OPEN="Open: %s",HELP_OPEN_GUIDE="Open the guide",HELP_PROMPTS="Questions to copy",HELP_LESSONS="Open the lessons",HELP_LINK="Copy link",
+        HELP_SHOW="Show me how",HELP_HOME="Start",HELP_EXAMPLE="Copy example",TIP_HELP_EXAMPLE="A click shows the sentence for copying.",
         TIP_HELP_OPEN_GUIDE="Opens the step-by-step guide with the building plan for your AI.",TIP_HELP_PROMPTS="Shows all example questions as text. Copy one of them with Ctrl+C and give it to your AI.",
-        HELP_SEC_start="GETTING STARTED",HELP_SEC_ai="WITH AI · RECOMMENDED",HELP_SEC_use="USING OMNIVIEW",HELP_SEC_data="DATA AND COMPANION",TIP_HELP_TOPIC="Opens this topic on the right.",TIP_HELP_OPEN="Takes you to the page this topic is about.",
+        TIP_HELP_LESSONS="Opens the list of all lessons to follow along.",TIP_HELP_LINK="Shows the download link to copy and what to expect at the first start.",
+        TIP_HELP_SHOW="Opens the matching help topic.",
+        HELP_SEC_start="GET GOING",HELP_SEC_ai="WITH YOUR AI",HELP_SEC_build="BUILD AND CHANGE",HELP_SEC_play="IN THE GAME",HELP_SEC_data="YOUR DATA",
+        TIP_HELP_TOPIC="Opens this topic on the right.",TIP_HELP_OPEN="Takes you to the page this topic is about.",
+        WAY_LEAD="OmniView remembers everything the game reveals to add-ons: gold, loot, fights, trails, encounters and much more. And this is what you make of it:",
+        WAY_BUILD_H="Displays in the game",WAY_BUILD="Tell an AI what you want to see, or build it yourself. If you like, the display stays on your screen while you play.",WAY_BUILD_EX="\"Show my gold per hour, green from 50 gold on.\"",
+        WAY_ASK_H="Ask your data",WAY_ASK="Copy your play session or a topic as a text package into an AI. Ask for answers, pictures or stories.",WAY_ASK_EX="\"Tell my last evening of play as an adventure.\"",
+        WAY_ALL_H="Your whole story",WAY_ALL="For weeks and months the Companion writes a real database an AI can evaluate perfectly. You simply upload the file to it.",WAY_ALL_EX="\"What has improved since last month?\"",
     },
 }
 local L=ns.Locale
@@ -28,177 +42,301 @@ for lang,list in pairs(TEXT) do
     for k,v in pairs(list) do L.TEXT[lang][k]=v end
 end
 local function T(key,...) return L.get(key,...) end
-local function lang() return L.lang and L.lang() or "de" end
+local function lang() return L.lang and L.lang()=="en" and "en" or "de" end
 
--- id, page to open (nil = none), German and English title and text
+-- Marks at the start of a line: "# " heading, "1. " step, "- " point, "> " example sentence (a click copies it),
+-- "! " note, "= topic | title | text | example" a way with its button, "+ topic | text" a link to a topic.
+-- id, group, page = page the button opens, acts = further buttons (guide, lessons, tour, prompts, link)
+H.GROUPS={"start","ai","build","play","data"}
 H.TOPICS={
-    {id="what",page=nil,
-     de={"Was ist OmniView?","OmniView schreibt mit, was du im Spiel erlebst: Kills, Gold, Beute, Quests, Erfahrung, Gebiete und vieles mehr. Daraus baust du dir Auswertungen, zum Beispiel Gold pro Stunde oder die häufigsten Gegner.\n\n· Alles bleibt auf deinem Rechner, in der Speicherdatei des Spiels.\n· OmniView liest nur mit. Es klickt nichts, spielt nichts und schickt nichts ins Internet.\n· Geteilt wird nur, was du selbst teilst."},
-     en={"What is OmniView?","OmniView records what you experience in the game: kills, gold, loot, quests, experience, zones and much more. From it you build your own evaluations, for example gold per hour or your most frequent enemies.\n\n· Everything stays on your computer, in the game's save file.\n· OmniView only reads along. It clicks nothing, plays nothing and sends nothing to the internet.\n· Only what you share yourself is shared."}},
-    {id="start",page="workspace",
-     de={"Erste Schritte","1. Spiele einfach. OmniView zeichnet von Anfang an auf.\n2. Öffne OmniView mit /omniview oder dem Knopf an der Minikarte.\n3. Alles ist von Anfang an eingeschaltet, du musst nichts auswählen. Die kurze Ersteinrichtung öffnet auf Wunsch eine fertige Seite, etwa für Farmer oder Händler. Oben siehst du die laufende Sitzung, darunter die Verläufe.\n4. Über „Bibliothek“ fügst du weitere hinzu, mit „+ Komponente erstellen“ baust du eigene.\n5. Ziehe eine Komponente aufs HUD, dann siehst du sie beim Spielen.\n\nDas Spiel schreibt die Daten nur beim Ausloggen oder bei /reload in die Datei."},
-     en={"First steps","1. Just play. OmniView records from the start.\n2. Open OmniView with /omniview or the button at the minimap.\n3. Everything is on from the start, there is nothing to choose. The short first setup opens a ready-made page if you like, for example for farmers or traders. This session is at the top, with history below.\n4. \"Library\" adds more, \"+ Create component\" builds your own.\n5. Drag a component onto the HUD to see it while you play.\n\nThe game writes the data to the file only when you log out or type /reload."}},
-    {id="tour",page=nil,
-     de={"Rundgang zum Mitmachen","Der Rundgang erklärt dir zuerst jeden Menüpunkt. Dann baut er mit dir eine kleine Anzeige für deinen Bildschirm.\n\n· Ein gelber Rahmen zeigt, wo du klickst. Geklickt wird nur von dir.\n· Du kannst jeden Schritt überspringen und jederzeit aufhören.\n· Er dauert etwa fünf Minuten.\n\nFertige Beispiele zum Anschauen: Klicke oben neben den Reitern auf „+“ und wähle eine Vorlage, etwa Farmer, Händler oder Reisender."},
-     en={"Guided tour","The tour first explains every menu item. Then it builds a small display for your screen with you.\n\n· A yellow frame shows where to click. Only you do the clicking.\n· You can skip any step and stop at any time.\n· It takes about five minutes.\n\nReady-made examples to look at: click \"+\" next to the tabs at the top and pick a template, such as Farmer, Trader or Traveller."}},
-    {id="lessons",page=nil,
-     de={"Lektionen","Kurze Übungen zum Mitmachen, jede ein bis drei Minuten. Du wählst selbst, welche.\n\n· Eine Lektion für jede Diagrammart, von der einfachen Zahl bis zu Heatmap, Sankey und Boxplot, immer mit einem echten Beispiel.\n· Lektionen zu HUD, Notizblock, Formen, Gebiete ausschneiden, Kartenebenen, Teilen und KI.\n· Oben stehen die, die zu deinem Spielertyp passen. Den Typ wählst du in der Ersteinrichtung; die Aufzeichnung ändert er nicht.\n\nWas du baust, gehört dir und bleibt. Überspringen, abbrechen und wiederholen geht jederzeit."},
-     en={"Lessons","Short exercises to follow along, one to three minutes each. You choose which ones.\n\n· One lesson for every kind of chart, from a simple number to heatmap, Sankey and box plot, always with a real example.\n· Lessons about the HUD, notepad, shapes, cutting out areas, map layers, sharing and AI.\n· Those that suit your kind of player come first. You choose the kind in the first setup; it does not change the recording.\n\nWhat you build is yours and stays. You can skip, stop and repeat at any time."}},
-    {id="workspace",page="workspace",
-     de={"Workspace und Komponenten","Ein Workspace ist eine Seite mit Karten (Komponenten). Du kannst mehrere Workspaces anlegen, oben als Reiter.\n\nSichtbare Karten prüfen etwa jede Sekunde auf neue Werte. Die Streckenanzeige zählt auch die laufende Aufzeichnung mit. Verlaufsdiagramme zeigen gespeicherte Abschnitte.\n\n· Zeitraum und Filter oben gelten für den ganzen Workspace, „+ Filter“ schränkt weiter ein.\n· Rechtsklick auf eine Karte: bearbeiten, eigener Filter, exportieren, entfernen.\n· „Layout bearbeiten“: Karten verschieben und mit der Ecke unten rechts in der Größe ändern.\n· Rechtsklick › „Bearbeiten“: Titel, Wert und weitere Kennzahlen innerhalb einer Karte verschieben. „Fertig“ beendet das wieder.\n· Listen und Tabellen blättern mit dem Mausrad, breite Tabellen mit Umschalt zur Seite."},
-     en={"Workspace and components","A workspace is a page of cards (components). You can create several workspaces, shown as tabs at the top.\n\nVisible cards check for new values about once a second. The distance display includes the current recording. History charts show saved sections.\n\n· Period and filters at the top apply to the whole workspace, \"+ Filter\" narrows it down.\n· Right click on a card: edit, own filter, export, remove.\n· \"Edit layout\": move cards and resize them with the bottom right corner.\n· Right click › \"Edit\": move title, value and further values inside a card. \"Done\" ends that again.\n· Lists and tables scroll with the mouse wheel, wide tables sideways with Shift."}},
-    {id="hud",page="hud",
-     de={"HUD: Anzeigen im Spiel","Das HUD zeigt Komponenten direkt auf deinem Bildschirm, auch wenn OmniView geschlossen ist.\n\n· Im Bearbeitungsmodus eine Karte aus dem Workspace ziehen oder im Kartenmenü „Auf HUD anzeigen“ wählen.\n· Rechtsklick auf eine Anzeige: Fixieren, Optionen, Entfernen.\n· In den Optionen: Größe, Deckkraft, Ebene, transparenter Hintergrund, „Nur Wert anzeigen“.\n· Fixierte Anzeigen lassen Klicks durch, damit sie beim Spielen nicht stören."},
-     en={"HUD: displays in the game","The HUD shows components right on your screen, even while OmniView is closed.\n\n· In edit mode drag a card out of the workspace, or choose \"Show on HUD\" in the card menu.\n· Right click on a display: lock, options, remove.\n· Options: size, opacity, layer, transparent background, \"Show value only\".\n· Locked displays let clicks pass through so they do not get in your way."}},
-    {id="build",page="workspace",
-     de={"Eigene Komponente bauen","„+ Komponente erstellen“ in der Bibliothek öffnet den Baukasten.\n\nEinfach: ein Satz aus zwei Auswahlen, zum Beispiel „Gold (netto)“ und „pro Stunde“. Unten steht in Worten, was dabei herauskommt.\n\nExperte: fünf Schritte\n1. Daten: worum es geht. Unter „Fertige Werte“ liegen häufige Rechnungen.\n2. Filter: was zählen soll.\n3. Rechnen: Summe, Anzahl, Durchschnitt und wofür je eine Zeile.\n4. Sortieren: was oben steht und wie viele Zeilen.\n5. Bedienung: Knöpfe und Felder, die Filter und Zeiträume steuern.\n\nMaus kurz auf einem Eintrag ruhen lassen: OmniView erklärt, was er zählt."},
-     en={"Build your own component","\"+ Create component\" in the library opens the creator.\n\nSimple: one sentence from two selections, for example \"Gold (net)\" and \"per hour\". The line at the bottom says what comes out.\n\nExpert: five steps\n1. Data: what it is about. \"Ready values\" holds common calculations.\n2. Filter: what should count.\n3. Calculate: sum, count, average, and one row for each what.\n4. Order: what comes first and how many rows.\n5. Controls: buttons and fields that steer filters and periods.\n\nRest the mouse on an entry: OmniView explains what it counts."}},
-    {id="controls",page="workspace",
-     de={"Bedienelemente","Mit Bedienelementen steuerst du Komponenten, ohne sie zu bearbeiten: Schalter, Auswahl zum Durchklicken, Zahl, Text und „Jetzt“ (merkt sich den Zeitpunkt).\n\n· Anlegen: im Baukasten unter Experte, Schritt 5, oder auf einer freien Fläche über das Kartenmenü.\n· Benutzen: Beim Filterwert, beim Zeitraum und bei der Bewertung steht das Bedienelement zur Auswahl.\n· Ein Bedienelement wirkt auf alle Komponenten im selben Workspace, die es benutzen.\n· „Nur zeigen, wenn …“ blendet Teile einer freien Fläche ein und aus.\n\nDeine Einstellungen bleiben bei dir. Beim Teilen gehen nur die Startwerte mit."},
-     en={"Controls","Controls steer components without editing them: switch, a choice to click through, number, text and \"Now\" (remembers the moment).\n\n· Create: in the creator under Expert, step 5, or on a free surface through the card menu.\n· Use: the control is offered for a filter value, the period and the valuation.\n· A control affects all components of the same workspace that use it.\n· \"Show only if …\" shows and hides parts of a free surface.\n\nYour settings stay with you. Sharing passes on the starting values only."}},
-    {id="look",page="workspace",
-     de={"Formen, Farben, Aussehen","Jedes Element kann eine andere Form haben: Kreis, Schild, Sechseck oder selbst gezeichnet. Rahmen, Griffe und Klickfläche folgen der Form.\n\n· Rechtsklick › „Bearbeiten“, dann „Elementform“ oder „Frei zeichnen …“.\n· Drehen: am Griff oben in der Mitte ziehen. „Wieder gerade stellen“ macht es rückgängig. Alles darin dreht sich mit, auch Diagramme, Listen und Karten.\n· „+ Kennzahl“ legt eine weitere Zahl auf das Element.\n· „Aussehen“ im Rechtsklickmenü: kopieren, auf andere Elemente einfügen, für die ganze Seite übernehmen oder nur Farben und Form teilen."},
-     en={"Shapes, colours, look","Every element can have another shape: circle, shield, hexagon or drawn by yourself. Frame, grips and click area follow the shape.\n\n· Right click › \"Edit\", then \"Element shape\" or \"Draw freely …\".\n· Turning: drag the grip at the top centre. \"Set upright again\" undoes it. Everything inside turns along, including charts, lists and maps.\n· \"+ Value\" puts another number on the element.\n· \"Look\" in the right-click menu: copy it, paste it on other elements, use it for the whole page or share only colours and shape."}},
-    {id="tables",page="workspace",
-     de={"Notizen, Checklisten, Tabellen","Der „Notizblock“ aus der Bibliothek ist eine freie Fläche mit Text, Checkliste und Tabelle. Alles darauf ist änderbar.\n\n· Kästchen anklicken hakt einen Punkt ab.\n· In die eigene Tabelle schreibst du direkt hinein.\n· Doppelklick auf einen Text ändert ihn, auch auf dem Bildschirm und wenn die Anzeige fixiert ist.\n· „Alles als Text bearbeiten …“ zeigt die ganze Tabelle als Text. So fügst du Zeilen aus Excel ein oder kopierst sie heraus.\n· Rechtsklick › „Bearbeiten“ und noch einmal Rechtsklick: weitere Texte, Formen und Teile hinzufügen."},
-     en={"Notes, checklists, tables","The \"Notepad\" in the library is a free surface with text, checklist and table. Everything on it can be changed.\n\n· Clicking a box ticks something off.\n· You type right into your own table.\n· Double-click a text to change it, also on the screen and while the display is locked.\n· \"Edit everything as text …\" shows the whole table as text. That is how you paste rows from Excel or copy them out.\n· Right click › \"Edit\" and right click again: add further texts, shapes and parts."}},
-    {id="maps",page="workspace",
-     de={"Karten und Ebenen","Eine Karte kann mehrere Ebenen zeigen, zum Beispiel deinen Weg von heute, den von gestern und alle Kills.\n\n· Rechtsklick auf eine Karte › „Kartenebenen“: Ebenen hinzufügen, färben, ordnen und ausblenden.\n· Wege lassen sich nach Tempo einfärben, Werte als Punkte oder Felder zeigen.\n· „Ebenen ein- und ausblenden“ schaltet einzelne Ebenen um.\n· „Gebiet ausschneiden“: Gebiet oder Stadt anklicken, der Rahmen folgt dem Umriss.\n· Heatmap: „Kartenraster“ stellt feiner oder gröber, die Skala nennt die Beträge.\n· Rechtsklick › „Karte und Ausschnitt“: Karte wählen, einen Umriss neu ziehen oder die ganze Karte zeigen. Auf der ganzen Karte zoomst du mit dem Mausrad und verschiebst sie durch Ziehen.\n· Fertige Beispiele stehen in der Bibliothek, etwa „Kills auf der Karte“.\n\nEin Weg ist nur so genau wie die Bewegungsrate auf der Seite „Aufzeichnung“. „Lücke im Weg“ heißt: In dieser Zeit wurde nichts aufgezeichnet."},
-     en={"Maps and layers","A map can show several layers, for example your trail of today, the one of yesterday and all kills.\n\n· Right click on a map › \"Map layers\": add, colour, sort and hide layers.\n· Trails can be coloured by speed, values shown as points or cells.\n· \"Show and hide layers\" switches single layers.\n· \"Cut out an area\": click a zone or city, the frame follows its outline.\n· Heatmap: \"Map grid\" makes it finer or coarser, the scale names the amounts.\n· Right click › “Map and outline” to choose a map, redraw the outline or show the whole map. On the whole map, scroll to zoom and drag to pan.\n· Ready-made examples are in the library, such as \"Kills on the map\".\n\nA trail is only as precise as the movement rate on the \"Recording\" page. \"Gap in the trail\" means: nothing was recorded during that time."}},
-    {id="figure",page="workspace",
-     de={"3D-Figur","Die Anzeige „3D-Figur“ zeigt, wie ein Spieler aussieht.\n\n· Ist er in Reichweite, siehst du ihn selbst.\n· Ist er weg, zieht OmniView einer Figur desselben Volkes die gemerkte Ausrüstung an.\n· Geht auch das nicht, trägt dein eigener Charakter sie.\n\nDie Pfeile drehen die Figur, Plus und Minus zoomen. Gemerkt wird das Aussehen von Spielern, die du anwählst, während sie in Reichweite sind. Im Kampf fragt OmniView nichts ab.\n\n„Meine Gruppe als Figuren“ aus der Bibliothek stellt bis zu fünf Figuren nebeneinander. Kommt jemand dazu, wächst die Reihe. „Besiegter Spieler“ zeigt, wen du draußen oder im Duell geschlagen hast."},
-     en={"3D figure","The \"3D figure\" display shows what a player looks like.\n\n· While they are in range you see the player.\n· When they are gone, OmniView dresses a figure of the same race in the remembered gear.\n· If that is not possible either, your own character wears it.\n\nThe arrows turn the figure, plus and minus zoom. OmniView remembers the look of players you target while they are in range. It asks for nothing during combat.\n\n\"My group as figures\" from the library puts up to five figures side by side. The row grows when someone joins. \"Defeated player\" shows whom you beat outdoors or in a duel."}},
-    {id="when",page="hud",
-     de={"Anzeigen nach Lage und Ereignis","Jede HUD-Anzeige kann selbst kommen und gehen.\n\n· Seite „HUD“ › „Wann …“, oder Rechtsklick auf eine Anzeige › „Wann anzeigen …“.\n· Lage: zum Beispiel Hauptstadt, Schlachtfeld, Dungeon, unterwegs, in einer Gruppe, im Kampf.\n· Ereignis: zum Beispiel Spieler besiegt, Beute ab einem Wert, Stufenaufstieg. Du bestimmst, wie viele Sekunden die Anzeige bleibt, oder lässt sie stehen.\n· „Kurz vorführen“ zeigt sie dir zehn Sekunden lang.\n\nSo hast du auf dem Schlachtfeld andere Anzeigen als in der Stadt. Fertige Beispiele in der Bibliothek: „Besiegter Spieler“ und „Wertvolle Beute“.\n\nGrenze: In Schlachtfeldern und Dungeons verrät das Spiel Add-ons nicht, wer wen getötet hat."},
-     en={"Displays by situation and event","Every HUD display can come and go by itself.\n\n· Page \"HUD\" › \"When …\", or right click on a display › \"When to show …\".\n· Situation: for example capital city, battleground, dungeon, out in the world, in a group, in combat.\n· Event: for example player defeated, loot from a value on, level up. You decide how many seconds the display stays, or let it stay.\n· \"Show briefly\" shows it to you for ten seconds.\n\nThis way you have other displays on a battleground than in a city. Ready-made examples in the library: \"Defeated player\" and \"Valuable loot\".\n\nLimit: on battlegrounds and in dungeons the game does not tell add-ons who killed whom."}},
-    {id="share",page="workspace",
-     de={"Teilen mit anderen","Komponenten und ganze Workspaces lassen sich teilen: Rechtsklick auf eine Karte oder „Bibliothek“ › „Workspace teilen“.\n\n· „An Spieler“, „Gruppe“ oder „Schlachtzug“ schickt die Bauanleitung über das Spiel.\n· „In den Chat einfügen“ setzt einen kurzen Hinweis in deine Chatzeile; andere holen sich die Komponente mit „Aus dem Chat holen“.\n· Geteilt wird nur der Aufbau, nie deine Daten."},
-     en={"Sharing with others","Components and whole workspaces can be shared: right click on a card, or \"Library\" › \"Share workspace\".\n\n· \"To player\", \"Party\" or \"Raid\" sends the blueprint through the game.\n· \"Insert into chat\" puts a short note into your chat line; others fetch the component with \"Get from chat\".\n· Only the layout is shared, never your data."}},
-    {id="recording",page="recording",
-     de={"Was wird aufgezeichnet?","Auf der Seite „Aufzeichnung“ siehst du jeden Datentyp und kannst ihn einzeln abschalten.\n\n· Blau markiert: Diese Typen benutzen deine Komponenten. Schaltest du sie ab, bekommen die Komponenten keine neuen Daten.\n· Die Klasse 1 bis 5 zeigt, wie viel Platz ein Typ braucht. Am meisten brauchen rohe Spielereignisse, Herstellungsmeldungen, Spielerbegegnungen und Laufwege. Wie oft deine Position gespeichert wird, stellst du oben rechts ein.\n· Abschalten wirkt nur für neue Daten. Bereits Gespeichertes bleibt."},
-     en={"What is recorded?","The \"Recording\" page lists every data type, and you can switch each one off.\n\n· Marked blue: your components use these types. Switch them off and the components get no new data.\n· The class 1 to 5 shows how much space a type needs. Raw game events, crafting messages, player encounters and trails need the most. Set how often your position is saved at the top right.\n· Switching off affects new data only. What is stored stays."}},
-    {id="storage",page="storage",
-     de={"Speicher: worauf achten?","Das Spiel lädt die Speicherdatei beim Einloggen ganz. Wird sie zu groß, dauert das Laden länger, und ab einer Grenze kann das Spiel sie nicht mehr lesen.\n\n· Die Seite „Speicher“ zeigt, wie voll die Datei ist und wann sie voll wäre.\n· Nahe der Grenze hält OmniView die Aufzeichnung an, damit nichts verloren geht.\n· Der Companion archiviert ältere Daten außerhalb des Spiels und macht die Datei wieder klein."},
-     en={"Storage: what to watch","The game loads the whole save file at login. If it grows too large, loading takes longer, and beyond a limit the game cannot read it any more.\n\n· The \"Storage\" page shows how full the file is and when it would be full.\n· Close to the limit OmniView pauses recording so nothing is lost.\n· The Companion archives older data outside the game and shrinks the file again."}},
-    {id="companion",page="storage",
-     de={"Wofür ist der Companion?","Der OmniView Companion ist ein eigenes Windows-Programm. Er macht, was ein Add-on nicht darf: Dateien schreiben und das Kampflog lesen. Er greift nie ins laufende Spiel ein. Herunterladen: „Link kopieren“ unten und im Browser öffnen.\n\nDas geht auch ohne Companion\n· Aufzeichnen, Workspace, HUD, Karte, Teilen\n· KI-Export zum Kopieren, bis etwa 4 MB\n\nDas geht nur mit Companion\n· Ältere Daten sichern und trotzdem im Spiel weiter sehen\n· Schaden, Tode und Kills aus dem Kampflog auswerten\n· Große Exporte und Datenbanken als Datei\n· Experimentiermodus (nur für die Entwicklung, unter „Aufzeichnung“ → „Hauptstädte“): fragt zusätzlich ungeprüfte Abfragen. Stürzt das Spiel dabei ab, merkt sich der Companion die Abfrage, sie wird nie wieder gefragt.\n\nGrenzen ohne Companion\n· Es zählt nur, was in die Spieldatei passt. Ab 90 % zeichnet OmniView weniger auf, ab 99 % nichts mehr. Du kannst stattdessen die ältesten Daten löschen lassen.\n\nGrenzen mit Companion\n· Er muss regelmäßig laufen. Die Spieldatei wird erst kleiner, wenn das Spiel danach neu startet.\n· Kampflogwerte erscheinen erst nach seinem Lauf, nicht live."},
-     en={"What is the Companion for?","The OmniView Companion is a separate Windows program. It does what an add-on may not do: write files and read the combat log. It never touches the running game. Download: \"Copy link\" below, then open it in your browser.\n\nWorks without the Companion\n· Recording, workspace, HUD, map, sharing\n· AI export for copying, up to about 4 MB\n\nOnly with the Companion\n· Back up older data and still see it in the game\n· Evaluate damage, deaths and kills from the combat log\n· Large exports and databases as files\n· Experiment mode (development only, under \"Recording\" → \"Capital cities\"): also asks unchecked queries. If the game crashes, the Companion remembers the query and it is never asked again.\n\nLimits without the Companion\n· Only what fits into the game file counts. From 90 % OmniView records less, from 99 % nothing. You can let it delete the oldest data instead.\n\nLimits with the Companion\n· It has to run regularly. The game file only shrinks when the game starts again afterwards.\n· Combat log values appear after its run, not live."}},
-    {id="where",page="storage",
-     de={"Wo liegen meine Daten?","Es gibt drei Orte. Sie haben verschiedene Aufgaben:\n\n1. Spieldatei: Hier schreibt OmniView beim Ausloggen hinein. Sie hat eine Grenze.\n2. „Ältere Daten im Spiel“: Vom Companion ausgelagerte Daten, die das Spiel weiter lädt, damit deine Anzeigen sie zeigen. Das ist eine Kopie zum Ansehen.\n3. „Archiv und Sicherungen“ beim Companion: Das Archiv enthält alles je Ausgelagerte. Daraus werden die Daten im Spiel jederzeit neu aufgebaut. Sicherungen sind frühere Stände der Spieldatei, falls einmal etwas schiefgeht.\n\nAlso: Löschst du nur die Daten im Spiel, kommen sie aus dem Archiv zurück. Platz schaffst du im Companion unter „Speicher“ › „Alte Daten löschen“. Danach kannst du es 30 Tage lang rückgängig machen."},
-     en={"Where is my data?","There are three places. They have different jobs:\n\n1. Game file: OmniView writes into it when you log out. It has a limit.\n2. \"Older data in the game\": data the Companion moved out and the game still loads, so your displays can show it. It is a copy for viewing.\n3. \"Archive and backups\" of the Companion: the archive holds everything ever moved out. The data in the game can be rebuilt from it at any time. Backups are earlier states of the game file, in case something goes wrong.\n\nSo: if you delete only the data in the game, it returns from the archive. You free space in the Companion under \"Storage\" › \"Delete old data\". You can undo that for 30 days."}},
-    {id="combatlog",page="workspace",
-     de={"Kampflogdaten sichtbar machen","1. Im Spiel das Kampflog aktivieren, falls es aus ist. /combatlog schaltet es um und der Chat bestätigt den Zustand.\n2. Mit aktivem Kampflog kämpfen und WoW schließen. Den OmniView Companion laufen lassen, bis die Verarbeitung fertig ist.\n3. WoW starten und den Charakter sowie den Zeitraum des Kampfes wählen. Eine Karte für Fähigkeitsschaden liest die aufbereiteten Daten automatisch.\n\nFür aktualisierte Kampfdaten während des Spielens gibt es im Companion eine eigene Option. Nach deren nächster Verarbeitung genügt /reload. Einzelne große Kampflog-Tagesdateien können über das Menü ihrer Ereigniskarte geladen werden."},
-     en={"Make combat log data visible","1. Enable the combat log in the game if it is off. /combatlog toggles it and chat confirms its state.\n2. Fight with logging active, then close WoW. Leave OmniView Companion running until processing finishes.\n3. Start WoW and select the character and period of the fight. An ability damage card reads the processed data automatically.\n\nThe Companion has an option to update combat data during play. After its next processing cycle, /reload is enough. Large individual combat log days can be loaded from their event card menu."}},
-    {id="export",page="export",
-     de={"KI-Export","Der KI-Export fasst einen Zeitraum deiner Daten als Text zusammen, den du einer KI deiner Wahl geben kannst, zum Beispiel für Tipps zum Farmen.\n\n· Du wählst Zeitraum und Themen.\n· Auf Wunsch ersetzt OmniView die Namen anderer Spieler.\n· „Chat“ ist für das Einfügen in einen Chat gedacht. Deine Frage kommt dazu. Wenn Senden fehlschlägt, erstelle mit „Chat, kurz“ einen neuen Export. Ist dein Zeitraum länger, nimmt OmniView den jüngsten Teil.\n· Alles steht in einem Block: Strg+C kopiert den ganzen Text.\n· Der Text wird nur angezeigt; was du kopierst und wohin, entscheidest du."},
-     en={"AI export","The AI export sums up a period of your data as text you can give to an AI of your choice, for example for farming tips.\n\n· You choose period and topics.\n· If you want, OmniView replaces the names of other players.\n· Choose “Chat” to paste the export into a chat. Your question adds to the message. If sending fails, create a fresh export with “Chat, short”. If your period is longer, OmniView takes the most recent part.\n· Everything is in one block: Ctrl+C copies the whole text.\n· The text is only shown; what you copy and where to is up to you."}},
-    {id="settings",page="options",
-     de={"Wichtige Einstellungen","Fast alles funktioniert ohne Einstellungen. Lohnend sind:\n\n· Optionen: Sprache, Farben, Fehlerbericht.\n· Aufzeichnung: Datentypen abschalten, die du nicht brauchst, und die Bewegungsrate.\n· HUD: Anzeigen fixieren, damit sie Klicks durchlassen.\n· Speicher: ab und zu ansehen, besonders bei langen Sitzungen ohne /reload."},
-     en={"Important settings","Almost everything works without settings. Worth a look:\n\n· Options: language, colours, error report.\n· Recording: switch off data types you do not need, and the movement rate.\n· HUD: lock displays so clicks pass through.\n· Storage: check it now and then, especially in long sessions without /reload."}},
-    {id="problems",page="options",
-     de={"Wenn etwas nicht stimmt","· Werte fehlen: Prüfe unter „Aufzeichnung“, ob der Typ an ist. Ältere Daten liegen eventuell im Archiv des Companions.\n· Neue Daten erscheinen erst nach /reload in der Datei, im Spiel aber sofort.\n· Ruckler: Schalte OmniView in der Add-on-Liste aus und vergleiche an derselben Stelle. Ruckelt es dann genauso, liegt es nicht an OmniView. Sonst ist es ein Fehler von OmniView: Schick bitte unter „Optionen“ einen Bericht.\n· Fehlerbericht: Unter „Optionen“ einen Bericht ohne Namen erstellen und kopieren oder an den Companion übergeben."},
-     en={"When something is off","· Values missing: check under \"Recording\" that the type is on. Older data may be in the Companion's archive.\n· New data reaches the file only after /reload, but shows in the game at once.\n· Stutter: switch OmniView off in the add-on list and compare in the same place. If it stutters just the same, OmniView is not the cause. Otherwise it is a fault in OmniView: please send a report under \"Options\".\n· Error report: under \"Options\" create a report without names and copy it or hand it to the Companion."}},
+    {id="home",group="start",acts={"tour","lessons"},
+     de={"Das kannst du mit OmniView machen","{WAY_LEAD}\n= ai_build | {WAY_BUILD_H} | {WAY_BUILD} | {WAY_BUILD_EX}\n= ai_data | {WAY_ASK_H} | {WAY_ASK} | {WAY_ASK_EX}\n= ai_companion | {WAY_ALL_H} | {WAY_ALL} | {WAY_ALL_EX}\n# Und außerdem\n+ hud | Anzeigen auf den Bildschirm legen, die von selbst kommen und gehen\n+ share | Anzeigen, ganze Seiten und Aussehen im Chat mit anderen teilen\n+ change | Eine Anzeige ändern: Wert, Farbe, Schrift, Form\n+ workspace | Fertige Seiten öffnen\n+ problems | Etwas stimmt nicht\n! Alles bleibt auf deinem Rechner. OmniView liest nur mit: Es klickt nichts, spielt nichts und schickt nichts ins Internet."},
+     en={"What you can do with OmniView","{WAY_LEAD}\n= ai_build | {WAY_BUILD_H} | {WAY_BUILD} | {WAY_BUILD_EX}\n= ai_data | {WAY_ASK_H} | {WAY_ASK} | {WAY_ASK_EX}\n= ai_companion | {WAY_ALL_H} | {WAY_ALL} | {WAY_ALL_EX}\n# And also\n+ hud | Put displays on your screen that come and go by themselves\n+ share | Share displays, whole pages and looks with others in the chat\n+ change | Change a display: value, colour, text, shape\n+ workspace | Open ready-made pages\n+ problems | Something is off\n! Everything stays on your computer. OmniView only reads along: it clicks nothing, plays nothing and sends nothing to the internet."}},
+    {id="tour",group="start",acts={"tour","lessons"},
+     de={"Rundgang und Lektionen","Du klickst selbst, ein gelber Rahmen zeigt dir, wo. Überspringen und aufhören geht jederzeit.\n# Rundgang\nEr erklärt jeden Menüpunkt und baut dann mit dir eine kleine Anzeige für deinen Bildschirm. Das dauert etwa fünf Minuten.\n# Lektionen\n- Kurze Übungen von ein bis drei Minuten. Du suchst dir aus, welche.\n- Es gibt eine für jede Diagrammart, dazu welche für Bildschirm, Rechtsklickmenü, Notizblock, Formen, Karten, Teilen und KI.\n- Oben stehen die, die zu deiner Spielweise passen.\n! Was du dabei baust, gehört dir und bleibt."},
+     en={"Tour and lessons","You do the clicking, a yellow frame shows you where. You can skip and stop at any time.\n# Tour\nIt explains every menu item and then builds a small display for your screen with you. That takes about five minutes.\n# Lessons\n- Short exercises of one to three minutes. You choose which ones.\n- There is one for every kind of chart, and others for the screen, the right-click menu, notepad, shapes, maps, sharing and AI.\n- Those that suit the way you play come first.\n! What you build along the way is yours and stays."}},
+
+    {id="workspace",group="build",page="workspace",
+     de={"Seiten und Anzeigen","Ein Workspace ist eine Seite voller Anzeigen. Deine Seiten liegen oben als Reiter.\n- „+“ neben den Reitern legt eine neue Seite an: leer oder aus einer fertigen Vorlage wie Farmer, Händler oder Reisender.\n- Zeitraum, Charakter und „{FILTER_ADD}“ oben gelten für die ganze Seite.\n- „{LIB_OPEN}“ am rechten Rand enthält mehr als 70 fertige Anzeigen und deine eigenen. „+“ an einer Zeile legt sie auf die Seite.\n- „{BOARD_EDIT}“: Anzeigen verschieben und an der Ecke unten rechts die Größe ändern.\n- Listen und Tabellen blättern mit dem Mausrad, breite Tabellen mit Umschalt zur Seite."},
+     en={"Pages and displays","A workspace is a page full of displays. Your pages are the tabs at the top.\n- \"+\" next to the tabs creates a new page: empty or from a ready-made template such as Farmer, Trader or Traveller.\n- Period, character and \"{FILTER_ADD}\" at the top apply to the whole page.\n- \"{LIB_OPEN}\" at the right edge holds more than 70 ready-made displays and your own. \"+\" on a row puts it on the page.\n- \"{BOARD_EDIT}\": move displays and resize them at the bottom right corner.\n- Lists and tables scroll with the mouse wheel, wide tables sideways with Shift."}},
+    {id="change",group="build",page="workspace",
+     de={"Eine Anzeige ändern","Fast alles geht mit einem Rechtsklick auf die Anzeige oder auf ein einzelnes Teil darin.\n- „{TOPIC_DATA}“: anderer Wert, Preis, Einheit, Berechnung, Aufteilung und Zeitraum. So wird aus „Gold pro Tag“ zum Beispiel „Beutewert je Gebiet“.\n- „{TOPIC_TEXT}“: Größe und Farbe jedes Textes, einzeln oder für alle zugleich.\n- „{TOPIC_PARTS}“: Teile ein- und ausblenden und ordnen. „{PARTS_JOIN}“ fügt zerlegte Listen und Diagramme wieder zusammen.\n- „{LOOK_MENU}“: kopieren und auf andere Anzeigen oder die ganze Seite übertragen.\n# Teile verschieben\n1. Rechtsklick, dann „{MENU_EDIT}“.\n2. Ziehe Titel, Zahl oder Diagramm an eine andere Stelle. Ein Doppelklick auf einen Text ändert ihn.\n3. Klicke auf eine freie Stelle, dann ist die Bearbeitung beendet.\n! „{UNDO}“ nimmt bis zu 50 Schritte zurück, „{REDO}“ holt sie wieder. Deine Aufzeichnungen ändern sich dabei nie."},
+     en={"Change a display","Almost everything is a right click on the display or on a single part inside it.\n- \"{TOPIC_DATA}\": another value, price, unit, calculation, split and period. So \"gold per day\" becomes \"loot value by zone\", for example.\n- \"{TOPIC_TEXT}\": size and colour of every text, one by one or all at once.\n- \"{TOPIC_PARTS}\": show, hide and sort parts. \"{PARTS_JOIN}\" joins split lists and charts again.\n- \"{LOOK_MENU}\": copy it and put it on other displays or the whole page.\n# Move parts\n1. Right click, then \"{MENU_EDIT}\".\n2. Drag title, number or chart to another place. A double click on a text changes it.\n3. Click a free spot and editing is over.\n! \"{UNDO}\" takes back up to 50 steps, \"{REDO}\" brings them back. Your recordings never change."}},
+    {id="build",group="build",page="workspace",
+     de={"Selbst eine Anzeige bauen","„{LIB_CREATE}“ in der Bibliothek öffnet den Baukasten. Rechts siehst du sofort, was entsteht.\n# {CREATE_SIMPLE}\nEin Satz aus zwei Auswahlen, zum Beispiel „Gold (netto)“ und „pro Stunde“. Darunter steht in Worten, was herauskommt.\n# {CREATE_ADVANCED}\n1. {STEP_1}: worum es geht. „{STEP_READY}“ enthält häufige Rechnungen.\n2. {STEP_2}: was zählen soll.\n3. {STEP_3}: Summe, Anzahl, Durchschnitt und wofür je eine Zeile.\n4. {STEP_4}: was oben steht und wie viele Zeilen.\n5. {STEP_5}: Knöpfe und Felder, die deine Anzeigen steuern.\n+ ai_build | Lieber beschreiben statt bauen? Lass es deine KI machen"},
+     en={"Build a display yourself","\"{LIB_CREATE}\" in the library opens the creator. On the right you see at once what comes out.\n# {CREATE_SIMPLE}\nOne sentence from two selections, for example \"Gold (net)\" and \"per hour\". Below it says in words what comes out.\n# {CREATE_ADVANCED}\n1. {STEP_1}: what it is about. \"{STEP_READY}\" holds common calculations.\n2. {STEP_2}: what should count.\n3. {STEP_3}: sum, count, average, and one row for each what.\n4. {STEP_4}: what comes first and how many rows.\n5. {STEP_5}: buttons and fields that steer your displays.\n+ ai_build | Rather describe than build? Let your AI do it"}},
+    {id="look",group="build",page="workspace",
+     de={"Formen, Farben, Drehen","Eine Anzeige muss kein Rechteck sein. Kreis, Schild, Sechseck oder selbst gezeichnet: Rahmen und Klickfläche folgen der Form.\n1. Rechtsklick › „{MENU_EDIT}“.\n2. Noch ein Rechtsklick › „{PARTS_SHAPE}“. Dort steht auch „{SHAPE_DRAW}“.\n3. Zum Drehen am Griff oben in der Mitte ziehen. Alles darin dreht sich mit. „{TURN_RESET}“ macht es rückgängig.\n- „{PARTS_ADD_VALUE}“, „{PARTS_ADD_TEXT}“ und „{PARTS_ADD_SHAPE}“ legen weitere Teile darauf.\n- Die Farben von ganz OmniView stellst du unter „{NAV_OPTIONS}“ ein."},
+     en={"Shapes, colours, turning","A display need not be a rectangle. Circle, shield, hexagon or drawn by yourself: frame and click area follow the shape.\n1. Right click › \"{MENU_EDIT}\".\n2. Right click again › \"{PARTS_SHAPE}\". \"{SHAPE_DRAW}\" is there too.\n3. To turn it, drag the grip at the top centre. Everything inside turns along. \"{TURN_RESET}\" undoes it.\n- \"{PARTS_ADD_VALUE}\", \"{PARTS_ADD_TEXT}\" and \"{PARTS_ADD_SHAPE}\" put further parts on it.\n- The colours of all of OmniView are under \"{NAV_OPTIONS}\"."}},
+    {id="maps",group="build",page="workspace",
+     de={"Karten","Eine Karte zeigt Orte: deinen Weg, Kills, Beute, Begegnungen. Auf der ganzen Karte zoomst du mit dem Mausrad und verschiebst sie durch Ziehen.\n- Rechtsklick › „{MAP_OPTIONS}“ › „{MAP_PICK}“: ein anderes Gebiet zeigen.\n- „{MAP_LAYERS}“: mehrere Dinge übereinander, zum Beispiel der Weg von heute und alle Kills. Wege lassen sich nach Tempo färben.\n- „{MAP_AREA}“: ein Gebiet oder eine Stadt anklicken, der Rahmen folgt dem Umriss.\n- „{MAP_CELLS}“ macht eine Heatmap feiner oder gröber.\n! „{MAP_GAP}“ heißt: In dieser Zeit wurde nichts aufgezeichnet."},
+     en={"Maps","A map shows places: your trail, kills, loot, encounters. On the whole map, scroll to zoom and drag to move it.\n- Right click › \"{MAP_OPTIONS}\" › \"{MAP_PICK}\": show another zone.\n- \"{MAP_LAYERS}\": several things on top of each other, for example today's trail and all kills. Trails can be coloured by speed.\n- \"{MAP_AREA}\": click a zone or city, the frame follows its outline.\n- \"{MAP_CELLS}\" makes a heatmap finer or coarser.\n! \"{MAP_GAP}\" means: nothing was recorded during that time."}},
+    {id="tables",group="build",page="workspace",
+     de={"Notizen, Listen, Schalter","Der „Notizblock“ aus der Bibliothek ist eine freie Fläche mit Text, Checkliste und Tabelle.\n- Ein Klick auf ein Kästchen hakt einen Punkt ab. In die Tabelle schreibst du direkt.\n- Ein Doppelklick auf einen Text ändert ihn, auch auf dem Bildschirm.\n- „{AS_TEXT}“ zeigt die Tabelle als Text. So fügst du Zeilen aus Excel ein.\n# Schalter und Felder\nSchalter, Auswahl, Zahl, Text und „Jetzt“ steuern andere Anzeigen derselben Seite: zum Beispiel ein Knopf, der zwischen Händler- und Auktionspreis wechselt. Du legst sie im Baukasten an: „{CREATE_ADVANCED}“, Schritt 5."},
+     en={"Notes, lists, switches","The \"Notepad\" in the library is a free surface with text, checklist and table.\n- A click on a box ticks something off. You type right into the table.\n- A double click on a text changes it, also on your screen.\n- \"{AS_TEXT}\" shows the table as text. That is how you paste rows from Excel.\n# Switches and fields\nSwitch, choice, number, text and \"Now\" steer other displays of the same page: for example a button that changes between merchant and auction price. You create them in the creator: \"{CREATE_ADVANCED}\", step 5."}},
+
+    {id="hud",group="play",page="hud",
+     de={"Anzeigen auf dem Bildschirm","Das HUD zeigt deine Anzeigen beim Spielen, auch wenn OmniView geschlossen ist.\n1. Rechtsklick auf eine Anzeige › „{HUD_ADD}“. Oder ziehe sie bei „{BOARD_EDIT}“ aus dem Fenster.\n2. Schiebe sie dorthin, wo sie nicht stört.\n3. Rechtsklick › „{HUD_FIX}“. Danach gehen Klicks durch sie hindurch ins Spiel.\n# Nur zeigen, wenn es passt\nRechtsklick › „{HUD_WHEN}“:\n- Lage: nur in der Stadt, auf dem Schlachtfeld, im Dungeon, in einer Gruppe oder im Kampf.\n- Ereignis: zum Beispiel zehn Sekunden lang nach wertvoller Beute, einem Sieg gegen einen Spieler oder einem Stufenaufstieg.\n! Größe, Deckkraft und „{HUD_OPT_BARE}“ findest du unter „{HUD_MENU_OPTIONS}“."},
+     en={"Displays on your screen","The HUD shows your displays while you play, even while OmniView is closed.\n1. Right click on a display › \"{HUD_ADD}\". Or drag it out of the window in \"{BOARD_EDIT}\".\n2. Move it where it is not in the way.\n3. Right click › \"{HUD_FIX}\". From then on clicks go through it into the game.\n# Show it only when it fits\nRight click › \"{HUD_WHEN}\":\n- Situation: only in a city, on a battleground, in a dungeon, in a group or in combat.\n- Event: for example for ten seconds after valuable loot, a win against a player or a level up.\n! Size, opacity and \"{HUD_OPT_BARE}\" are under \"{HUD_MENU_OPTIONS}\"."}},
+    {id="share",group="play",page="workspace",
+     de={"Mit anderen teilen","Alles, was du baust, kannst du im Spiel an andere weitergeben, die OmniView haben: einzelne Anzeigen, ganze Seiten mit Anordnung oder nur das Aussehen.\n1. Rechtsklick auf eine Anzeige › „{TOPIC_SHARE}“ › „{MENU_SHARE}“. Eine ganze Seite: „{LIB_OPEN}“ › „{LIB_SHARE}“.\n2. Wähle „{SHARE_CHAT}“ oder schicke es direkt an einen Spieler, die Gruppe, den Schlachtzug oder die Gilde.\n3. Die anderen holen es sich: „{LIB_OPEN}“ › „{LIB_IMPORT}“ › „{CHAT_OFFERS}“. Der Hinweis gilt 30 Minuten.\n! Geteilt wird nur der Aufbau, nie deine Daten. Bei den anderen füllt sich die Anzeige mit deren eigenen Daten."},
+     en={"Share with others","Whatever you build you can pass on in the game to others who have OmniView: single displays, whole pages with their layout or just the look.\n1. Right click on a display › \"{TOPIC_SHARE}\" › \"{MENU_SHARE}\". A whole page: \"{LIB_OPEN}\" › \"{LIB_SHARE}\".\n2. Choose \"{SHARE_CHAT}\" or send it straight to a player, the party, the raid or the guild.\n3. The others fetch it: \"{LIB_OPEN}\" › \"{LIB_IMPORT}\" › \"{CHAT_OFFERS}\". The note is valid for 30 minutes.\n! Only the layout is shared, never your data. For the others the display fills with their own data."}},
+    {id="figure",group="play",page="workspace",
+     de={"Spieler als 3D-Figur","Die Anzeige „3D-Figur“ zeigt, wie ein Spieler aussieht. Die Pfeile drehen die Figur, Plus und Minus zoomen.\n- In Reichweite siehst du den Spieler selbst.\n- Ist er weg, trägt eine Figur desselben Volkes die gemerkte Ausrüstung.\n- Gemerkt wird das Aussehen von Spielern, die du in Reichweite anwählst.\n- „Meine Gruppe als Figuren“ stellt deine ganze Gruppe nebeneinander, „Besiegter Spieler“ zeigt deinen letzten Sieg."},
+     en={"Players as 3D figures","The \"3D figure\" display shows what a player looks like. The arrows turn the figure, plus and minus zoom.\n- In range you see the player.\n- When they are gone, a figure of the same race wears the remembered gear.\n- OmniView remembers the look of players you target while they are in range.\n- \"My group as figures\" puts your whole group side by side, \"Defeated player\" shows your latest win."}},
+
+    {id="recording",group="data",page="recording",
+     de={"Was wird aufgezeichnet?","Alles, was das Spiel Add-ons verrät, und zwar von Anfang an. Du musst nichts einschalten.\n- Die Seite „{NAV_RECORDING}“ zeigt jede Datenart mit ihrem Platzbedarf. Du kannst jede einzeln abschalten.\n- Blau markiert sind Daten, die deine Anzeigen gerade benutzen.\n- Wie genau ein Thema aufgezeichnet wird, stellst du auf der Seite „{NAV_STORAGE}“ ein: Klick dort auf das Thema.\n! Was aus ist, fehlt für immer. Im Zweifel anlassen."},
+     en={"What is recorded?","Everything the game reveals to add-ons, right from the start. There is nothing to switch on.\n- The \"{NAV_RECORDING}\" page lists every kind of data with the space it needs. You can switch each one off.\n- Data your displays currently use is marked blue.\n- How exactly a topic is recorded is set on the \"{NAV_STORAGE}\" page: click the topic there.\n! What is off is missing for good. If in doubt leave it on."}},
+    {id="storage",group="data",page="storage",
+     de={"Wo liegen meine Daten?","OmniView schreibt beim Ausloggen und bei /reload in die Spieldatei auf deinem Rechner. Das Spiel lädt sie beim Einloggen ganz, deshalb hat sie eine Grenze.\n- „{NAV_STORAGE}“ zeigt, wie voll sie ist und was am meisten Platz braucht.\n- Wird es eng, zeichnet OmniView weniger auf und pausiert am Ende. Oder es löscht die ältesten Daten, wenn du das so einstellst.\n- Mit dem Companion bleibt die Datei klein: Er legt Älteres in ein Archiv auf deinem PC. Im Spiel siehst du es trotzdem weiter.\n+ companion | Mehr über den Companion"},
+     en={"Where is my data?","OmniView writes into the game file on your computer when you log out or type /reload. The game loads it completely at login, so it has a limit.\n- \"{NAV_STORAGE}\" shows how full it is and what needs the most space.\n- When it gets tight, OmniView records less and pauses in the end. Or it deletes the oldest data if you set it that way.\n- With the Companion the file stays small: it puts older data into an archive on your PC. You still see it in the game.\n+ companion | More about the Companion"}},
+    {id="companion",group="data",page="storage",link=true,
+     de={"Was macht der Companion?","Er ist ein kostenloses Windows-Programm und macht, was ein Add-on nicht darf: Dateien schreiben und das Kampflog lesen. In das laufende Spiel greift er nie ein.\n- Er schreibt deine Aufzeichnungen in eine richtige Datenbank, perfekt für eine KI.\n- Er sichert ältere Daten und hält die Spieldatei klein.\n- Er holt Schaden, Heilung und Tode aus dem Kampflog ins Spiel.\n# So läuft es\n1. Einmal starten. Der Companion findet WoW selbst.\n2. Spielen. Nach dem Beenden von WoW räumt er auf.\n3. Beim nächsten Start des Spiels ist alles da.\nOhne Companion funktionieren Aufzeichnung, Anzeigen, HUD, Teilen und der KI-Export zum Kopieren genauso.\n%WINDOWS%"},
+     en={"What does the Companion do?","It is a free Windows program and does what an add-on may not do: write files and read the combat log. It never touches the running game.\n- It writes your recordings into a real database, perfect for an AI.\n- It backs up older data and keeps the game file small.\n- It brings damage, healing and deaths from the combat log into the game.\n# How it goes\n1. Start it once. The Companion finds WoW by itself.\n2. Play. After you quit WoW it tidies up.\n3. The next time the game starts everything is there.\nWithout the Companion, recording, displays, HUD, sharing and the AI export for copying work just the same.\n%WINDOWS%"}},
+    {id="combatlog",group="data",page="options",
+     de={"Schaden und Heilung genau","Einzelne Treffer verrät das Spiel Add-ons nicht. Es schreibt sie aber in sein Kampflog, und der Companion liest es.\n1. Beim Einloggen fragt OmniView, ob das Kampflog laufen soll. Unter „{NAV_OPTIONS}“ kannst du es immer starten lassen. Von Hand geht es mit /combatlog.\n2. Spielen und kämpfen.\n3. WoW beenden und den Companion seine Arbeit machen lassen.\n4. Beim nächsten Spielstart zeigen deine Anzeigen Schaden, Heilung und Tode.\n! Während du spielst, aktualisiert der Companion die Kampfdaten auch zwischendurch. Nach /reload sind sie da.\nKämpfe ohne laufendes Kampflog lassen sich nicht nachholen."},
+     en={"Damage and healing in detail","The game does not tell add-ons about single hits. But it writes them into its combat log, and the Companion reads it.\n1. At login OmniView asks whether the combat log should run. Under \"{NAV_OPTIONS}\" you can have it always start. By hand it is /combatlog.\n2. Play and fight.\n3. Quit WoW and let the Companion do its work.\n4. The next time the game starts your displays show damage, healing and deaths.\n! While you play, the Companion also refreshes the combat data now and then. After /reload it is there.\nFights without a running combat log cannot be recovered."}},
+    {id="problems",group="data",page="options",
+     de={"Etwas stimmt nicht","- Eine Anzeige ist leer: Stimmen Zeitraum, Charakter und Filter oben? Wird die Datenart unter „{NAV_RECORDING}“ aufgezeichnet?\n- Werte bleiben leer, zum Beispiel im Dungeon oder auf dem Schlachtfeld: Dort verrät das Spiel Add-ons weniger.\n- Schaden fehlt: Dafür braucht es das Kampflog und den Companion.\n- Das Spiel ruckelt: Schalte OmniView in der Add-on-Liste aus und vergleiche an derselben Stelle. Ist es nur mit OmniView so, melde es bitte.\n- Etwas verstellt: „{UNDO}“ nimmt deine letzten Änderungen zurück.\n# Fehler oder Wunsch melden\nUnter „{NAV_OPTIONS}“ bei „{REP_TITLE}“. Der Bericht enthält keine Namen. Du kannst ihn kopieren oder vom Companion senden lassen.\n# Befehle\n- /omniview oder /ov öffnet OmniView, /ov help die Hilfe."},
+     en={"Something is off","- A display is empty: are period, character and filter at the top right? Is the kind of data recorded under \"{NAV_RECORDING}\"?\n- Values stay empty, for example in a dungeon or on a battleground: there the game tells add-ons less.\n- Damage is missing: it needs the combat log and the Companion.\n- The game stutters: switch OmniView off in the add-on list and compare in the same place. If it happens only with OmniView, please report it.\n- Something got mixed up: \"{UNDO}\" takes back your last changes.\n# Report a problem or a wish\nUnder \"{NAV_OPTIONS}\" at \"{REP_TITLE}\". The report contains no names. You can copy it or let the Companion send it.\n# Commands\n- /omniview or /ov opens OmniView, /ov help opens the help."}},
 }
 
-H.SECTIONS={what="start",start="start",tour="start",lessons="start",look="use",tables="use",recording="data",storage="data",companion="data",where="data",combatlog="data",export="data",settings="data",problems="data"}
-local function topicText(topic)
-    return topic[lang()=="en" and "en" or "de"]
+local function names(text) return (text:gsub("{([A-Z][A-Z0-9_]+)}",function(key) return T(key) end)) end
+H.names=names
+function H.topic(id)
+    for _,t in ipairs(H.TOPICS) do if t.id==id then return t end end
 end
+function H.title(topic) return names(topic[lang()][1]) end
+-- The text with everything filled in: names of buttons, questions, what is switched off, the Windows notice.
+function H.body(topic)
+    local text=names(topic[lang()][2])
+    local A,C=ns.UI.AIHelp,ns.UI.CompanionNote
+    if A then
+        text=text:gsub("%%QUESTIONS%%",function() return A.questionText() end):gsub("%%LOGQUESTIONS%%",function() return A.logText() end):gsub("%%MISSING%%",function() return A.missingText() end)
+    end
+    text=text:gsub("%%WINDOWS%%",function() return C.installed() and "" or "! "..C.text():gsub("\n","\n! ") end)
+    return text
+end
+local MARKS={["#"]="head",["-"]="point",[">"]="ask",["!"]="note",["="]="way",["+"]="link"}
+function H.parse(text)
+    local out={}
+    for line in (text.."\n"):gmatch("(.-)\n") do
+        local mark,rest=line:match("^([#%->!=+]) (.*)$")
+        local number,step=line:match("^(%d+)%. (.*)$")
+        local kind=mark and MARKS[mark]
+        if kind=="way" then
+            local id,title,body,example=rest:match("^(.-) | (.-) | (.-) | (.*)$")
+            out[#out+1]={kind="way",id=id,title=title,text=body,example=example}
+        elseif kind=="link" then
+            local id,label=rest:match("^(.-) | (.*)$")
+            out[#out+1]={kind="link",id=id,text=label}
+        elseif kind=="note" and out[#out] and out[#out].kind=="note" then out[#out].text=out[#out].text.."\n"..rest
+        elseif kind then out[#out+1]={kind=kind,text=rest}
+        elseif number then out[#out+1]={kind="step",n=number,text=step}
+        elseif line:find("%S") then out[#out+1]={kind="text",text=line} end
+    end
+    return out
+end
+
 local function pageName(id)
     local page=S.pages[id]
     return page and T(page.label) or id
 end
+local function height(fs,fallback)
+    local h=fs.GetStringHeight and tonumber(fs:GetStringHeight())
+    return h and h>0 and math.ceil(h) or fallback
+end
+
+-- Drawing: one pool of rows per kind; a row is reused for the next topic
+local DRAW={}
+local function words(parent,template,color)
+    local fs=ns.Theme.CreateText(parent,template,color)
+    fs:SetJustifyH("LEFT")
+    if fs.SetWordWrap then fs:SetWordWrap(true) end
+    if fs.SetSpacing then fs:SetSpacing(2) end
+    return fs
+end
+local function put(fs,x,y,w) fs:ClearAllPoints(); fs:SetPoint("TOPLEFT",x,-y); fs:SetWidth(math.max(40,w)) end
+local function box(parent,fill,edge)
+    local f=CreateFrame("Frame",nil,parent,ns.Theme.BACKDROP_TEMPLATE)
+    ns.Theme.ApplySoftBackdrop(f,fill,edge)
+    return f
+end
+DRAW.text={make=function(p) return {text=words(p,"GameFontHighlight","text")} end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,0,0,w); return height(r.text,16)+10 end}
+DRAW.head={make=function(p) return {text=words(p,"GameFontNormal","accent")} end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,0,8,w); return height(r.text,16)+16 end}
+DRAW.step={make=function(p)
+        local r={badge=box(p,"accentDim","accent"),text=words(p,"GameFontHighlight","text")}
+        r.badge:SetSize(24,24); r.badge:SetPoint("TOPLEFT",0,0)
+        r.number=ns.Theme.CreateText(r.badge,"GameFontNormal","accent"); r.number:SetPoint("CENTER",0,0)
+        return r
+    end,
+    draw=function(r,b,w) r.number:SetText(b.n); r.text:SetText(b.text); put(r.text,34,4,w-34); return math.max(24,height(r.text,16)+6)+8 end}
+DRAW.point={make=function(p)
+        local r={dot=p:CreateTexture(nil,"ARTWORK"),text=words(p,"GameFontHighlight","text")}
+        r.dot:SetSize(5,5); r.dot:SetPoint("TOPLEFT",6,-6); r.dot:SetColorTexture(ns.Theme.Color("accent"))
+        return r
+    end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,20,0,w-20); return height(r.text,16)+8 end}
+DRAW.ask={button=true,tip="TIP_HELP_EXAMPLE",make=function(p)
+        local r={bar=p:CreateTexture(nil,"ARTWORK"),text=words(p,"GameFontHighlight","text")}
+        r.bar:SetWidth(3); r.bar:SetPoint("TOPLEFT",0,0); r.bar:SetPoint("BOTTOMLEFT",0,6)
+        r.bar:SetColorTexture(ns.Theme.Color("accent"))
+        return r
+    end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,14,3,w-14); return height(r.text,16)+12 end,
+    click=function(b) if ns.UI.CopyWindow then ns.UI.CopyWindow:ShowText(b.text,T("HELP_EXAMPLE")) end end}
+DRAW.note={make=function(p)
+        local r={box=box(p,"dark","border")}
+        r.box:SetAllPoints()
+        r.icon=r.box:CreateTexture(nil,"ARTWORK"); r.icon:SetTexture("Interface\\FriendsFrame\\InformationIcon"); r.icon:SetSize(16,16); r.icon:SetPoint("TOPLEFT",10,-9)
+        r.text=words(r.box,"GameFontHighlightSmall","text")
+        return r
+    end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,34,10,w-46); local h=height(r.text,14)+20; return h+10,h end}
+DRAW.way={make=function(p)
+        local r={box=box(p,"panel","accent")}
+        r.box:SetAllPoints()
+        r.title=words(r.box,"GameFontNormalLarge","accent"); r.text=words(r.box,"GameFontHighlight","text"); r.example=words(r.box,"GameFontHighlightSmall","muted")
+        r.go=ns.Theme.CreateButton(r.box,T("HELP_SHOW"),130,26,"primary",function() H.Select(r.view,r.id) end)
+        ns.Theme.SetTip(r.go,T("TIP_HELP_SHOW"))
+        return r
+    end,
+    draw=function(r,b,w,view)
+        r.view,r.id=view,b.id
+        local tw=w-28-146
+        r.title:SetText(b.title); put(r.title,14,11,tw)
+        local y=11+height(r.title,18)+5
+        r.text:SetText(b.text); put(r.text,14,y,tw); y=y+height(r.text,28)+5
+        r.example:SetText(b.example); put(r.example,14,y,tw); y=y+height(r.example,14)+12
+        r.go:ClearAllPoints(); r.go:SetPoint("RIGHT",-14,0)
+        return y+8,y
+    end}
+DRAW.link={button=true,tip="TIP_HELP_SHOW",make=function(p)
+        local r={arrow=words(p,"GameFontNormal","accent"),text=words(p,"GameFontHighlight","accent")}
+        r.arrow:SetText("›"); r.arrow:SetPoint("TOPLEFT",4,-3)
+        return r
+    end,
+    draw=function(r,b,w) r.text:SetText(b.text); put(r.text,20,3,w-20); return height(r.text,16)+9 end,
+    click=function(b,view) H.Select(view,b.id) end}
+H.DRAW=DRAW
+
+local function innerWidth(view) return math.max((tonumber(view.scroll:GetWidth()) or 0)-12,220) end
+function H.Draw(view)
+    local width=innerWidth(view)
+    view.drawn=width
+    for _,pool in pairs(view.pools) do for _,row in ipairs(pool) do row.frame:Hide() end end
+    local y,used=0,{}
+    view.rows={}
+    for _,b in ipairs(H.parse(H.body(H.topic(view.topic)))) do
+        local how=DRAW[b.kind]
+        local pool=view.pools[b.kind] or {}
+        view.pools[b.kind]=pool
+        used[b.kind]=(used[b.kind] or 0)+1
+        local row=pool[used[b.kind]]
+        if not row then
+            row={frame=CreateFrame(how.button and "Button" or "Frame",nil,view.inner)}
+            row.parts=how.make(row.frame)
+            if how.button then
+                row.frame:SetScript("OnClick",function() how.click(row.block,view) end)
+                ns.Theme.SetTip(row.frame,T(how.tip))
+            end
+            pool[used[b.kind]]=row
+        end
+        row.block=b
+        view.rows[#view.rows+1]=row
+        local step,own=how.draw(row.parts,b,width,view)
+        row.frame:ClearAllPoints(); row.frame:SetPoint("TOPLEFT",0,-y); row.frame:SetSize(width,own or step)
+        row.frame:Show()
+        y=y+step
+    end
+    view.inner:SetSize(width,math.max(y+10,1))
+    if view.scroll.UpdateScrollChildRect then view.scroll:UpdateScrollChildRect() end
+end
+
+-- What the buttons below a topic do
+local ACTS={
+    guide={"HELP_OPEN_GUIDE",function() S.OpenAIGuide() end},
+    lessons={"HELP_LESSONS",function() ns.UI.Lessons.Open() end},
+    tour={"TOUR_START",function() ns.UI.Tour.Start() end},
+    prompts={"HELP_PROMPTS",function(view) if ns.UI.CopyWindow then ns.UI.CopyWindow:ShowText(ns.UI.AIHelp.prompt(view.topic),T("HELP_PROMPTS")) end end},
+    link={"HELP_LINK",function() ns.UI.CompanionNote.Show() end},
+}
+function H.acts(topic)
+    local out={}
+    for _,id in ipairs(topic.acts or {}) do out[#out+1]=id end
+    if topic.link and not ns.UI.CompanionNote.installed() then out[#out+1]="link" end
+    if topic.page and S.pages[topic.page] then out[#out+1]="page" end
+    return out
+end
 
 function H.Select(view,id)
-    local topic
-    for _,t in ipairs(H.TOPICS) do if t.id==id then topic=t end end
-    topic=topic or H.TOPICS[1]
+    local topic=H.topic(id) or H.TOPICS[1]
     view.topic=topic.id
     OmniViewDB.ui=type(OmniViewDB.ui)=="table" and OmniViewDB.ui or {}
     OmniViewDB.ui.helpTopic=topic.id
-    for i,b in ipairs(view.buttons) do b:SetLabel((b.id==topic.id and "» " or "")..topicText(H.TOPICS[i])[1]) end
-    local text=topicText(topic)
-    view.title:SetText(text[1])
-    local A=ns.UI.AIHelp
-    local body=text[2]
-    if A then
-        body=body:gsub("%%QUESTIONS%%",function() return A.questionText() end):gsub("%%MISSING%%",function() return A.missingText() end)
+    for _,b in ipairs(view.buttons) do b:SetActive(b.id==topic.id) end
+    view.title:SetText(H.title(topic))
+    local acts=H.acts(topic)
+    for i,b in ipairs(view.acts) do
+        b.act=acts[i] or false
+        if b.act then
+            b:SetLabel(b.act=="page" and T("HELP_OPEN",pageName(topic.page)) or T(ACTS[b.act][1]))
+            b:Show()
+        else b:Hide() end
     end
-    view.body:SetText(body)
-    view.prompts:SetShown(topic.prompt and A~=nil)
-    view.link:SetShown(topic.id=="companion" or topic.id=="where")
-    if topic.id=="lessons" then
-        view.open:SetLabel(T("HELP_LESSONS")); view.open:Show()
-    elseif topic.id=="tour" then
-        view.open:SetLabel(T("TOUR_START")); view.open:Show()
-    elseif topic.guide then
-        view.open:SetLabel(T("HELP_OPEN_GUIDE")); view.open:Show()
-    elseif topic.page and S.pages[topic.page] then
-        view.open:SetLabel(T("HELP_OPEN",pageName(topic.page)))
-        view.open:Show()
-    else
-        view.open:Hide()
-    end
+    H.Draw(view)
+    view.scroll:SetVerticalScroll(0)
 end
 
 local function build(view)
     local Theme=ns.Theme
-    local eyebrow=Theme.CreateText(view,"GameFontNormalSmall","accent")
-    eyebrow:SetPoint("TOPLEFT",2,-4)
-    eyebrow:SetText(T("HELP_EYEBROW"))
-    local intro=Theme.CreateText(view,"GameFontHighlightSmall","muted")
-    intro:SetPoint("TOPLEFT",eyebrow,"BOTTOMLEFT",0,-4); intro:SetPoint("RIGHT",0,0); intro:SetJustifyH("LEFT")
-    intro:SetText(T("HELP_INTRO"))
-    view.buttons={}
-    -- QA-094: the list in groups, the AI block right after the first steps; it scrolls on small windows
+    view.buttons,view.pools,view.acts={},{},{}
     local scroll=CreateFrame("ScrollFrame",nil,view,"UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT",0,-48); scroll:SetPoint("BOTTOMLEFT",0,0); scroll:SetWidth(208)
+    scroll:SetPoint("TOPLEFT",0,-4); scroll:SetPoint("BOTTOMLEFT",0,0); scroll:SetWidth(222)
     local list=CreateFrame("Frame",nil,scroll)
-    list:SetSize(206,10); scroll:SetScrollChild(list)
+    list:SetSize(220,10); scroll:SetScrollChild(list)
     view.list=scroll
-    local y,section=0,nil
-    for _,topic in ipairs(H.TOPICS) do
-        local group=topic.section or H.SECTIONS[topic.id] or "use"
-        if group~=section then
-            section=group
-            local head=Theme.CreateText(list,"GameFontNormalSmall",group=="ai" and "accent" or "muted")
-            head:SetPoint("TOPLEFT",2,-y-(y>0 and 8 or 0)); head:SetText(T("HELP_SEC_"..group))
-            y=y+18+(y>0 and 8 or 0)
+    local y=0
+    for _,group in ipairs(H.GROUPS) do
+        local head=Theme.CreateText(list,"GameFontNormalSmall",group=="ai" and "accent" or "muted")
+        head:SetPoint("TOPLEFT",4,-y-(y>0 and 10 or 0)); head:SetText(T("HELP_SEC_"..group))
+        y=y+18+(y>0 and 10 or 0)
+        for _,topic in ipairs(H.TOPICS) do
+            if topic.group==group then
+                local b=S.Chip(list,topic.id=="home" and T("HELP_HOME") or H.title(topic),function() H.Select(view,topic.id) end,218)
+                b.id=topic.id
+                Theme.SetTip(b,T("TIP_HELP_TOPIC"))
+                b:SetPoint("TOPLEFT",0,-y)
+                y=y+26
+                view.buttons[#view.buttons+1]=b
+            end
         end
-        local b=Theme.CreateButton(list,topicText(topic)[1],204,22,"default",function() H.Select(view,topic.id) end)
-        b.id=topic.id
-        Theme.SetTip(b,T("TIP_HELP_TOPIC"))
-        b:SetPoint("TOPLEFT",0,-y)
-        y=y+24
-        view.buttons[#view.buttons+1]=b
     end
     list:SetHeight(y)
     local card=Theme.CreateCard(view)
-    card:SetPoint("TOPLEFT",238,-48); card:SetPoint("BOTTOMRIGHT",0,0)
+    card:SetPoint("TOPLEFT",252,-4); card:SetPoint("BOTTOMRIGHT",0,0)
     view.card=card
-    local title=Theme.CreateText(card,"GameFontNormalLarge","text")
-    title:SetPoint("TOPLEFT",14,-12); title:SetPoint("RIGHT",-14,0); title:SetJustifyH("LEFT")
-    view.title=title
-    local body=Theme.CreateScrollText(card,nil,"GameFontHighlight")
-    body:SetPoint("TOPLEFT",8,-40); body:SetPoint("BOTTOMRIGHT",-8,44)
-    view.body=body
-    local open=Theme.CreateButton(card,"",240,24,"primary",function()
-        if view.topic=="lessons" then ns.UI.Lessons.Open(); return end
-        if view.topic=="tour" then ns.UI.Tour.Start(); return end
-        for _,t in ipairs(H.TOPICS) do if t.id==view.topic and t.guide then S.OpenAIGuide(); return end end
-        for _,t in ipairs(H.TOPICS) do if t.id==view.topic and t.page then S.Select(t.page) end end
+    view.title=Theme.CreateText(card,"GameFontNormalLarge","text")
+    view.title:SetPoint("TOPLEFT",18,-14); view.title:SetPoint("RIGHT",-18,0); view.title:SetJustifyH("LEFT")
+    view.scroll=CreateFrame("ScrollFrame",nil,card,"UIPanelScrollFrameTemplate")
+    view.scroll:SetPoint("TOPLEFT",18,-46); view.scroll:SetPoint("BOTTOMRIGHT",-32,50)
+    view.inner=CreateFrame("Frame",nil,view.scroll)
+    view.inner:SetSize(1,1); view.scroll:SetScrollChild(view.inner)
+    view.scroll:SetScript("OnSizeChanged",function()
+        if view.topic and view.drawn~=innerWidth(view) then H.Draw(view) end
     end)
-    open:SetPoint("BOTTOMLEFT",12,12)
-    view.open=open
-    view.prompts=Theme.CreateButton(card,T("HELP_PROMPTS"),200,24,"default",function()
-        if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then ns.UI.CopyWindow:ShowText(ns.UI.AIHelp.prompt(view.topic),T("HELP_PROMPTS")) end
-    end)
-    view.prompts:SetPoint("LEFT",open,"RIGHT",8,0)
-    -- QA-075: the way to the download stands where the Companion is explained
-    view.link=Theme.CreateButton(card,T("HELP_LINK"),200,24,"default",function()
-        if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then ns.UI.CopyWindow:ShowText(ns.constants.COMPANION_URL or "",T("HELP_LINK")) end
-    end)
-    view.link:SetPoint("LEFT",open,"RIGHT",8,0)
+    for i=1,3 do
+        local b
+        b=Theme.CreateButton(card,"",190,26,i==1 and "primary" or "default",function()
+            if b.act=="page" then S.Select(H.topic(view.topic).page)
+            elseif b.act then ACTS[b.act][2](view) end
+        end)
+        b:SetPoint("BOTTOMLEFT",14+(i-1)*198,12); b:Hide()
+        view.acts[i]=b
+    end
 end
 local function refresh(view)
     local ui=type(OmniViewDB)=="table" and type(OmniViewDB.ui)=="table" and OmniViewDB.ui or {}

@@ -3,7 +3,7 @@
 ## Notes: Local journal of your own gameplay with a free workspace and HUD. Beta.
 ## Category: Data Export
 ## Author: GreenTOASTY
-## Version: 0.2.75
+## Version: 0.2.76
 ## X-OmniView-Compat: 1
 ## IconTexture: Interface\AddOns\OmniView\Media\Logo
 ## X-License: GPL-3.0
@@ -67,6 +67,7 @@ Workspace/HistoryCodec.lua
 Workspace/History.lua
 Workspace/LogEvents.lua
 Workspace/Query.lua
+Workspace/Brief.lua
 Workspace/Intervals.lua
 Workspace/Triggers.lua
 Workspace/Conditions.lua
@@ -79,6 +80,7 @@ Workspace/Spec.lua
 Workspace/FieldHelp.lua
 Workspace/LibraryTree.lua
 Workspace/Simple.lua
+Workspace/Change.lua
 Workspace/Canvas.lua
 Workspace/Freeform.lua
 Workspace/Layout.lua
@@ -91,6 +93,7 @@ UI/WorkspaceTheme.lua
 UI/WorkspaceChrome.lua
 UI/ReloadButton.lua
 UI/Locale.lua
+UI/CompanionNote.lua
 UI/Tips.lua
 UI/Tree.lua
 UI/Standalone.lua
@@ -101,12 +104,15 @@ UI/WorkspaceMapView.lua
 UI/WorkspaceModelView.lua
 UI/WorkspaceCanvasView.lua
 UI/WorkspaceTurn.lua
+UI/WorkspaceRoom.lua
 UI/WorkspacePages.lua
 UI/WorkspaceMapEditor.lua
 UI/WorkspaceMapLayerEditor.lua
 UI/WorkspaceShare.lua
 UI/WorkspaceWhen.lua
 UI/WorkspaceBoard.lua
+UI/WorkspaceData.lua
+UI/WorkspaceUndo.lua
 UI/Tour.lua
 UI/Lessons.lua
 UI/HelpView.lua

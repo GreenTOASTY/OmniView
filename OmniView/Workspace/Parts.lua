@@ -221,10 +221,15 @@ end
 -- and the axis. Same places as before they became parts.
 local TIMER_PARTS={"btnStart","btnPause","btnResume","btnStop"}
 P.TIMER_PARTS=TIMER_PARTS
-function P.innerRects(kind,c,a,w,def,item)
+function P.innerRects(kind,c,a,w,def,item,out0,h)
     local out={}
     local function put(id,x,y,bw,bh,align,hide) out[id]={x=x,y=y,w=math.max(1,bw),h=math.max(1,bh),align=align,attached=true,hide=hide or nil} end
-    if def and def.interaction and def.interaction.toggle then put("toggle",w-94,28,86,21,"CENTER") end
+    if def and def.interaction and def.interaction.toggle then 
+        local meta,title=out0 and (out0.meta or out0.period),out0 and out0.title
+        local bw=math.min(P.SWITCH_W,w-4)
+        local y=meta and meta.y+meta.h/2-P.SWITCH_H/2 or title and title.y+title.h+2 or 2
+        put("toggle",math.max(2,w-bw-(w>=110 and 8 or 2)),y,bw,P.SWITCH_H,"CENTER",not meta and h and y+P.SWITCH_H+20>h)
+    end
     if a then
         local third=a.w/3
         put("axisFirst",a.x,a.y,third,a.h,"LEFT"); put("axisTop",a.x+third,a.y,third,a.h,"CENTER"); put("axisLast",a.x+2*third,a.y,third,a.h,"RIGHT")
@@ -239,7 +244,12 @@ function P.innerRects(kind,c,a,w,def,item)
         put("figNames",c.x,c.y+c.h-16,c.w,16,"CENTER",not group)
         put("figTime",c.x,c.y+c.h-28,c.w*0.4,14,"LEFT",group); put("figRace",c.x+c.w*0.4,c.y+c.h-28,c.w*0.6,14,"LEFT",group)
         put("figLook",c.x,c.y+c.h-14,c.w,14,"LEFT",group)
-        for i,id in ipairs({"figLeft","figRight","figOut","figIn"}) do put(id,c.x+c.w-(4-i)*24-22,c.y+c.h-48,22,20,nil,off) end
+        -- too small for its texts and buttons: only the figure
+        for i,id in ipairs({"figLeft","figRight","figOut","figIn"}) do put(id,c.x+c.w-(4-i)*24-22,c.y+c.h-48,22,20,nil,off or c.h<72 or c.w<98) end
+        if c.h<72 or c.w<60 then for _,id in ipairs({"figNames","figTime","figRace","figLook"}) do out[id].hide=true end end
+        if c.h<44 or c.w<98 then out.figPrev.hide,out.figNext.hide=true,true end
+        if c.w<98 then out.figName.x,out.figName.w=c.x,math.max(1,c.w) end
+        if c.h<44 then out.figName.hide=true end
     elseif kind=="timer" then
         local columns=c.w>=232 and 4 or 2
         local rows=4/columns
@@ -288,7 +298,7 @@ local function resolveInner(out,item,kind,w,h,def,stored)
         for i,piece in ipairs(canvasItems(def) or {}) do
             if piece.type=="model" then chart=out.pieces[i]; inner=P.innerRects("model",chart,nil,w,{model=piece.model},item); break end
         end
-    else inner=P.innerRects(kind,chart,axis,w,def,item) end
+    else inner=P.innerRects(kind,chart,axis,w,def,item,out,h) end
     if not inner then return end
     for id,r in pairs(inner) do
         local own=stored and stored[id]
@@ -302,6 +312,17 @@ local function resolveInner(out,item,kind,w,h,def,stored)
         end
         if home and home.hide and (not r.own or P.GROUPED[id]=="chart") then r.hide=true end
         out[id]=r
+    end
+    -- R4-200: larger letters below a chart get a higher line there, the chart gives way
+    if axis and chart and not axis.hide then
+        local need=axis.h
+        for _,id in ipairs({"axisFirst","axisTop","axisLast"}) do local r=out[id]; if r and not r.own and not r.hide and r.fontSize then need=math.max(need,r.fontSize+3) end end
+        need=math.min(need,axis.h+chart.h*0.4)
+        if need>axis.h then
+            axis.y,axis.h=axis.y-(need-axis.h),need
+            if chart.y+chart.h>axis.y and chart.y<axis.y then chart.h=math.max(1,axis.y-chart.y) end
+            for _,id in ipairs({"axisFirst","axisTop","axisLast"}) do local r=out[id]; if r and not r.own then r.y,r.h=axis.y,axis.h end end
+        end
     end
 end
 
@@ -377,18 +398,37 @@ local function splitMeta(out,unit,explicit)
 end
 -- Resolved arrangement for drawing: {id={x,y,w,h (pixels),align,hide}} plus labels and values.
 -- Order: the item's own arrangement, else the definition's (component/2), else the defaults.
+-- R4-197: the switch of an element stands beside its second line; without that line the chart makes room for it
+P.SWITCH_W,P.SWITCH_H=86,18
+function P.roomForSwitch(out,def,w,h)
+    if not (type(def)=="table" and def.interaction and def.interaction.toggle) then return end
+    local meta,chart=out.meta,out.chart
+    local bw=math.min(P.SWITCH_W,w-4)
+    if meta then
+        local right=w-bw-8
+        if meta.x+meta.w>right-6 then meta.w=math.max(1,right-6-meta.x) end
+    elseif chart and chart.y+P.SWITCH_H+20<=h then
+        local top=math.max(chart.y,out.title and out.title.y+out.title.h+2 or 2)+P.SWITCH_H+2
+        chart.h=math.max(1,chart.y+chart.h-top); chart.y=top
+    end
+end
+function P.layout(kind,w,h,def)
+    local list=P.defaults(kind,w,h)
+    P.roomForSwitch(list,def,w,h)
+    return list
+end
 function P.resolve(item,kind,w,h,def)
     local stored=type(item)=="table" and type(item.parts)=="table" and item.parts or defParts(def)
     local out={labels={},values={},arrows={},bgHidden=stored and stored.bgHidden==true}
     resolveValues(out,item,def,w,h)
     resolvePieces(out,item,def,w,h)
     if not stored then
-        for id,r in pairs(P.defaults(kind,w,h)) do out[id]={x=r.x,y=r.y,w=r.w,h=r.h,align=r.align} end
+        for id,r in pairs(P.layout(kind,w,h,def)) do out[id]={x=r.x,y=r.y,w=r.w,h=r.h,align=r.align} end
         splitMeta(out)
         resolveInner(out,item,kind,w,h,def,nil)
         return out,false
     end
-    local defaultLayout=P.defaults(kind,w,h)
+    local defaultLayout=P.layout(kind,w,h,def)
     local defaults=not (item and item.parts) and defaultLayout or {}
     local menu=stored.menu
     if menu then
@@ -435,12 +475,12 @@ local function rectCopy(r)
     return {x=r.x,y=r.y,w=r.w,h=r.h,align=r.align,hide=r.hide,deleted=r.deleted,text=r.text,color=r.color,bg=r.bg,bgHidden=r.bgHidden,direction=r.direction,z=r.z,icon=r.icon,fontSize=r.fontSize,rot=r.rot,follow=r.follow}
 end
 -- gives the main parts that only follow their usual place a rectangle of their own
-function P.settle(parts,kind,w,h)
+function P.settle(parts,kind,w,h,def)
     local defaults
     for _,id in ipairs(P.KINDS[kind] or P.KINDS.metric) do
         local r=parts[id]
         if type(r)=="table" and r.follow and not INNER_ID[id] then
-            defaults=defaults or P.defaults(kind,w,h)
+            defaults=defaults or P.layout(kind,w,h,def)
             local d=defaults[id]
             local m=d and P.toMille(d.x,d.y,d.w,d.h,w,h) or {x=20,y=20,w=600,h=200}
             r.x,r.y,r.w,r.h,r.align,r.follow=m.x,m.y,m.w,m.h,r.align or d and d.align,nil
@@ -453,7 +493,7 @@ function P.ensure(item,kind,w,h,def)
     if type(item.parts)=="table" then
         local parts=item.parts
         parts.labels=parts.labels or {}
-        P.settle(parts,kind,w,h)
+        P.settle(parts,kind,w,h,def)
         ensurePieces(parts,def)
         if kind=="canvas" and not parts.chart then
             parts.chart=rectCopy(dp and dp.chart) or {x=0,y=0,w=P.UNIT,h=P.UNIT}
@@ -493,7 +533,7 @@ function P.ensure(item,kind,w,h,def)
         for i,a in ipairs(dp.arrows or {}) do parts.arrows[i]=rectCopy(a) end
     end
     ensurePieces(parts,def)
-    local defaults=P.defaults(kind,w,h)
+    local defaults=P.layout(kind,w,h,def)
     local menu=defaults.menu or {x=math.max(0,w-25),y=4,w=22,h=17}
     parts.menu=rectCopy(dp and dp.menu) or P.toMille(menu.x,menu.y,menu.w,menu.h,w,h)
     for _,id in ipairs(P.KINDS[kind] or P.KINDS.metric) do
@@ -510,7 +550,7 @@ function P.ensure(item,kind,w,h,def)
             parts[id]={x=20,y=20,w=600,h=200,hide=true}
         end
     end
-    P.settle(parts,kind,w,h)
+    P.settle(parts,kind,w,h,def)
     splitMeta(parts,true,dp~=nil and dp.meta~=nil)
     item.parts=parts
     return parts
@@ -770,6 +810,24 @@ function P.removeArrow(item,index)
     return true
 end
 function P.reset(item) item.parts=nil end
+-- R4-198: names, values, headings and axis texts of a chart that the player arranged one by one
+function P.apart(item,kind)
+    for _,id in ipairs(P.INNER[kind] or {}) do
+        local r=P.GROUPED[id] and P.stored(item,id)
+        if r and not r.follow then return true end
+    end
+    return false
+end
+-- They go back into the chart and follow it again; colour, size, wording and what is hidden stay.
+function P.join(item,kind,w,h,def)
+    if not P.apart(item,kind) then return false end
+    local parts=P.ensure(item,kind,w,h,def)
+    for _,id in ipairs(P.INNER[kind]) do
+        local r=P.GROUPED[id] and parts[id]
+        if r then r.follow,r.rot,r.z=true,nil,nil end
+    end
+    return true
+end
 -- R4-190: only the figure, the chart or the number, without any text, button, frame or background. Texts and arrows
 -- the player added stay; "standard arrangement" brings everything back.
 function P.only(item,kind,w,h,def)

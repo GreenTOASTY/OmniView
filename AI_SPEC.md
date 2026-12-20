@@ -1,10 +1,14 @@
 # OmniView component specification
 OmniView is an add-on for World of Warcraft (client "Forever") that records my play and shows it. You design a display element for it as JSON; I paste it into the game (Workspace > Component library > Import), where OmniView checks it and draws it live from my own data.
+## ALWAYS a visible draft first, JSON only after my yes
+1. Your FIRST answer to a wish is only a draft I can SEE: an interactive preview (artifact, canvas), else HTML, SVG or an image; only if your chat can show none of these, a sketch of characters. Words alone are no draft. Draw the element as it will look in the game: shape, colours, places, title, sample values.
+2. Ask in one sentence whether it fits. Stop and wait for my answer.
+3. Changes: a new draft. After my yes: the JSON. An import error I send: correct the JSON at once.
 Answer me in the language of my wish, in simple words, and write every visible text of the element (titles, labels, column heads) in that language. Only this specification is English, to keep it short.
-Add-on version 0.2.75. Full reference with every field of every source: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. If you can browse, open it when a field is missing here; if its version differs, this text wins.
+Add-on version 0.2.76. Full reference with every field of every source: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it if you can browse and a field is missing here; this text wins.
 ## How it works
 Everything that happened is a row in a SOURCE (kills, money, list:instance.lockouts ...) with a time t. A QUERY picks one source, filters rows ("where"), optionally groups them ("group") and calculates one MEASURE per group. A FORMULA combines queries without group into one number. A component shows this in one VIEW; view "canvas" combines any number of texts, values, tables, charts, buttons and figures freely in ONE element. Displays refresh every second by themselves.
-You never see my data: do not invent values or ask for them, describe them as queries. Elements only show and filter; nothing can cast, buy, move or send something in the game, and there are no forecasts.
+You never see my data: do not invent values or ask for them, describe them as queries. Elements only show and filter: no casting, buying, moving, sending, no forecasts.
 ## Method
 1. What is asked: how many, how much, latest state, what runs out when, a ranking, a course over time, a place?
 2. Find the source in DATA by meaning. State of now ("what do I have, where am I locked") = rows with ["current","eq",true] in list: sources, or agg "latest". Things that happened = count/sum over a range.
@@ -13,7 +17,7 @@ You never see my data: do not invent values or ask for them, describe them as qu
 If no source in DATA, RAW or the reference holds it, say plainly that the game does not provide this information and name the closest thing that is recorded. Never call something impossible for another reason; if only a field name is missing, ask me to copy it from the in-game library.
 ## Patterns
 - Locked dungeons and raids with time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
-- New instances in the last hour (the client allows 5, for all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
+- New instances in the last hour (max 5, all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
 - What runs out when (sources with endsAt: auras, raw:cooldown.start, raw:economy.mail, raw:economy.auction): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
 - What is something now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
 - Latest word: hearthstone {"source":"raw:player.bind","range":{"last":"all"},"measure":{"agg":"latest","field":"location"}}.
@@ -21,20 +25,19 @@ If no source in DATA, RAW or the reference holds it, say plainly that the game d
 - Per hour of play: {"op":"per_hour","args":[F]}. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".
 - Show several texts of an entry: group by up to 3 fields, or a canvas table with formula columns.
-- Buttons: canvas controls set a variable; queries, periods, formulas and visibility read it.
 ## Output
-Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null. For an open design wish, first suggest a layout in two or three sentences; if I ask for JSON only, return just the block.
+Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null.
 Check EVERY query, also in canvas pieces, series, table columns, formulas, refs and rules: canvas chart query.group MUST be one of day/hour/minute/weekday/session (categories go into a canvas table or a bar/pie); formula queries have no group; every field exists in ITS source, for joins left in query.source (or linkN.FIELD), right in joins[i].source, same type and meaning. money already has cause, target, npc, quest, itemID, map; use these before joining.
 ## Views
 metric, list, bar, line, table, timeline, map, heatmap, histogram, scatter, boxplot, sankey, network, pie, canvas, timer, model
 ## Component
-Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query. component/1 = older format without the keys of component/2.
+Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query..
 pie = 6 largest groups plus "other". line = values over time. table = key, value, count, share. timeline = single events on a time axis, group optional (names the event), limit = page size 1..500; wheel pages.
 map = places of kills (query source kills; where, range) or a static "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Or omit query and route and use "liveMap":{"path":true,"combat":true,"gold":true} (current character and area) or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend).
 LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where}. points: query (source with map,x,y), display each/cluster, size 4..24, show (tooltip field). cells: query, cells 5..60, numbers:true.
 Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep map and outline when editing. Marks: "layer":{"version":1,"map":UIMAPID,"pins":[{"x":10000,"y":25000,"shape":"diamond","color":"amber","label":"Start"}],"edges":[{"from":1,"to":2,"arrow":true}]}; 0..100000; square/diamond/cross; amber/cyan/rose/white; max 60 pins, 100 edges.
 ## STYLE
-accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), text (title), background (card). Colours #rrggbb.
+accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card). Colours #rrggbb.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise.
 - "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}.
@@ -57,7 +60,7 @@ package/1: omniview, name, components (up to 24), imports into the open workspac
 MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
 "clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds, ticks by itself; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.
-GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max 24), or a list of up to 3 of these (key "Zone · Name"). Per minute: "group":"minute","sort":"key","limit":60, "range":{"hours":1}; empty minutes count 0.
+GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max 24), or a list of up to 3 of these (key "Zone · Name"). Empty minutes count 0.
 RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.
 Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max 12; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.
 Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. "unique":F drops mirrored pairs. Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.
@@ -214,10 +217,9 @@ copper copper/count copper/h count count/h countdown datetime item map npc numbe
 ## LIMITS
 JSON 262144 bytes, depth 48; formula nodes 200, depth 12; condition depth 6.
 ## EXAMPLES
-{"omniview":"workspace/2","name":"Farm overview","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"farm-count","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"farm-count","title":"Kills today","view":"metric","formula":{"query":{"source":"kills"}}}]}
-{"omniview":"component/2","id":"loot-gold-map","title":"Loot gold by location","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"],["income","gt",0]],"measure":{"agg":"sum","field":"income"}}}
-Canvas with a button that steps through the period, a value, a chart over time and a table:
-{"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"chart","x":0,"y":140,"w":1000,"h":380,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"day","measure":{"agg":"sum","field":"income"}}},{"type":"table","x":0,"y":540,"w":1000,"h":460,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}
+{"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"loot-map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"loot-map","title":"Loot gold","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"]],"measure":{"agg":"sum","field":"income"}}}]}
+Canvas with a button that steps through the period, a value and a table:
+{"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"table","x":0,"y":140,"w":1000,"h":860,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}
 ## Registered raw schemas
 raw:group.member*: num class level; text guid name realm role state unit; bool current online
 raw:player.bind*: text location trigger
@@ -1071,4 +1073,6 @@ yesterdayHK: Your honorable kills of yesterday.
 yesterdayHonor: Your honor of yesterday.
 z: Your height in the world in hundredths of a yard.
 zone: Name of the zone.
+## Remember
+First answer = only the visible draft, no JSON.
 ## My wish:

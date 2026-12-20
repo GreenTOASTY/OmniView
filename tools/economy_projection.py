@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from itertools import combinations
 import re
+from characters import Characters
 from journal_archive import REMOVED, kept_contract, packed, require
 from repeats import full
 
@@ -20,10 +21,13 @@ class Event:
 
 def events(catalog, rows, *, kinds=None):
     fields = {k: [spec.split(":")[0] for spec in v["fields"]] for k, v in catalog.items()}
+    people = Characters()      # R4-192: a character with several numbers is one
     for seq, (kind, at, session, actor, *values) in enumerate(full(rows), 1):
+        if kind in ("identity.actor@1", "identity.observed@1"):
+            people.add(seq if kind == "identity.actor@1" else actor, dict(zip(fields[kind], values)))
         if kind == REMOVED or kinds is not None and kind not in kinds:
             continue
-        yield Event(seq, kind, None if at is False else at, session, actor,
+        yield Event(seq, kind, None if at is False else at, session, people.of(actor),
                     {k: v for k, v in zip(fields[kind], values) if v is not None})
 
 

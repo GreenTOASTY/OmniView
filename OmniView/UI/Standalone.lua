@@ -30,7 +30,7 @@ S.NAV_ORDER={"workspace","hud","recording","storage","export","options","help"}
 function S.workspaceState()
     local n=ns.WorkspaceSpec.savedState()
     if type(n.workspaces)~="table" or #n.workspaces==0 then
-        n.workspaces,n.active,n.next={{id=1}},1,2
+        n.workspaces,n.active,n.next={{id=1,items={}}},1,2
     end
     return n
 end
@@ -104,7 +104,7 @@ function S.workspaceRoom() return #S.visibleWorkspaces()<S.MAX_WORKSPACES end
 function S.addWorkspace(name)
     local n=S.workspaceState()
     if not S.workspaceRoom() then return nil end
-    local ws={id=n.next,name=name}
+    local ws={id=n.next,name=name,items={}}
     n.next=n.next+1
     n.workspaces[#n.workspaces+1]=ws
     n.active=ws.id
@@ -321,15 +321,15 @@ local function applyStarter(ws,id)
     return ns.WorkspaceSpec.applyStarter(ws,id,ns.Locale.lang(),ns.WorkspaceMapView.hereMap)
 end
 
-function S.NewWorkspace(starter,empty)
+-- R4-195 (owner 20.12.2026): a new workspace is empty or one of the templates; the old standard page is gone.
+function S.NewWorkspace(starter)
     local ws=S.addWorkspace()
     if not ws then return nil end
-    if empty then ws.items={} end
     if starter then applyStarter(ws,starter) end
     S.RefreshTabs(); S.Select("workspace")
     return ws
 end
--- Swap only the untouched standard tab on first setup. A later setup reuses
+-- Swap only the untouched first tab (empty, or the standard page of earlier versions) on first setup. A later setup reuses
 -- visible starter tabs and leaves any player-created page in place.
 local function untouchedWorkspace()
     local state,Spec,L=S.workspaceState(),ns.WorkspaceSpec,ns.WorkspaceLayout
@@ -341,7 +341,7 @@ local function untouchedWorkspace()
         local page=ws.pages[1]
         if #ws.pages~=1 or page.name or page.layout~="grid" or next(page.notes or {}) then return end
     end
-    if ws.items then
+    if ws.items and #ws.items>0 then
         local defaults=L.ensure(Spec.items({}),function(item) return L.kindOf(Spec.get(item.ref)) end)
         if #ws.items~=#defaults then return end
         for i,item in ipairs(ws.items) do
@@ -388,12 +388,11 @@ end
 function S.OpenNewWorkspaceMenu(anchor)
     local Spec=ns.WorkspaceSpec
     local full=not S.workspaceRoom()
-    local entries={{T("WS_NEW_STD"),function() S.NewWorkspace(nil) end,not full}}
+    local entries={{T("WS_NEW_EMPTY"),function() S.NewWorkspace() end,not full}}
     local lang=ns.Locale.lang and ns.Locale.lang() or "de"
     for _,st in ipairs(Spec and Spec.STARTERS or {}) do
         entries[#entries+1]={T("WS_NEW_STARTER",lang=="en" and st.en or st.de),function() S.NewWorkspace(st.id) end,not full}
     end
-    entries[#entries+1]={T("WS_NEW_EMPTY"),function() S.NewWorkspace(nil,true) end,not full}
     return S.BoardPopup(anchor or S.header.add,entries)
 end
 function S.RefreshTabs()
@@ -638,6 +637,7 @@ end
 function S.Show(id)
     if not S.frame then build() end
     S.frame:Show()
+    if type(OmniViewDB)=="table" and type(time)=="function" then OmniViewDB.windowSeen=time() end -- see P.startEarly
     S.Select(id or S.active or "workspace")
     -- R4-80: the first setup comes once, the first time the window opens
     local setup=ns.UI.Setup

@@ -571,6 +571,7 @@ function M.create(parent,t,menu,events,formatHeat)
             end
             label:ClearAllPoints()
             label:SetPoint("TOPLEFT",map,"TOPLEFT",p.left,-p.top)
+            label.mapX,label.mapY=p.left,p.top+math.min(h,boxH)/2
             label:SetSize(math.min(w,boxW),math.min(h,boxH))
             if gold then
                 local value=string.format("%d.%04d",math.floor(p.amount/10000),p.amount%10000)
@@ -588,6 +589,18 @@ function M.create(parent,t,menu,events,formatHeat)
         for i=#clusters+1,#pool do pool[i]:Hide() end
     end
     root.moneyLabels,root.combatLabels=moneyLabels,combatLabels
+    -- R4-197: names of the own pins first, then gold, fights and the numbers of the layers
+    local function declutter()
+        local list={}
+        for _,frame in ipairs(pins) do
+            if frame:IsShown() and (frame.label:GetText() or "")~="" then list[#list+1]={frame.label,frame.hitX+6,frame.hitY+12+1+ns.WorkspaceRoom.size(frame.label,11)/2} end
+        end
+        for _,pool in ipairs({moneyLabels,combatLabels}) do
+            for _,label in ipairs(pool) do if label:IsShown() and rawget(label,"mapX") then list[#list+1]={label,label.mapX+ns.WorkspaceRoom.width(label)/2,label.mapY} end end
+        end
+        for _,text in ipairs(drawer and rawget(drawer,"texts") or {}) do if rawget(text,"mapX") then list[#list+1]={text,text.mapX,text.mapY} end end
+        ns.WorkspaceRoom.clear(list)
+    end
     -- Trails and layers depend on the visible part: drawn after every move that ends.
     -- dragging: detail and thickness stay as they are until the mouse button is released
     drawLines=function(dragging)
@@ -606,6 +619,7 @@ function M.create(parent,t,menu,events,formatHeat)
         end
         drawer:draw(list,{width=width*zoom,height=height*zoom,vw=vw,vh=vh,left=offsetX,top=offsetY,keep=keep,dragging=dragging,
             thick=M.routeThickness(vw,vh,map)})
+        declutter()
     end
     -- QA-079: what the colours of the grid mean. Same colours and scale as the cells.
     local function heatColor(value,weight)
@@ -749,6 +763,7 @@ function M.create(parent,t,menu,events,formatHeat)
         drawLayer(group.layer,width,height)
         drawReadings(moneyLabels,group.coins,width,height,true)
         drawReadings(combatLabels,group.fights,width,height,false)
+        declutter()
     end
 
     -- R4-23: in fill mode the header lies on a dark strip over the map

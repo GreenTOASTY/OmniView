@@ -12,6 +12,7 @@ import random
 import re
 import time
 
+from characters import Characters
 from state_topics import FIELDS as QUERY_FIELDS, KINDS as QUERIES
 from journal_archive import (CONTEXT, REMOVED, SEGMENT, Rows, compile_catalog, from_saved, packed, producer, require,
                              validate)
@@ -150,31 +151,22 @@ class Merged:
         return self.span(0, self.total)
 
 
-def character_key(catalog, row):
-    """Region/GUID of an identity.actor row, as Journal/Runtime.lua (guidKey) tells characters apart; None without."""
-    fields = [f.split(":")[0] for f in catalog["identity.actor@1"]["fields"]]
-    values = dict(zip(fields, row[4:]))
-    guid = values.get("guid")
-    return (str(values.get("region") or "?") + "/" + guid) if isinstance(guid, str) and guid else None
-
-
 def actor_maps(sources, offsets, catalog):
     """Per journal: moved character row -> character row of the same character in an earlier journal, and back."""
-    first, maps, backs = {}, [], []
+    people, maps, backs = Characters(), [], []
     if "identity.actor@1" not in catalog:
         return [{} for _ in sources], [{} for _ in sources]
+    names = [f.split(":")[0] for f in catalog["identity.actor@1"]["fields"]]
     for source, offset in zip(sources, offsets):
         mapping = {}
         for at, row in enumerate(source.rows, 1):
             if row[0] != "identity.actor@1":
                 continue
-            key = character_key(catalog, row)
-            if key is None:
-                continue
-            if key in first and first[key] < offset + 1:
-                mapping[offset + at] = first[key]
-            else:
-                first.setdefault(key, offset + at)
+            first = people.add(offset + at, dict(zip(names, row[4:])))
+            # two numbers inside one journal stay two numbers here, so that every row can be moved back exactly;
+            # all readers treat them as one character (characters.py)
+            if first <= offset and first not in mapping.values():
+                mapping[offset + at] = first
         maps.append(mapping)
         backs.append({v: k for k, v in mapping.items()})
     return maps, backs

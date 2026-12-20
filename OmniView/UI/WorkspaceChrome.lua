@@ -76,6 +76,18 @@ C.GLYPHS={
             line(f,5*math.cos(a),5*math.sin(a),8.5*math.cos(a),8.5*math.sin(a),2.4)
         end
     end,
+    undo=function(f)
+        local pts={}
+        for i=0,8 do local a=math.pi*(1.15-1.5*i/8); pts[#pts+1]={5*math.cos(a),5*math.sin(a)-1} end
+        for i=1,8 do line(f,pts[i][1],pts[i][2],pts[i+1][1],pts[i+1][2]) end
+        line(f,-5,0,-7.5,4.5); line(f,-5,0,-0.5,1.5)
+    end,
+    redo=function(f)
+        local pts={}
+        for i=0,8 do local a=math.pi*(1.15-1.5*i/8); pts[#pts+1]={-5*math.cos(a),5*math.sin(a)-1} end
+        for i=1,8 do line(f,pts[i][1],pts[i][2],pts[i+1][1],pts[i+1][2]) end
+        line(f,5,0,7.5,4.5); line(f,5,0,0.5,1.5)
+    end,
     chevron=function(f) line(f,-3.5,1.8,0,-1.8,1.4); line(f,0,-1.8,3.5,1.8,1.4) end,
     grid=function(f) for _,p in ipairs({{-3,3},{3,3},{-3,-3},{3,-3}}) do box(f,p[1],p[2],4,4) end end,
     canvas=function(f) poly(f,{{-6,5},{6,5},{6,-5},{-6,-5}},1.2); box(f,-1,1,4,3) end,

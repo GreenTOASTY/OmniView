@@ -39,8 +39,14 @@ local TEXT={
         EX_Q_TECHNICAL="Wo gab es Aufzeichnungslücken?",
         EX_Q_ON="Quellen dabei",EX_Q_PART="Teilweise · fehlt: %s",EX_Q_OFF="Fehlt: %s",EX_Q_EMPTY="Im Zeitraum fehlen Daten: %s",
         EX_PERIOD_TEXT="%s bis %s",EX_PSEUDO="Namen pseudonymisieren",
+        EX_BRIEF="Textpakete …",EX_BRIEF_TIP="Ein Thema und einen Charakter wählen. Das Paket deckt den gewählten Zeitraum in einem kopierbaren Text ab.",
+        EX_BRIEF_WAIT="Die Spieldaten werden noch geladen. Versuche es gleich erneut.",
+        EX_BRIEF_COPY="Ein Text (%s). Mit Strg+C kopieren und in die KI einfügen.",
         EX_RUN="KI-Export erstellen",EX_EXTENDED="Erweiterter Export …",EX_ASK_AI="Hilfe zum KI-Export",
         EX_SPLIT_TIP="Größere Zeiträume kannst du in Teilen im selben Chat auswerten. Das geht auch ohne Abo und Companion, wenn deine KI Textchats im Gastmodus anbietet.",
+        EX_BUSY="Wird berechnet … %d %%",EX_BUSY_BUILD="Erstelle Teile … %d %% · Abbrechen",EX_BUSY_WAIT="Bitte kurz warten: OmniView rechnet noch aus, wie groß dein Export wird. Danach wird der Knopf frei.",
+        EX_BUSY_PARTS="OmniView schreibt gerade alle Teile. Ein Klick auf den Knopf bricht ab.",
+        EX_MANY="Etwa %s Teile. Das ist zu viel zum Kopieren: Wähle einen kürzeren Zeitraum oder weniger Themen, oder nimm mit „<“ nur die neuesten Teile. Alles auf einmal gibt es als Datei über „%s“.",
         EX_FITTING="Prüfe den gewählten Zeitraum …",EX_EMPTY="Für diese Quellen liegen im gewählten Zeitraum keine Ereignisse vor.",
         EX_NO_OPTIMUM="Die aufgezeichneten Einträge sind für eine Chatnachricht zu groß. Wähle weniger Quellen oder nutze den erweiterten Export.",
         EX_FAILED="Export fehlgeschlagen: %s",EX_CHANGED="Die Auswahl hat sich geändert. Wähle den Zeitraum erneut.",
@@ -70,8 +76,9 @@ local TEXT={
         EX_ARCHIVE_NONE="Das Archiv fehlt im Spiel. Über „%s“ exportiert der Companion diese Sitzungen.",
         EX_ARCHIVE_LOST="%s Einträge dieser Sitzungen hat nur noch der Companion („%s“).",
         DLG_TITLE="Erweiterter Export mit dem OmniView Companion",
-        DLG_TEXT="Größere Exporte, archivierte Daten und Dateien erstellt der OmniView Companion (Windows) außerhalb des Spiels. Add-ons dürfen keine Webseiten öffnen: Der Link unten ist markiert, mit Strg+C kopieren und im Browser einfügen.\n\nWähle Text (für den Chat mit einer KI) oder SQLite-Datenbank (eine Datei mit allen Einzelheiten des Zeitraums). Das Spiel speichert den Auftrag beim Neuladen der Oberfläche; ein laufender Companion erledigt ihn dann von selbst, ohne dass du WoW schließen musst.",
+        DLG_TEXT="Größere Exporte, archivierte Daten und Dateien erstellt der OmniView Companion (Windows) außerhalb des Spiels.\n\n%sWähle Text (für den Chat mit einer KI) oder SQLite-Datenbank (eine Datei mit allen Einzelheiten des Zeitraums). Das Spiel speichert den Auftrag beim Neuladen der Oberfläche; ein laufender Companion erledigt ihn dann von selbst, ohne dass du WoW schließen musst.",
         DLG_RETRY="Jetzt Oberfläche neu laden",DLG_CLOSE="Schließen",
+        DLG_GET="Noch nicht installiert? Der Link unten ist markiert: mit Strg+C kopieren und im Browser einfügen, der Download startet sofort.\n\n",
         DLG_QUEUED="Auftrag angelegt. Bleibt dieses Fenster offen, nach dem Kampf neu laden oder /reload eingeben. Ein laufender Companion erledigt den Auftrag danach von selbst.",
         DLG_QUEUE_RELOAD="Text-Auftrag und neu laden",
         DLG_QUEUE_SQLITE="SQLite-Auftrag und neu laden",
@@ -109,8 +116,14 @@ local TEXT={
         EX_Q_TECHNICAL="Where were there gaps in the recording?",
         EX_Q_ON="Sources included",EX_Q_PART="Partial · missing: %s",EX_Q_OFF="Missing: %s",EX_Q_EMPTY="No data in period: %s",
         EX_PERIOD_TEXT="%s to %s",EX_PSEUDO="Pseudonymize names",
+        EX_BRIEF="Text packages …",EX_BRIEF_TIP="Choose a topic and character. The package covers the selected period in one copyable text.",
+        EX_BRIEF_WAIT="Game data is still loading. Try again shortly.",
+        EX_BRIEF_COPY="One text (%s). Copy with Ctrl+C and paste it into your AI.",
         EX_RUN="Create AI export",EX_EXTENDED="Extended export …",EX_ASK_AI="AI export help",
         EX_SPLIT_TIP="Analyze longer periods in parts in the same chat. This also works without a subscription or the Companion if your AI offers guest text chats.",
+        EX_BUSY="Calculating … %d %%",EX_BUSY_BUILD="Creating parts … %d %% · Cancel",EX_BUSY_WAIT="One moment: OmniView is still working out how large your export will be. Then the button unlocks.",
+        EX_BUSY_PARTS="OmniView is writing all parts. Click the button to cancel.",
+        EX_MANY="About %s parts. That is too much to copy: choose a shorter period or fewer topics, or press \"<\" for only the newest parts. Everything at once is available as a file through \"%s\".",
         EX_FITTING="Checking the chosen period …",EX_EMPTY="There are no events from these sources in the selected period.",
         EX_NO_OPTIMUM="The recorded entries are too large for a chat message. Choose fewer sources or use the extended export.",
         EX_FAILED="Export failed: %s",EX_CHANGED="The selection changed. Select the period again.",
@@ -140,8 +153,9 @@ local TEXT={
         EX_ARCHIVE_NONE="The archive is missing in the game. With \"%s\" the Companion exports these sessions.",
         EX_ARCHIVE_LOST="Only the Companion still has %s records of these sessions (\"%s\").",
         DLG_TITLE="Extended export with the OmniView Companion",
-        DLG_TEXT="Larger exports, archived data and files are created by the OmniView Companion (Windows) outside the game. Add-ons may not open web pages: the link below is selected, copy it with Ctrl+C and paste it into your browser.\n\nChoose text (for a chat with an AI) or SQLite database (one file with every detail of the period). The game saves the order when the interface reloads; a running Companion then does it on its own, without closing WoW.",
+        DLG_TEXT="Larger exports, archived data and files are created by the OmniView Companion (Windows) outside the game.\n\n%sChoose text (for a chat with an AI) or SQLite database (one file with every detail of the period). The game saves the order when the interface reloads; a running Companion then does it on its own, without closing WoW.",
         DLG_RETRY="Reload interface now",DLG_CLOSE="Close",
+        DLG_GET="Not installed yet? The link below is selected: copy it with Ctrl+C and paste it into your browser, the download starts at once.\n\n",
         DLG_QUEUED="Order saved. If this window stays open, reload after combat or enter /reload. A running Companion then does the order on its own.",
         DLG_QUEUE_RELOAD="Text order and reload",
         DLG_QUEUE_SQLITE="SQLite order and reload",
@@ -156,7 +170,7 @@ local function dialog()
     Theme.CreateHeader(d,T("DLG_TITLE"),"")
     local text=Theme.CreateText(d,"GameFontHighlightSmall","text")
     text:SetPoint("TOPLEFT",16,-Theme.HEADER_HEIGHT-12); text:SetPoint("RIGHT",-16,0)
-    text:SetJustifyH("LEFT"); text:SetText(T("DLG_TEXT"))
+    text:SetJustifyH("LEFT")
     local link=CreateFrame("EditBox",nil,d,Theme.BACKDROP_TEMPLATE)
     link:SetSize(528,26); link:SetPoint("TOPLEFT",text,"BOTTOMLEFT",0,-14)
     Theme.ApplyBackdrop(link,"dark","accent")
@@ -166,6 +180,18 @@ local function dialog()
     link:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
     link:SetScript("OnEscapePressed",function(self) self:ClearFocus(); d:Hide() end)
     d.link=link
+    -- R4-205/R4-206: link and Windows notice only while the Companion is not installed
+    local warn=Theme.CreateText(d,"GameFontHighlightSmall","muted")
+    warn:SetPoint("TOPLEFT",link,"BOTTOMLEFT",0,-10); warn:SetPoint("RIGHT",-16,0); warn:SetJustifyH("LEFT")
+    warn:SetText(ns.UI.CompanionNote.text())
+    d.warn=warn
+    function d.fit()
+        local offer=not ns.UI.CompanionNote.installed()
+        text:SetText(T("DLG_TEXT",offer and T("DLG_GET") or "")); link:SetShown(offer); warn:SetShown(offer)
+        local function high(fs) return math.ceil(fs.GetStringHeight and tonumber(fs:GetStringHeight()) or 60) end
+        d:SetHeight(Theme.HEADER_HEIGHT+12+high(text)+(offer and 14+26+10+high(warn) or 0)+14+high(d.status)+46+8)
+        return offer
+    end
     local status=Theme.CreateText(d,"GameFontHighlightSmall","muted")
     status:SetPoint("BOTTOMLEFT",16,46); status:SetPoint("RIGHT",-16,0); status:SetJustifyH("LEFT")
     d.status=status
@@ -197,8 +223,10 @@ function S.ShowCompanionDialog()
     d.queue:SetLabel(T("DLG_QUEUE_RELOAD"))
     d.queueSqlite:SetLabel(T("DLG_QUEUE_SQLITE"))
     d.status:SetText(T("DLG_RELOAD_HINT"))
-    d.link:SetFocus()
-    d.link:HighlightText()
+    if d.fit() then
+        d.link:SetFocus()
+        d.link:HighlightText()
+    end
     return d
 end
 
@@ -336,6 +364,44 @@ local function build(view)
     chooseSessions=Theme.CreateButton(view,T("EX_SESSIONS"),150,24,"default",function() openSessions(chooseSessions) end)
     chooseSessions:SetPoint("LEFT",clearPeriod,"RIGHT",6,0)
     chooseSessions:SetTip(T("EX_SESSIONS_TIP"))
+
+    local packs
+    packs=Theme.CreateButton(view,T("EX_BRIEF"),135,24,"primary",function()
+        local P,B=ns.WorkspaceProvider,ns.WorkspaceBrief
+        local copy=ns.UI.CopyWindow
+        if not P.ensure() then
+            copy:ShowText("",T("EX_BRIEF"),T("EX_BRIEF_WAIT"))
+            return
+        end
+        local actors=B.characters()
+        if #actors==0 then copy:ShowText("",T("EX_BRIEF"),T("EX_EMPTY")); return end
+        local entries={}
+        local function open(topic,id)
+            local from,to=X.period()
+            local title=B.label(topic,L.lang())
+            local text,why=B.build(topic,id,from,to,X.sessions(),X.settings().pseudonymize,L.lang())
+            local message=text and T("EX_BRIEF_COPY",L.bytes(#text))
+                or T(why=="indexing" and "EX_BRIEF_WAIT" or why=="too-large" and "EX_TOO_LARGE" or "EX_EMPTY")
+            copy:ShowText(text or "",title,message)
+        end
+        for _,id in ipairs(B.TOPICS) do
+            local topic=id
+            local title=B.label(topic,L.lang())
+            if #actors==1 then entries[#entries+1]={title,function() open(topic,actors[1].id) end}
+            else
+                local choices={}
+                for _,entry in ipairs(actors) do
+                    local actor=entry
+                    choices[#choices+1]={actor.name or ("#"..actor.id),function() open(topic,actor.id) end}
+                end
+                entries[#entries+1]={title,sub=choices}
+            end
+        end
+        S.BoardPopup(packs,entries)
+    end)
+    packs:SetPoint("TOPRIGHT",0,-36)
+    packs:SetTip(T("EX_BRIEF_TIP"))
+    view.packs=packs
 
     local topicTitle=Theme.CreateText(view,"GameFontNormalSmall","muted")
     topicTitle:SetPoint("TOPLEFT",0,-36)
@@ -521,18 +587,22 @@ local function build(view)
     Theme.SetTip(multipart,T("EX_MULTIPART_TIP"))
     -- R4-154: number of parts, one step per arrow, the number between the arrows
     local function shownParts()
-        return X.partCount() or (preview and preview.parts and #preview.parts) or X.PART_MIN
+        return X.partCount() or (preview and (preview.parts and #preview.parts or preview.estimate)) or X.PART_MIN
     end
     -- R4-158 (owner 18.12.2026): "es macht keinen sinn dass man jetzt mehr parts auswählen kann als eigentlich
     -- überhaupt notwendig wären": the needed number is the upper end; reaching it means "as many as needed".
     local function neededParts()
+        if preview and preview.estimate then return preview.estimate end
         if not (preview and preview.parts) then return nil end
         if not X.partCount() then return #preview.parts end
         return autoParts or preview.needed
     end
     local function stepParts(delta)
-        local n=math.max(X.PART_MIN,math.min(X.PART_MAX,shownParts()+delta))
+        local now=shownParts()
         local need=neededParts()
+        -- from thousands of parts one step down is a number somebody can really copy
+        if delta<0 and not X.partCount() and now>X.BUILD_NOW then now=X.BUILD_NOW+1 end
+        local n=math.max(X.PART_MIN,math.min(X.PART_MAX,now+delta))
         if need and n>=need then X.setPartCount(nil) else X.setPartCount(n) end
         refresh()
     end
@@ -561,8 +631,51 @@ local function build(view)
     message:SetJustifyH("LEFT")
     message:SetWordWrap(true)
 
-    local run=Theme.CreateButton(view,T("EX_RUN"),170,28,"primary",function()
+    local building
+    local openParts
+    local run=Theme.CreateButton(view,T("EX_RUN"),230,28,"primary",function()
+        if building then -- R4-208: the long way can be stopped
+            building=false
+            X.cancel()
+            refresh()
+            return
+        end
         if not preview or X.running or X.fitting then return end
+        if preview.estimate then checkPeriod(false,true); return end
+        openParts()
+    end)
+    -- R4-208 (owner 20.12.2026): "es muss halt deutlicher gemacht werden, dass da gerade was berechnet wird": the
+    -- button itself shows the progress and says why it cannot be clicked yet
+    local bar=run:CreateTexture(nil,"BORDER")
+    bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bar:SetPoint("TOPLEFT",1,-1); bar:SetPoint("BOTTOMLEFT",1,1)
+    bar:SetVertexColor(Theme.Color("accent"))
+    bar:SetAlpha(0.45); bar:Hide()
+    local shownBusy=false
+    local function showProgress()
+        if not pending then
+            if shownBusy then
+                shownBusy=false
+                bar:Hide(); run:SetLabel(T("EX_RUN")); run.paint(run,false)
+            end
+            return
+        end
+        local p=X.progress
+        local part=p and p.total>0 and math.min(1,p.done/p.total) or 0
+        shownBusy=true
+        run:SetLabel(T(building and "EX_BUSY_BUILD" or "EX_BUSY",math.floor(part*100)))
+        run.label:SetTextColor(Theme.Color("text"))
+        bar:SetWidth(math.max(1,(run:GetWidth()-2)*part)); bar:Show()
+    end
+    local waited=0
+    view:HookScript("OnUpdate",function(_,elapsed)
+        waited=waited+(elapsed or 0)
+        if waited<0.1 then return end
+        waited=0
+        if pending or shownBusy then showProgress() end
+    end)
+    view:HookScript("OnHide",function() if not X.fitting then X.forgetScan() end end)
+    openParts=function()
         local frame=ns.UI.CopyWindow
         local parts=preview.parts
         if parts and #parts>1 then
@@ -593,7 +706,7 @@ local function build(view)
             preview,issue=nil,"copy"
             refresh(false)
         end
-    end)
+    end
     run:SetPoint("BOTTOMLEFT",0,5)
     local optimize=Theme.CreateButton(view,T("EX_OPTIMIZE"),160,28,"default",function()
         if issue=="too-large" and not X.settings().multipart then checkPeriod(true) end
@@ -668,7 +781,9 @@ local function build(view)
             period:SetText("")
             stats:SetText("")
         end
-        if pending then message:SetText(T(optimizing and "EX_OPTIMIZING" or "EX_FITTING"))
+        message:SetTextColor(Theme.Color((pending or issue or preview and preview.estimate) and "accent" or "muted"))
+        if pending then message:SetText(T(optimizing and "EX_OPTIMIZING" or building and "EX_BUSY_PARTS" or "EX_BUSY_WAIT"))
+        elseif preview and preview.estimate then message:SetText(T("EX_MANY",L.number(preview.estimate),T("EX_EXTENDED")))
         elseif preview and preview.parts and preview.needed then
             message:SetText(T(X.partsFrom()=="start" and "EX_PARTS_CUT_START" or "EX_PARTS_CUT",#preview.parts,preview.needed))
         elseif preview and preview.parts and #preview.parts>1 then message:SetText(T("EX_MULTIPART_READY",#preview.parts))
@@ -685,11 +800,13 @@ local function build(view)
                 message:SetText((message:GetText() or "").." "..T("EX_ARCHIVE_LOST",L.number(preview.lost),T("EX_EXTENDED")))
             end
         end
-        run:SetEnabled(not busy and preview~=nil)
+        run:SetEnabled(building==true or not busy and preview~=nil)
+        showProgress()
         optimize:SetEnabled(not busy and issue=="too-large" and not settings.multipart)
         extended:SetEnabled(on>0)
     end
-    checkPeriod=function(fitPeriod)
+    checkPeriod=function(fitPeriod,full)
+        building=full==true
         request=request+1
         local current=request
         local after=C_Timer and C_Timer.After
@@ -703,19 +820,21 @@ local function build(view)
             local ok,err=X.prepare(nil,function(fit,why)
                 if request~=current then return end
                 if why=="changed" and X.previewKey()~=key then
-                    checkPeriod(fitPeriod)
+                    checkPeriod(fitPeriod,full)
                     return
                 end
                 if fit and fitPeriod and fit.cut then
                     X.setPeriod(fit.lo,fit.hi)
                     optimized=true
                 end
-                pending,preview,issue=false,fit,why
-                if fit and fit.parts and not X.partCount() then autoParts=#fit.parts end
+                pending,preview,issue,building=false,fit,why,false
+                if fit and fit.parts and not X.partCount() then autoParts=#fit.parts elseif fit and fit.estimate then autoParts=fit.estimate end
                 checkedKey=optimized and X.previewKey() or key
                 refresh(false)
-            end,byteLimit,fitPeriod,X.settings().multipart==true)
+                if full and fit and fit.parts then openParts() end
+            end,byteLimit,fitPeriod,X.settings().multipart==true,full)
             if not ok and err and request==current then
+                building=false
                 pending,issue,checkedKey=false,err,key
                 refresh(false)
                 -- R4-174: archived sessions wait for the end of combat

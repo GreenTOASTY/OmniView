@@ -859,7 +859,10 @@ Q.extraWhere=extraWhere
 local function passes(rec,list,quest,questActor,related)
     if not list then return true end
     for _,c in ipairs(list) do
-        if not test(valueOf(rec,c[1],quest,questActor,related),c[2],c[3]) then return false end
+        local want=c[3]
+        -- R4-192: a stored filter may hold a later number of the same character
+        if c[1]=="actor" and type(want)=="number" then want=P.character(want) end
+        if not test(valueOf(rec,c[1],quest,questActor,related),c[2],want) then return false end
     end
     return true
 end

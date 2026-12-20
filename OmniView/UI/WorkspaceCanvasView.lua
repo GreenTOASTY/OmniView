@@ -550,7 +550,7 @@ function V:layout(parts,W,H)
         elseif p.type=="value" then
             local res=ctx.results[index] or Q.evaluate(p.formula,ctx.defs,ctx.range,ctx.scope)
             ctx.results[index]=res
-            local unit=p.unit or res.unit
+            local unit=ns.WorkspaceChange.unit(p.formula,p.unit or res.unit)
             local value=ctx.valueText and ctx.valueText(unit,res) or ctx.format(unit,res.value)
             self.pieceText[index]=text(v,x,y,w,h,value,fsz(res.value==nil and 14 or 24),r,g,b,palign or "CENTER",true)
         elseif p.type=="chart" and p.series then
@@ -756,9 +756,9 @@ function V:layout(parts,W,H)
                         text(v,cxn+3,ry,cw-6,rowH,ctx.label(p.query.group,row.key),fsz(12),r,g,b,"LEFT")
                     elseif c.show=="formula" then
                         local value=row.cells and row.cells[n]
-                        text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(result.units[n],value) or "–",fsz(12),r,g,b,"RIGHT")
+                        text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,result.units[n]),value) or "–",fsz(12),r,g,b,"RIGHT")
                     elseif c.show=="value" then
-                        text(v,cxn+3,ry,cw-6,rowH,ctx.format(Q.checkQuery(p.query) or "number",row.value),fsz(12),r,g,b,"RIGHT")
+                        text(v,cxn+3,ry,cw-6,rowH,ctx.format(ns.WorkspaceChange.unit(p,Q.checkQuery(p.query) or "number"),row.value),fsz(12),r,g,b,"RIGHT")
                     elseif c.show=="check" then
                         local side=math.min(rowH-4,16)
                         local bt=button(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side,function()

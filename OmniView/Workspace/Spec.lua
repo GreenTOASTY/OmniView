@@ -30,7 +30,9 @@ local KEYS={omniview=true,id=true,title=true,view=true,formula=true,defs=true,qu
     caption=true,range=true,labels=true,description=true,style=true}
 local KEYS2={network=true,flows=true,axes=true,parts=true,shape=true,turn=true,contour=true,scope=true,route=true,layer=true,liveMap=true,mapLayers=true,mapCut=true,cells=true,canvas=true,timer=true,model=true,rules=true,visible=true,interaction=true}
 -- R4-08: what a player can ask their AI for: colours, bar width and gap, line width, values on bars
-local STYLE={border="color",borderWidth={1,8},cornerRadius={0,24},outline="polygon",accent="color",text="color",background="color",colors="colors",barWidth={2,48},barGap={0,20},lineWidth={1,6},valueLabels="bool",durationClock="bool"}
+local STYLE={border="color",borderWidth={1,8},cornerRadius={0,24},outline="polygon",accent="color",text="color",background="color",colors="colors",barWidth={2,48},barGap={0,20},lineWidth={1,6},valueLabels="bool",durationClock="bool",
+    -- R4-201: the unit numbers are written in (Workspace/Change.lua), in full or in short
+    numbers="numbers",shortNumbers="bool"}
 S.STYLE=STYLE
 
 local function plain(v,max)
@@ -118,6 +120,7 @@ function S.validate(def)
                 if not kind then err("style",tostring(k))
                 elseif kind=="color" and not (valid and valid(v)) then err("style",k)
                 elseif kind=="bool" and type(v)~="boolean" then err("style",k)
+                elseif kind=="numbers" and not ns.WorkspaceChange.NUMBERS[v] then err("style",k)
                 elseif kind=="polygon" then
                     local ok=isList(v) and #v>=3 and #v<=16 and not def.style.cornerRadius
                     local area=0
@@ -650,6 +653,7 @@ function S.applyStarter(ws,id,lang,here)
     if ns.WorkspaceLayout then ws.grid=ns.WorkspaceLayout.GRID end
     return true
 end
+-- R4-195: only for pages saved by earlier versions without an own list of items; new pages start empty.
 S.DEFAULT_ITEMS={"kills","net-gold","income","expense","xp","active-time"}
 local builtinById={}
 for _,list in ipairs({S.BUILTIN,S.PREMADE}) do for _,d in ipairs(list) do builtinById[d.id]=d end end
@@ -1565,11 +1569,16 @@ function S.describe(lang,full)
     local function add(s) out[#out+1]=s end
     add("# OmniView component specification")
     add("OmniView is an add-on for World of Warcraft (client \"Forever\") that records my play and shows it. You design a display element for it as JSON; I paste it into the game (Workspace > Component library > Import), where OmniView checks it and draws it live from my own data.")
+    -- R4-210 (owner 20.12.2026): always a visible draft first. It stands at the very front and once more at the end.
+    add([=[## ALWAYS a visible draft first, JSON only after my yes
+1. Your FIRST answer to a wish is only a draft I can SEE: an interactive preview (artifact, canvas), else HTML, SVG or an image; only if your chat can show none of these, a sketch of characters. Words alone are no draft. Draw the element as it will look in the game: shape, colours, places, title, sample values.
+2. Ask in one sentence whether it fits. Stop and wait for my answer.
+3. Changes: a new draft. After my yes: the JSON. An import error I send: correct the JSON at once.]=])
     add("Answer me in "..(lang=="de" and "German" or "the language of my wish")..", in simple words, and write every visible text of the element (titles, labels, column heads) in that language. Only this specification is English, to keep it short.")
-    add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field of every source: "..S.AI_REFERENCE..". If you can browse, open it when a field is missing here; if its version differs, this text wins.")
+    add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field of every source: "..S.AI_REFERENCE..". Open it if you can browse and a field is missing here; this text wins.")
     add([=[## How it works
 Everything that happened is a row in a SOURCE (kills, money, list:instance.lockouts ...) with a time t. A QUERY picks one source, filters rows ("where"), optionally groups them ("group") and calculates one MEASURE per group. A FORMULA combines queries without group into one number. A component shows this in one VIEW; view "canvas" combines any number of texts, values, tables, charts, buttons and figures freely in ONE element. Displays refresh every second by themselves.
-You never see my data: do not invent values or ask for them, describe them as queries. Elements only show and filter; nothing can cast, buy, move or send something in the game, and there are no forecasts.
+You never see my data: do not invent values or ask for them, describe them as queries. Elements only show and filter: no casting, buying, moving, sending, no forecasts.
 ## Method
 1. What is asked: how many, how much, latest state, what runs out when, a ranking, a course over time, a place?
 2. Find the source in DATA by meaning. State of now ("what do I have, where am I locked") = rows with ["current","eq",true] in list: sources, or agg "latest". Things that happened = count/sum over a range.
@@ -1578,27 +1587,26 @@ You never see my data: do not invent values or ask for them, describe them as qu
 If no source in DATA, RAW or the reference holds it, say plainly that the game does not provide this information and name the closest thing that is recorded. Never call something impossible for another reason; if only a field name is missing, ask me to copy it from the in-game library.
 ## Patterns
 - Locked dungeons and raids with time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
-- New instances in the last hour (the client allows 5, for all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
+- New instances in the last hour (max 5, all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
 - What runs out when (sources with endsAt: auras, raw:cooldown.start, raw:economy.mail, raw:economy.auction): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
 - What is something now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
 - Latest word: hearthstone {"source":"raw:player.bind","range":{"last":"all"},"measure":{"agg":"latest","field":"location"}}.
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
 - Per hour of play: {"op":"per_hour","args":[F]}. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".
-- Show several texts of an entry: group by up to 3 fields, or a canvas table with formula columns.
-- Buttons: canvas controls set a variable; queries, periods, formulas and visibility read it.]=])
+- Show several texts of an entry: group by up to 3 fields, or a canvas table with formula columns.]=])
     add([=[## Output
-Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null. For an open design wish, first suggest a layout in two or three sentences; if I ask for JSON only, return just the block.
+Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null.
 Check EVERY query, also in canvas pieces, series, table columns, formulas, refs and rules: canvas chart query.group MUST be one of ]=]..Canvas.TIME_GROUP_NAMES..[=[ (categories go into a canvas table or a bar/pie); formula queries have no group; every field exists in ITS source, for joins left in query.source (or linkN.FIELD), right in joins[i].source, same type and meaning. money already has cause, target, npc, quest, itemID, map; use these before joining.]=])
     add("## Views\n"..VIEWS)
     add([=[## Component
-Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query. component/1 = older format without the keys of component/2.
+Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query..
 pie = 6 largest groups plus "other". line = values over time. table = key, value, count, share. timeline = single events on a time axis, group optional (names the event), limit = page size 1..500; wheel pages.
 map = places of kills (query source kills; where, range) or a static "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Or omit query and route and use "liveMap":{"path":true,"combat":true,"gold":true} (current character and area) or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend).
 LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where}. points: query (source with map,x,y), display each/cluster, size 4..24, show (tooltip field). cells: query, cells 5..60, numbers:true.
 Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep map and outline when editing. Marks: "layer":{"version":1,"map":UIMAPID,"pins":[{"x":10000,"y":25000,"shape":"diamond","color":"amber","label":"Start"}],"edges":[{"from":1,"to":2,"arrow":true}]}; 0..100000; square/diamond/cross; amber/cyan/rose/white; max 60 pins, 100 edges.
 ## STYLE
-accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), text (title), background (card). Colours #rrggbb.
+accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card). Colours #rrggbb.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise.
 - "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}.
@@ -1626,7 +1634,7 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
     add([=[MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
 "clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds, ticks by itself; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.]=])
-    add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Per minute: "group":"minute","sort":"key","limit":60, "range":{"hours":1}; empty minutes count 0.')
+    add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Empty minutes count 0.')
     add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
     add('Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max '..Q.MAX_JOINS..'; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.')
     add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. "unique":F drops mirrored pairs. Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=])
@@ -1668,13 +1676,13 @@ raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestS
     add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 3 h 12 min, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)")
     add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes, depth "..ns.WorkspaceJson.MAX_DEPTH.."; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH.."; condition depth "..ns.WorkspaceConditions.MAX_DEPTH..".")
     add("## EXAMPLES")
-    add('{"omniview":"workspace/2","name":"Farm overview","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"farm-count","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"farm-count","title":"Kills today","view":"metric","formula":{"query":{"source":"kills"}}}]}')
-    add('{"omniview":"component/2","id":"loot-gold-map","title":"Loot gold by location","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"],["income","gt",0]],"measure":{"agg":"sum","field":"income"}}}')
-    add('Canvas with a button that steps through the period, a value, a chart over time and a table:')
-    add('{"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"chart","x":0,"y":140,"w":1000,"h":380,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"day","measure":{"agg":"sum","field":"income"}}},{"type":"table","x":0,"y":540,"w":1000,"h":460,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}')
+    add('{"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"loot-map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"loot-map","title":"Loot gold","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"]],"measure":{"agg":"sum","field":"income"}}}]}')
+    add('Canvas with a button that steps through the period, a value and a table:')
+    add('{"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"table","x":0,"y":140,"w":1000,"h":860,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}')
     add(full and "## Registered raw schemas" or "## Selected raw schemas")
     local ending=lang=="de" and "## Mein Wunsch:" or "## My wish:"
-    local bytes=#table.concat(out,"\n")+#ending+2
+    local reminder="## Remember\nFirst answer = only the visible draft, no JSON."
+    local bytes=#table.concat(out,"\n")+#reminder+1+#ending+2
     local shown={}
     local function raw(id)
         if shown[id] or not P.sources[id] then return end
@@ -1698,6 +1706,7 @@ raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestS
         table.sort(names)
         for _,name in ipairs(names) do add(name..": "..ns.WorkspaceFieldHelp.all()[name][2]) end
     end
+    add(reminder)
     add(ending)
     -- Avoid pipes in the WoW edit box. JSON examples spell literal pipes as \\u007c.
     return (table.concat(out,"\n"):gsub("|","/"))

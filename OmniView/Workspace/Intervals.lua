@@ -144,7 +144,7 @@ function I.records()
         for i, seg in ipairs(it.segs or {}) do segs[i] = {seg[1], seg[2] or at} end
         list[#list + 1] = {t = it.stop or at, start = it.start, id = it.id, name = it.name ~= "" and it.name or nil,
             category = it.category ~= "" and it.category or nil, seconds = active, paused = paused, total = total,
-            running = it.state ~= "stopped", state = it.state, actor = it.actor, segs = segs, seq = it.id}
+            running = it.state ~= "stopped", state = it.state, actor = ns.WorkspaceProvider and ns.WorkspaceProvider.character(it.actor) or it.actor, segs = segs, seq = it.id}
     end
     table.sort(list, function(a, b) return a.start < b.start end)
     cache = {stamp = stamp, list = list}
