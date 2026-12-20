@@ -77,14 +77,15 @@ local TEXT={
         TIP_ST_C_BUTTON="Löscht die gewählte Menge ältester Daten endgültig. Vorher kommt eine Rückfrage.",
         ST_TITLE="Speicher",
 
-        ST_CHIP_ON="Companion aktiv",ST_CHIP_OFF="Kein Companion gefunden",ST_CHIP_RUN="Companion läuft",
+        ST_CHIP_ON="Kein aktuelles Companion-Signal",ST_CHIP_OFF="Kein Companion gefunden",ST_CHIP_RUN="Companion: letztes Signal",
+        ST_CHIP_TIP="WoW liest das Lebenszeichen beim Start und bei /reload. Damit lässt sich der Windows-Prozess während des Spiels nicht live abfragen.",
 
 
 
 
 
         ST_COUNTING="Wird gerade gezählt …",
-        ST_V_OK="Alles in Ordnung",ST_V_OK_TEXT="Es ist reichlich Platz, OmniView zeichnet alles auf. Der Companion hat zuletzt %s aufgeräumt. Du musst nichts tun.",
+        ST_V_OK="Alles in Ordnung",ST_V_OK_TEXT="Es ist reichlich Platz, OmniView zeichnet alles auf. Letzter Archivabgleich: %s. Du musst nichts tun.",
         ST_V_OK_NOTIME="Es ist reichlich Platz, OmniView zeichnet alles auf. Der Companion räumt nach dem Spielen auf. Du musst nichts tun.",
         ST_V_TIGHT="Es wird eng",ST_V_TIGHT_A="OmniView zeichnet weniger auf. Beende WoW und starte den Companion, um ältere Abschnitte zu archivieren.",
         ST_V_PAUSE="Aufzeichnung pausiert",ST_V_PAUSE_A="Beende WoW und starte den Companion. Nach geprüfter Archivierung kann OmniView beim nächsten Start Platz schaffen.",
@@ -259,14 +260,15 @@ local TEXT={
         TIP_ST_C_BUTTON="Removes the chosen amount of oldest data for good. You are asked first.",
         ST_TITLE="Storage",
 
-        ST_CHIP_ON="Companion active",ST_CHIP_OFF="No Companion found",ST_CHIP_RUN="Companion running",
+        ST_CHIP_ON="No recent Companion signal",ST_CHIP_OFF="No Companion found",ST_CHIP_RUN="Companion: last signal",
+        ST_CHIP_TIP="WoW reads the heartbeat at startup and on /reload. This cannot tell whether the Windows process is still running.",
 
 
 
 
 
         ST_COUNTING="Counting …",
-        ST_V_OK="All good",ST_V_OK_TEXT="There is plenty of room, OmniView records everything. The Companion last cleaned up %s. You do not have to do anything.",
+        ST_V_OK="All good",ST_V_OK_TEXT="There is plenty of room, OmniView records everything. Last archive update: %s. You do not have to do anything.",
         ST_V_OK_NOTIME="There is plenty of room, OmniView records everything. The Companion cleans up after playing. You do not have to do anything.",
         ST_V_TIGHT="Getting tight",ST_V_TIGHT_A="OmniView is recording less. Close WoW and run the Companion to archive older sections.",
         ST_V_PAUSE="Recording paused",ST_V_PAUSE_A="Close WoW and run the Companion. After the archive is verified, OmniView can free space on the next launch.",
@@ -452,6 +454,7 @@ local function memoryNow()
     for slot=1,2 do
         if type(_G["OmniViewPackedCombatLog"..slot])=="table" then out.log,out.days=out.log+usage("OmniView_Log_Packed"..slot),out.days+1 end
     end
+    for slot=1,ns.LiveLog and ns.LiveLog.used or 0 do out.log=out.log+usage("OmniView_Live"..slot) end
     local index=_G.OmniViewCombatLog
     if type(index)=="table" and type(index.days)=="table" then
         for _,info in ipairs(index.days) do
@@ -589,6 +592,25 @@ local function build(view)
     top.title=text(top,"GameFontNormalHuge","text",false); top.title:SetText(T("ST_TITLE"))
     top.sub=text(top,"GameFontHighlightSmall","muted"); top.sub:SetText(T("ST_SUB"))
     top.chip=chip(top)
+    local Note=ns.UI.CompanionNote
+    top.link=Theme.CreateButton(top,T("ST_AD_LINK"),190,24,"default",function() Note.Show() end)
+    top.link:SetTip(T("ST_AD_LINK_NOTE"))
+    top.link:SetPoint("RIGHT",top.chip,"LEFT",-8,0)
+    Theme.SetTip(top.chip,T("ST_CHIP_TIP"))
+    function top.refreshStatus()
+        local offer=Note.offer()
+        local known=Note.installed()
+        if top.offer~=offer or top.known~=known then
+            top.offer,top.known=offer,known
+            top.chip:Set(T(offer and (known and "ST_CHIP_ON" or "ST_CHIP_OFF") or "ST_CHIP_RUN"),offer and "muted" or "good")
+            top.link:SetShown(offer)
+        end
+    end
+    local statusElapsed=0
+    top:SetScript("OnUpdate",function(_,elapsed)
+        statusElapsed=statusElapsed+elapsed
+        if statusElapsed>=10 then statusElapsed=0; top.refreshStatus() end
+    end)
     function top.layout(w)
         top.glyph:ClearAllPoints(); top.glyph:SetPoint("TOPLEFT",2,-10)
         top.title:ClearAllPoints(); top.title:SetPoint("TOPLEFT",38,-2)
@@ -1666,7 +1688,7 @@ local function build(view)
         local s=F.settings()
         local A,C=x.state=="A",x.state=="C"
         -- head
-        top.chip:Set(T(x.running and "ST_CHIP_RUN" or x.companion and "ST_CHIP_ON" or "ST_CHIP_OFF"),x.companion and "good" or "muted")
+        top.refreshStatus()
         top.glyph:SetColor("accent")
         -- overview: one reference per statement. The share is the larger of two limits, so the amounts
         -- below always name the one that counts; the other one is mentioned, never mixed in.

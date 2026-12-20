@@ -319,6 +319,22 @@ end
 
 -- What the documentation says about table answers (Journal/ClientStructs.lua), as static fields -------------
 local TYPES={n="number",b="bool",t="text"}
+-- R4-221: what a value of the game means (Journal/ClientMeaning.lua): unit, name of the fixed choice, whole share
+local PLAIN={["$"]="copper",s="seconds",["%"]="ratio"}
+local meanings={}
+function E.meaning(owner,field)
+    local CM=ns.ClientMeaning
+    local known=meanings[owner]
+    if not known then
+        known={of=CM}
+        for name,what in tostring(CM and CM.of[owner] or ""):gmatch("([^=,]+)=([^,]+)") do known[name]=what end
+        meanings[owner]=known
+    end
+    local what=known[field]
+    if not what or what=="t" then return nil end
+    if PLAIN[what] then return PLAIN[what] end
+    return nil,what
+end
 local function structFields(name,prefix,out,lists,depth)
     local CS=ns.ClientStructs
     local text=CS and CS.structs[name]
@@ -328,7 +344,10 @@ local function structFields(name,prefix,out,lists,depth)
         local first=kind:sub(1,1)
         if first=="{" then structFields(kind:sub(2),path,out,lists,depth+1)
         elseif first=="[" then lists[#lists+1]={path,kind:sub(2)}
-        else out[path]={TYPES[kind] or "text"} end
+        else
+            local unit,choice=E.meaning(name,field)
+            out[path]={TYPES[kind] or "text",unit,choice}
+        end
     end
 end
 -- id "c:<query>" or "e:<EVENT>": fields of the table values, and the fields of their list entries (nil = no list).

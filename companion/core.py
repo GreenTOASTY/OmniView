@@ -754,7 +754,7 @@ def combatlog_vault(game, vault=None, progress=None, delete_days=None):
 
 def live_combat(game, seen=None, vault=None):
     """R4-89, R4-177 (switch, on by default since 19.12.2026): while WoW runs, the results of the running session for the game. Reads the
-    log, writes only OmniView's own data add-ons; they become visible after /reload. seen: (name, size) of the
+    log, writes only OmniView's own data add-ons; they become visible after a fight (R4-226, slots) or after /reload. seen: (name, size) of the
     last run; returns the new pair and the result, or None when there is nothing to do."""
     import combatlog_ingame as G
     import combatlog_vault as V
@@ -769,7 +769,9 @@ def live_combat(game, seen=None, vault=None):
     if seen is not None and tuple(seen) == now:
         return dict(seen=now, unchanged=True)
     vault = Path(vault or data_folder("vault", available=True))
-    result = G.prepare_live(addons, vault, log, cache=cache_folder(), still_playing=lambda: wow_running() is True)
+    newest = log.stat().st_mtime
+    earlier = [p for p in logs if p != log and p.stat().st_size and newest - p.stat().st_mtime < 86400]
+    result = G.prepare_live(addons, vault, log, cache=cache_folder(), still_playing=lambda: wow_running() is True, earlier=earlier)
     return dict(seen=now, **result) if result else None
 
 

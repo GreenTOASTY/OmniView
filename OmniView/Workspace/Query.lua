@@ -449,6 +449,9 @@ function Q.checkQuery(q)
         unit="count"
     else
         unit=numeric(m.field)
+        -- R4-220 (owner 20.12.2026: "klasse muss korrekt identifiziert werden können"): the newest class, race or sex is
+        -- shown by its name, not as the number or code the client uses
+        if m.agg=="latest" and fields[m.field] and not m.clock then unit=ns.WorkspaceProvider.nameUnit(m.field,q.source) or unit end
         -- R4-189: the newest word of a text field (last whisperer, home inn, title) is a value as well
         if not unit and m.agg=="latest" and fields[m.field] and not m.clock then unit="text" end
         if not unit then return nil,"measure field" end
@@ -460,7 +463,11 @@ function Q.checkQuery(q)
     return unit
 end
 
+-- a newest value shown by its name still counts as a number in a formula
+local NAMED={class=true,race=true,sex=true}
 local function combine(op,a,b)
+    if NAMED[a] or a:sub(1,5)=="name|" then a="number" end
+    if NAMED[b] or b:sub(1,5)=="name|" then b="number" end
     if op=="add" or op=="sub" or op=="min" or op=="max" then
         if a~=b then return nil,"unit "..a.." vs "..b end
         return a
@@ -1394,7 +1401,8 @@ function Q.run(q,parentRange,scope,pivot)
         -- R4-07: minutes without records are 0 bars (count and sum), and the newest minutes are kept,
         -- so "one bar per minute, the last 60 minutes" shows a steady time axis.
         local newest=q.group=="minute"
-        if newest and (m.agg==nil or m.agg=="count" or m.agg=="sum") then
+        local canFill=cov.status=="ok" or cov.status=="partial" and cov.log and cov.log.covered
+        if newest and canFill and (m.agg==nil or m.agg=="count" or m.agg=="sum") then
             local limit=math.min(q.limit or 60,Q.MAX_LIMIT)
             local last=math.floor((to or 0)/60)
             -- nothing is known after the last finished log: no false 0 bars there
@@ -1731,7 +1739,7 @@ local function mapRows(q,unit,cov,actor,from,to,more,quest,questActor,scope,chec
             result.maps[#result.maps+1]=map
         end
         local key=show and valueOf(r,show,quest,questActor)
-        if key~=nil and names[key]==nil then names[key]=P.keyLabel(show,key,ns.Locale and ns.Locale.lang() or "de") end
+        if key~=nil and names[key]==nil then names[key]=P.keyLabel(show,key,ns.Locale and ns.Locale.lang() or "de",q.source) end
         local v=measure.field and valueOf(r,measure.field,quest,questActor)
         map.count=map.count+1
         map.points[map.count]={x=r.x,y=r.y,t=r.t,name=key~=nil and names[key] or nil,v=type(v)=="number" and v or nil}

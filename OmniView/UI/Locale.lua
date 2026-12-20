@@ -50,7 +50,7 @@ L.TEXT={
         -- R4-69: explanations after a moment of hovering
         TIP_MENU_EDIT="Öffnet den Gestaltungsmodus dieser Karte: Teile verschieben und skalieren, Texte, Pfeile und Formen hinzufügen. Dort führt „Daten …“ zu Datenquelle und Einstellungen.",
         TIP_MENU_EXPORT="Zeigt diese Karte als Text, den du kopieren und anderen geben oder später wieder importieren kannst.",
-        TIP_MENU_SHARE="Schickt die Karte im Spiel an einen anderen OmniView-Nutzer (Gruppe, Gilde oder Flüstern).",
+        TIP_MENU_SHARE="Setzt einen anklickbaren Link auf diese Karte in deinen Chat oder kopiert sie als Text.",TIP_WS_SEND="Setzt einen anklickbaren Link auf diesen Workspace in deinen Chat oder kopiert ihn als Text: ganz, ohne Anordnung, nur Farben oder nur Anordnung.",
         TIP_CREATE_CARD_MENU="Speichert diese Karte samt Gestaltung als eigene Komponente in der Bibliothek, damit du sie wiederverwenden kannst.",
         TIP_MENU_FILTER="Filter nur für diese Karte, zusätzlich zu den Filtern des Workspace (z. B. nur ein Gebiet oder ein Charakter).",
         TIP_HUD_ADD="Zeigt die Karte auch auf dem Bildschirm im Spiel (HUD), unabhängig vom OmniView-Fenster.",
@@ -163,7 +163,7 @@ L.TEXT={
         LANG_SWITCH="Language: English. Click switches to German.",
         TIP_MENU_EDIT="Opens the design mode of this card: move and resize parts, add texts, arrows and shapes. There \"Data …\" leads to data source and settings.",
         TIP_MENU_EXPORT="Shows this card as text you can copy, give to others or import again later.",
-        TIP_MENU_SHARE="Sends the card in the game to another OmniView user (group, guild or whisper).",
+        TIP_MENU_SHARE="Puts a clickable link to this card into your chat or copies it as text.",TIP_WS_SEND="Puts a clickable link to this workspace into your chat or copies it as text: whole, without arrangement, colours only or arrangement only.",
         TIP_CREATE_CARD_MENU="Saves this card with its design as your own component in the library, to reuse it.",
         TIP_MENU_FILTER="Filters for this card only, on top of the workspace filters (e.g. one zone or one character).",
         TIP_HUD_ADD="Also shows the card on the game screen (HUD), independent of the OmniView window.",

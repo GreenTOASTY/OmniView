@@ -13,14 +13,43 @@ local function load(name,key)
     return nil,"absent"
 end
 
+-- The prepared days, then the running log (R4-226): {day=…, live=true} with its newest events.
 function E.days()
     local d,why=load("OmniView_CombatLog","OmniViewCombatLog")
-    if d and type(d.days)=="table" then return d.days end
+    local days=d and type(d.days)=="table" and d.days or nil
+    local live=ns.LiveLog and ns.LiveLog.packet()
+    if live and type(live.days)=="table" and next(live.days) then
+        local out={}
+        for _,info in ipairs(days or {}) do out[#out+1]=info end
+        for day,blocks in pairs(live.days) do
+            if type(day)=="string" and day:match("^%d%d%d%d%d%d%d%d$") and type(blocks)=="table" then
+                local count=0
+                for _,block in ipairs(blocks) do count=count+(tonumber(block[6]) or 0) end
+                out[#out+1]={day=day,count=count,bytes=0,live=true}
+            end
+        end
+        return out,why
+    end
+    if days then return days end
     return {},why or "absent"
+end
+-- A block of the prepared files the running log holds as well (its log was packed meanwhile).
+local function repeated(block)
+    local live=ns.LiveLog and ns.LiveLog.packet()
+    if not live or block[1]~=live.log then return false end
+    local first=math.huge
+    for _,blocks in pairs(live.days or {}) do for _,b in ipairs(blocks) do first=math.min(first,b[2]) end end
+    return block[2]>=first
 end
 
 function E.open(info,confirmed)
     if type(info)~="table" or type(info.day)~="string" or not info.day:match("^%d%d%d%d%d%d%d%d$") then return nil,"absent" end
+    if info.live then
+        local live=ns.LiveLog and ns.LiveLog.packet()
+        local blocks=live and live.days and live.days[info.day]
+        if type(blocks)=="table" then return blocks end
+        return nil,"absent"
+    end
     local key="OmniViewLog"..info.day
     if not _G[key] and not confirmed and info.bytes>=E.WARN then return nil,"confirm" end
     local d,why
@@ -234,7 +263,7 @@ local function finish(list,status)
     if list then ns.WorkspaceProvider.setLogSelection(list) else ns.WorkspaceProvider.touch() end
 end
 
-local function start()
+local function start(again)
     job=job+1
     local mine=job
     local days,why=E.days()
@@ -254,9 +283,10 @@ local function start()
             else todo[#todo+1]=info end
         end
     end
-    table.sort(todo,function(a,b) return a.day<b.day end)
+    table.sort(todo,function(a,b) if a.day~=b.day then return a.day<b.day end return not a.live and b.live==true end)
     local chunks,count,blocks,index,info,since={},0
-    local status={state="loading",big=big.count>0 and big or nil}
+    -- again: shown rows stay shown until the newer ones replace them
+    local status={state=again and E.status.state=="ready" and "ready" or "loading",big=big.count>0 and big or nil}
     E.status=status
     local function done()
         local list={}
@@ -276,7 +306,7 @@ local function start()
         if not block then blocks=nil; return false end
         index=index-1
         local out={}
-        for n,line in ipairs(E.unpack(block) or {}) do
+        for n,line in ipairs(not (not info.live and repeated(block)) and E.unpack(block) or {}) do
             local kind=line:match("^%d+/%d+/%d+ [%d:%.]+  ([A-Z_]+)") or "?"
             if wanted(kind) then
                 local e=E.event(block,n,line,{a=-math.huge,b=math.huge,search=""})
@@ -300,7 +330,12 @@ local function start()
 end
 
 -- Called with every evaluation of an element on this source; only a wider request starts a new run.
+-- R4-226: newer events of the running log are there; what is shown stays until they are read.
+function E.refresh()
+    if E.status.state~="idle" then start(true) end
+end
 function E.request(q,from,to)
+    if ns.LiveLog then ns.LiveLog.request() end
     local changed=E.status.state=="idle"
     from,to=from or 0,to or math.huge
     if from<want.from then want.from=from; changed=true end

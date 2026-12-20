@@ -176,6 +176,32 @@ function H.refs(index)
     return ns.JournalStore.unpackRows(text) or {}
 end
 
+-- R4-225: the index needs only the header of most rows. It opens its segments with s.skip (kind -> true: header only)
+-- into a place of its own, so a row without its values is never handed to anybody else.
+function H.light(skip)
+    local s=open()
+    if s then s.skip,s.lightIndex,s.lightRows=skip or nil,nil,nil end
+end
+function H.NeedsLight(seq)
+    local s=open()
+    if not s or seq<1 or seq>s.data.through then return false end
+    local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
+    return s.lightIndex~=index and s.lightTried~=index and type(segmentText(s,index,true))=="string"
+end
+function H.PrefetchLight(seq,pause)
+    local s=open()
+    local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
+    s.lightTried=index
+    local rows=ns.JournalStore.decode(segmentText(s,index),pause,s.skip)
+    s.lightIndex,s.lightRows,s.lightTried=index,rows,nil
+end
+-- The opened segment itself: its rows, the number before its first row and its last number.
+function H.lightSegment(seq)
+    local s=open()
+    local index=s and math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
+    if not s or not s.lightRows or s.lightIndex~=index then return nil end
+    return s.lightRows,(index-1)*ns.JournalStore.SEGMENT,math.min(index*ns.JournalStore.SEGMENT,s.data.through),s.schemas
+end
 local function keep(s,index,rows)
     if s.cache[index]==nil then s.order[#s.order+1]=index end
     s.cache[index]=rows
@@ -361,12 +387,18 @@ function H.track(day,seq)
 end
 
 -- Row of the history in the shape of Store:Get, or nil.
-function H.Get(seq,headerOnly)
+-- light: for the index (see H.light); second result true: only the header was read.
+function H.Get(seq,headerOnly,light)
     local s=open()
     if not s or type(seq)~="number" or seq<1 or seq>s.data.through or seq~=math.floor(seq) then return nil end
     local SEGMENT=ns.JournalStore.SEGMENT
     local index=math.floor((seq-1)/SEGMENT)+1
-    local rows=segment(s,index)
+    local rows
+    if light and s.lightIndex==index then
+        rows=s.lightRows
+        local head=rows[(seq-1)%SEGMENT+1]
+        if head and s.skip and s.skip(head[1]) and s.schemas[head[1]] then return head,nil,true end
+    else rows=segment(s,index) end
     local row=rows and rows[(seq-1)%SEGMENT+1]
     local names=row and s.schemas[row[1]]
     if not names then return nil end
@@ -409,6 +441,7 @@ function H.forget()
     if state then
         state.cache,state.order,state.tried,state.chatIndex,state.chatRows={},{},{},nil,nil
         state.raw,state.rawOrder,state.rawTried={},{},{}
+        state.lightIndex,state.lightRows,state.lightTried,state.skip=nil,nil,nil,nil
         state.routeIndex,state.routeRows,state.routeWindow=nil,nil,nil
     end
 end

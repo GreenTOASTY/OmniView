@@ -169,6 +169,10 @@ key|Kennung des Eintrags.|Identifier of the entry.
 progress.change.key|Welcher Ruf, welche Fertigkeit oder welche Währung sich geändert hat.|Which reputation, skill or currency changed.
 loot.rollresult.key|Kennung der Würfelrunde.|Identifier of the loot roll.
 kill|Verweis auf den Kill, zu dem dieser Eintrag gehört.|Reference to the kill this entry belongs to.
+fight|Nummer des Kampfes. Alle Zeilen eines Kampfes tragen dieselbe.|Number of the fight. All rows of one fight share it.
+meterKind|Was gemessen wurde: Schaden, Heilung, erlittener Schaden, Unterbrechungen und so weiter.|What was measured: damage, healing, damage taken, interrupts and so on.
+isPlayer|Ob es ein Spieler war.|Whether it was a player.
+isPet|Ob ein Begleiter oder Diener zugeschlagen hat.|Whether a pet or minion did it.
 killer|Wer den letzten Schlag hatte.|Who landed the killing blow.
 kind|Um welche Art von Eintrag es geht.|Which kind of entry it is.
 character.collection.kind|Welche Sammlung: Reittiere, Haustiere, Spielzeug oder Aussehen.|Which collection: mounts, pets, toys or appearances.

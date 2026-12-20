@@ -148,7 +148,9 @@ TEXT = {
         upd_none="Alles aktuell: Companion und Add-on sind auf dem neuesten Stand.",
         upd_failed="Nach Updates suchen ging nicht: %s",
         upd_title="Nach Updates suchen", upd_text="Beim Start fragt der Companion bei GitHub nach neuen Versionen von Companion und Add-on. Es werden keine Daten von dir gesendet. Installiert wird nur auf deinen Klick.",
-        upd_now="Jetzt suchen", busy_update_companion="Lade und prüfe den neuen Companion …",
+        upd_now="Jetzt suchen", upd_button="Nach Updates suchen", upd_idle="Companion %s", upd_busy="Suche nach Updates …", upd_fresh="Companion %s · Alles aktuell (geprüft um %s)",
+        upd_offline="Update-Suche fehlgeschlagen. Bist du online?",
+        busy_update_companion="Lade und prüfe den neuen Companion …",
         busy_update_addon="Lade, prüfe und installiere das Add-on …",
         pseudo_title="Namen ersetzen (pseudonymisieren)",
         pseudo_text="Spieler- und Charakternamen werden durch Platzhalter wie „Spieler-1“ ersetzt. Empfohlen, wenn "
@@ -352,8 +354,9 @@ TEXT = {
         path_choose="Ordner wählen", path_default="Standard", path_restart="Protokollordner gilt ab dem nächsten Start.",
         b_log="Protokoll öffnen", b_folder="Exportordner", b_advanced="Erweitert ›", b_simple="‹ Einfache Ansicht",
         live_title="Kampfdaten schon während des Spielens",
-        live_text="Jede Minute liest der Companion die neuen Zeilen des laufenden Kampflogs und legt Schaden, Heilung und Tode für "
-                  "das Add-on bereit. Im Spiel erscheinen sie nach /reload. WoW muss dafür mitschreiben (/combatlog). "
+        live_text="Nach jedem Kampf liest der Companion die neuen Zeilen des laufenden Kampflogs und legt Schaden, Heilung, Tode und "
+                  "einzelne Treffer für das Add-on bereit. OmniView lädt sie kurz nach dem Kampf von selbst, spätestens nach "
+                  "/reload. WoW muss dafür mitschreiben (/combatlog) und nach der Einrichtung einmal neu gestartet werden. "
                   "Ohne diesen Schalter kommen die Werte nach dem Spielen.",
         vault_title="Kampflog verlustfrei sichern",
         vault_text="Nach dem Spielen packt der Companion jede fertige Kampflogdatei verlustfrei in das "
@@ -553,7 +556,9 @@ TEXT = {
         upd_none="Up to date: Companion and add-on are the newest versions.",
         upd_failed="Checking for updates failed: %s",
         upd_title="Check for updates", upd_text="At start the Companion asks GitHub for new versions of the Companion and the add-on. Nothing of yours is sent. It installs only when you click.",
-        upd_now="Check now", busy_update_companion="Downloading and checking the new Companion …",
+        upd_now="Check now", upd_button="Check for updates", upd_idle="Companion %s", upd_busy="Checking for updates …", upd_fresh="Companion %s · Up to date (checked at %s)",
+        upd_offline="The update check failed. Are you online?",
+        busy_update_companion="Downloading and checking the new Companion …",
         busy_update_addon="Downloading, checking and installing the add-on …",
         pseudo_title="Replace names (pseudonymize)",
         pseudo_text="Player and character names are replaced by placeholders like \"Person-1\". Recommended when you "
@@ -752,8 +757,9 @@ TEXT = {
         path_choose="Choose folder", path_default="Default", path_restart="The log folder takes effect next time the Companion starts.",
         b_log="Open log", b_folder="Export folder", b_advanced="Advanced ›", b_simple="‹ Simple view",
         live_title="Combat data while you are still playing",
-        live_text="Every minute the Companion reads the new lines of the running combat log and prepares damage, healing and deaths "
-                  "for the add-on. They appear in the game after /reload. WoW must be writing the log (/combatlog). "
+        live_text="After each fight the Companion reads the new lines of the running combat log and prepares damage, healing, deaths "
+                  "and single hits for the add-on. OmniView loads them by itself shortly after the fight, at the latest after "
+                  "/reload. WoW must be writing the log (/combatlog) and needs one restart after the setup. "
                   "Without this switch the values arrive after you play.",
         vault_title="Back up the combat log losslessly",
         vault_text="After playing, the Companion packs every finished combat log file losslessly into the "
@@ -1044,8 +1050,10 @@ class App:
         self.diagnostic_after_exit_pending = unclean
         self.after_game_timer = None
         self.live_timer, self.live_seen = None, None
+        self.live_size, self.live_started = None, float("-inf")
         self.save_timer, self.save_seen, self.save_due, self.auto_orders = None, None, False, False
         self.update_info, self.update_asked, self.update_manual = None, False, False
+        self.update_state, self.update_at = "idle", None  # idle, busy, done, failed
         self.beat_timer = None
         self.live_runner = tasks.Runner(self.events, logs=applog.LOGS)
         self.logout_due = False
@@ -3022,6 +3030,8 @@ class App:
             if self.update_manual:
                 self.note("warn", self.t("upd_failed") % event[1])
             self.update_manual = False
+            self.update_state = "failed"
+            self.render_update()
         elif kind in ("saves", "saves-error"):
             self.saves_checked(event[1] if kind == "saves" else None)
         elif kind == "progress":
@@ -3350,6 +3360,7 @@ class App:
 
     # R4-89: a runner of its own, so the buttons of the window stay free while the log is read
     LIVE_EVERY = 60_000      # R4-177: only the new lines of the log are read
+    LIVE_LOOK = 5_000        # R4-226: how often the size of the log is looked at; at rest again = the fight is over
 
     # Owner 18.12.2026: "ein export müsste doch auch schon durch einen /reload angestoßen werden, sodass er
     # nicht zwangsläufig wow schließen muss". WoW writes the save files at /reload; once they are written and
@@ -3393,14 +3404,33 @@ class App:
     def run_live(self):
         self.live_timer = None
         if self.running is True and self.game and self.state.get("live_combat", True):
+            if not self.live_ready():
+                self.schedule_live(self.LIVE_LOOK)
+                return
             self.live_runner.start("live_combat", game=str(self.game), seen=self.live_seen)
+
+    def live_ready(self):
+        """Read the log now? Not while nothing was added, and while it grows only once every LIVE_EVERY."""
+        try:
+            newest = max(((p.stat().st_mtime, p.name, p.stat().st_size) for p in (Path(self.game) / "Logs").glob("WoWCombatLog*.txt")),
+                         default=None)
+        except OSError:
+            newest = None
+        now, before = newest and newest[1:], self.live_size
+        self.live_size = now
+        if now is None or self.live_seen is not None and tuple(self.live_seen) == now:
+            return False
+        if now != before and time.monotonic() - self.live_started < self.LIVE_EVERY / 1000:
+            return False
+        self.live_started = time.monotonic()
+        return True
 
     def finish_live(self, status, payload):
         if status == "ok" and payload:
             self.live_seen = payload["seen"]
         elif status != "ok":
             log.warning("live combat failed: %s", payload)
-        self.schedule_live()
+        self.schedule_live(self.LIVE_LOOK if status == "ok" else None)
 
     def set_vault(self, value, toggle):
         if not value and not self.confirm(self.t("vault_off_title"), self.t("vault_off_text")):
@@ -3457,7 +3487,11 @@ class App:
 
     # R4-162 (owner 18.12.2026): updates on click, compatible builds instead of equal builds -----------------
     def check_updates(self, manual=False):
-        self.update_asked, self.update_manual = True, manual
+        if self.update_state == "busy":
+            self.update_manual = self.update_manual or manual
+            return
+        self.update_asked, self.update_manual, self.update_state = True, manual, "busy"
+        self.render_update()
         self.tasks.background(self.events, "update", self.tasks.update_check, str(self.game) if self.game else None)
 
     def set_update_check(self, value):
@@ -3467,6 +3501,7 @@ class App:
 
     def updates_found(self, info):
         self.update_info = info
+        self.update_state, self.update_at = "done", time.strftime("%H:%M")
         if self.update_manual and not info.get("companion") and not info.get("addon"):
             self.note("ok", self.t("upd_none"))
         self.update_manual = False
@@ -3516,6 +3551,27 @@ class App:
                     side="right", padx=self.px(6), pady=self.px(6))
             self.Para(line, text, fg=C["text"], font=self.f_small).pack(side="left", fill="x", expand=True,
                                                                          padx=self.px(10), pady=self.px(8))
+        # R4-223 (owner 20.12.2026): "der companion brauch einen check for updates button" - always in sight
+        line = self.tk.Frame(bar, bg=C["panel"])
+        line.pack(fill="x", pady=(self.px(6), 0))
+        self.update_button = self.Button(line, self.t("upd_button"), lambda: self.check_updates(manual=True), "default",
+                                         self.f_small)
+        self.update_button.pack(side="right")
+        self.update_button.set_enabled(self.update_state != "busy")
+        self.update_note = self.tk.Label(line, text=self.update_status(), bg=C["panel"], fg=C["muted"],
+                                         font=self.f_small, anchor="w")
+        self.update_note.pack(side="left", fill="x", expand=True)
+
+    def update_status(self):
+        build = applog.VERSION.rsplit(".", 1)[-1]
+        info = self.update_info or {}
+        if self.update_state == "busy":
+            return self.t("upd_busy")
+        if self.update_state == "failed":
+            return self.t("upd_offline")
+        if self.update_state == "done" and not info.get("companion") and not info.get("addon"):
+            return self.t("upd_fresh") % (build, self.update_at)
+        return self.t("upd_idle") % build
 
     def update_companion(self, offer):
         if not getattr(sys, "frozen", False):

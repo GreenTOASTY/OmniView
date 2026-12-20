@@ -87,7 +87,7 @@ function L.build(blocks,fields,lang)
                 parent=newNode(systemKey,label,root.tip); nodes[systemKey]=parent
                 root.nodes[#root.nodes+1]=parent
             end
-            node=newNode("src:"..source,src.genericName..(src.listOf and (i==2 and " · entries" or " · Einträge") or ""),src.label[i])
+            node=newNode("src:"..source,(src.label[i]:gsub("^[^:]+: ","")),src.label[i].."\n"..src.genericName)
             parent.nodes[#parent.nodes+1]=node
         else
             local parent=categoryNode(src.category or "other")

@@ -437,7 +437,7 @@ Store.CACHE = 4
 local byte, sub, find = string.byte, string.sub, string.find
 local B_N, B_F, B_T, B_D, B_S, B_L, B_BAR = byte("n"), byte("f"), byte("t"), byte("d"), byte("s"), byte("l"), byte("|")
 
-local function decodeValue(s, pos, depth)
+local function decodeValue(s, pos, depth, skip)
     local c = byte(s, pos)
     if c == B_N then return nil, pos + 1 end
     if c == B_F then return false, pos + 1 end
@@ -455,10 +455,20 @@ local function decodeValue(s, pos, depth)
         if c == B_S then
             local stop = colon + n
             if stop > #s then error("pack") end
+            if skip then return nil, stop + 1 end
             return sub(s, colon + 1, stop), stop + 1
         end
         if depth > 0 or n > 512 then error("pack") end
-        local list, p = {}, colon + 1
+        local p = colon + 1
+        if skip then
+            -- The startup index only needs to advance past these values.
+            for i = 1, n do
+                local ignored
+                ignored, p = decodeValue(s, p, 1, true)
+            end
+            return nil, p
+        end
+        local list = {}
         for i = 1, n do list[i], p = decodeValue(s, p, 1) end
         return list, p
     end
@@ -502,21 +512,55 @@ local function compress(text, pause)
 end
 
 -- pause (optional): called every 32 rows so a caller running in a coroutine can spread the work over frames
-local function decodeAll(s, pause)
+-- skip (optional, R4-225): skip(kind) = true leaves out everything behind the four header values of such a row.
+local function decodeAll(s, pause, skip)
     if sub(s, 1, #ZIP_TAG) == ZIP_TAG then s = expand(s, pause) end
     if sub(s, 1, #PACK_TAG) ~= PACK_TAG then error("pack") end
-    local rows, pos, len = {}, #PACK_TAG + 1, #s
+    -- R4-225: half of the time until the displays are ready went into this loop. The frequent kinds of value are read
+    -- here directly, with the same checks as decodeValue; lists and everything odd go through decodeValue.
+    local rows, n, pos, len = {}, 0, #PACK_TAG + 1, #s
     while pos <= len do
-        if pause and #rows % 32 == 31 then pause() end
-        local row, k = {}, 0
-        while byte(s, pos) ~= B_BAR do
+        if pause and n % 32 == 31 then pause() end
+        -- made in the usual size at once; growing step by step took three times as long
+        local row, k = {nil, nil, nil, nil, nil, nil, nil, nil}, 0
+        local c = byte(s, pos)
+        while c ~= B_BAR do
             k = k + 1
             if k > 68 or pos > len then error("pack") end
-            row[k], pos = decodeValue(s, pos, 0)
+            if c == B_D then
+                local stop = find(s, ";", pos + 1, true)
+                local value = stop and tonumber(sub(s, pos + 1, stop - 1))
+                if not value then error("pack") end
+                row[k], pos = value, stop + 1
+            elseif c == B_S then
+                local colon = find(s, ":", pos + 1, true)
+                local size = colon and tonumber(sub(s, pos + 1, colon - 1))
+                if not size or size < 0 or size % 1 ~= 0 then error("pack") end
+                local stop = colon + size
+                if stop > len then error("pack") end
+                row[k], pos = sub(s, colon + 1, stop), stop + 1
+            elseif c == B_N then pos = pos + 1
+            else row[k], pos = decodeValue(s, pos, 0) end
+            c = byte(s, pos)
+            if k == 4 and skip and skip(row[1]) then
+                while c ~= B_BAR do
+                    if c == B_D then pos = (find(s, ";", pos + 1, true) or error("pack")) + 1
+                    elseif c == B_S then
+                        local colon = find(s, ":", pos + 1, true)
+                        local size = colon and tonumber(sub(s, pos + 1, colon - 1))
+                        if not size or size < 0 or size % 1 ~= 0 then error("pack") end
+                        pos = colon + size + 1
+                    elseif c == B_N then pos = pos + 1
+                    else local ignored; ignored, pos = decodeValue(s, pos, 0, true) end
+                    if pos > len then error("pack") end
+                    c = byte(s, pos)
+                end
+            end
         end
         pos = pos + 1
-        rows[#rows + 1] = row
-        if #rows > SEGMENT then error("pack") end
+        n = n + 1
+        rows[n] = row
+        if n > SEGMENT then error("pack") end
     end
     return rows
 end
@@ -527,7 +571,7 @@ unpackRows = function(s)
 end
 Store.unpackRows = function(s) return unpackRows(s) end
 -- For callers inside a coroutine: pauses while decoding, raises an error for a damaged text.
-Store.decode = function(s, pause) return decodeAll(s, pause) end
+Store.decode = function(s, pause, skip) return decodeAll(s, pause, skip) end
 
 local function packRows(self, rows, pause)
     local out = {PACK_TAG}

@@ -263,21 +263,27 @@ F.FREE_HOURS={15,30,45}
 -- Owner 18.12.2026: "das addon sollte in der lage sein spätestens nach einem reload zu erkennen ob aktuell der
 -- companion läuft oder nicht". A running Companion renews a heartbeat in its data file (OmniViewSafety.companion)
 -- every two minutes and marks it closed when it ends; the game reads that file at login and /reload. It counts
--- as running when the heartbeat was at most COMPANION_FRESH seconds old when the file was read.
-F.COMPANION_FRESH=600
-function F.companionRunning()
+-- as a recent signal for a limited time. The loaded snapshot cannot detect process changes between reloads.
+F.COMPANION_FRESH=300
+local function companionSignal(at, window, skew)
     local St=ns.StateStream
     if St and St.crashed then St.crashed() end
     local d=rawget(_G,"OmniViewSafety")
     local c=type(d)=="table" and d.companion
     if type(c)~="table" or type(c.seen)~="number" or c.closed==true then return false end
-    local readAt=St and St.safetyReadAt or (rawget(_G,"time") or os.time)()
-    local age=readAt-c.seen
-    return age>=-300 and age<=F.COMPANION_FRESH
+    local now=at or (rawget(_G,"time") or os.time)()
+    local age=now-c.seen
+    return age>=-skew and age<=window
 end
--- The Companion counts as active when it runs now or left an archive or measurement receipt.
+function F.companionRunning(at)
+    return companionSignal(at,F.COMPANION_FRESH,15)
+end
+-- Preserve the prior stable evidence rules for archive protection and automatic trimming.
 function F.companion()
-    return F.companionRunning() or type(ns.ArchiveReceipt)=="table" or type(ns.StorageReceipt)=="table"
+    local St=ns.StateStream
+    if St and St.crashed then St.crashed() end
+    return companionSignal(St and St.safetyReadAt,600,300)
+        or type(ns.ArchiveReceipt)=="table" or type(ns.StorageReceipt)=="table"
 end
 function F.lastRun()
     local m=ns.StorageReceipt

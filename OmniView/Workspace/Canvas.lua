@@ -117,10 +117,10 @@ function M.validate(canvas,defs)
         return nil,errors
     end
     local ALLOWED={type=true,role=true,x=true,y=true,w=true,h=true,x2=true,y2=true,shape=true,fill=true,stroke=true,width=true,radius=true,
-        points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,query=true,symbols=true,rows=true,
+        points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,barMax=true,query=true,symbols=true,rows=true,
         columns=true,toggle=true,header=true,series=true,bars=true,axis=true,title=true,pivot=true,
         visible=true,reset=true,control=true,var=true,label=true,value=true,options=true,min=true,max=true,step=true,
-        category=true,auto=true,model=true}
+        category=true,auto=true,model=true,show=true}
     local names={}
     for i,p in ipairs(items) do
         local where="items "..i
@@ -128,6 +128,8 @@ function M.validate(canvas,defs)
             for k in pairs(p) do if not ALLOWED[k] then err(where,tostring(k)) end end
             local c={type=p.type}
             if p.title~=nil and p.type~="chart" then err(where,"title") end
+            if p.barMax~=nil and (p.type~="value" or type(p.barMax)~="number"
+                or p.barMax~=p.barMax or p.barMax<=0 or p.barMax>1e15) then err(where,"barMax") end
             if p.type~="control" then
                 for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto"}) do if p[k]~=nil then err(where,k) end end
             end
@@ -141,6 +143,7 @@ function M.validate(canvas,defs)
             if p.pivot~=nil and p.type~="table" then err(where,"pivot") end
             if p.series~=nil and p.type~="chart" then err(where,"series") end
             if p.model~=nil and p.type~="model" then err(where,"model") end
+            if p.show~=nil and p.type~="live" then err(where,"show") end
             local box=p.type~="shape" or (p.shape~="line" and p.shape~="path")
             if box then
                 c.x,c.y,c.w,c.h=within(p.x,0,1000),within(p.y,0,1000),within(p.w,1,1000),within(p.h,1,1000)
@@ -182,6 +185,7 @@ function M.validate(canvas,defs)
                 if not u then err(where,"formula "..tostring(why)) end
                 if p.unit~=nil and not (ns.WorkspaceSpec.UNITS[p.unit]) then err(where,"unit") end
                 c.formula=ns.WorkspaceSpec.copy(p.formula); c.unit=p.unit or (u and ns.WorkspaceSpec.UNITS[u] and u) or "number"
+                c.barMax=p.barMax
             elseif p.type=="chart" then
                 local u,why=Q.checkQuery(p.query)
                 if not u then err(where,"query "..tostring(why))
@@ -218,6 +222,10 @@ function M.validate(canvas,defs)
                 figures=figures+1
                 if not ns.WorkspaceSpec.model(p.model) or figures>1 then err(where,"model") end
                 c.model=ns.WorkspaceSpec.copy(p.model)
+            elseif p.type=="live" then
+                -- R4-219: what the client shows of the running fight (Workspace/Live.lua)
+                if not ns.WorkspaceLive.SHOW[p.show] then err(where,"show: "..table.concat(ns.WorkspaceLive.ORDER,"/")) end
+                c.show=p.show
             elseif p.type=="control" then
                 ns.WorkspaceControls.check(p,c,function(why) err(where,why) end)
                 if c.var and names[c.var] then err(where,"var twice") end
@@ -572,12 +580,13 @@ Base colour and border go in canvas.background, only the paper itself as shapes 
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
 - {type:"shape", role: background/shape, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width (paper clip, ring)
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
-- {type:"value", x,y,w,h, formula, unit, size, color, align}
+- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive fixed target in formula units (optional progress bar)}
 - {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading, "" = none), axis:false (hides heading, value lines, first/last entry)}. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; check = empty/check, status = empty/check/cross/warn (green tick, red cross, yellow !); a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
 - {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction, farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle).
 - {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts", as for view model.
+- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers, size, color, align} = the running fight: my target, damage I take, damage/healing I do, seconds, attackers = table who, class, spell, damage. ONLY this shows damage DURING a fight (locked by WoW: no formula, filter, sum). Starts anew with each fight; a "now" control on the surface empties it. Afterwards: source attackers.
 - "collapse":true beside "items" = arrow top right folds the element to just the arrow.
 Build ONE element: stopwatch, figure and fold arrow go on the surface with the numbers they drive.]=]
 end
@@ -604,6 +613,7 @@ function M.newPiece(kind,lang)
         p.x,p.y,p.w,p.h=300,450,400,90
         return p
     elseif kind=="model" then p={type="model",model={who="latest"}}
+    elseif kind=="live" then p={type="live",show="attackers",size=12,align="LEFT"}; box={x=50,y=380,w=900,h=300}
     elseif kind=="value" then p={type="value",formula={query={source="kills"}},size=24,align="CENTER"}
     elseif kind=="chart" then p={type="chart",query={source="kills",group="minute",sort="key",limit=30}}
     elseif kind=="sheet" then p={type="sheet",header=true,columns={{title=en and "What" or "Was"},{title=en and "How many" or "Wie viel",width=300}},rows={{"",""},{"",""},{"",""}}}
@@ -613,7 +623,7 @@ function M.newPiece(kind,lang)
     for k,v in pairs(box) do p[k]=v end
     return p
 end
-M.NEW_KINDS={"text","checklist","value","chart","table","model","sheet"}
+M.NEW_KINDS={"text","checklist","value","live","chart","table","model","sheet"}
 M.NEW_CONTROLS={"control_switch","control_cycle","control_number","control_text","control_now","control_stopwatch"}
 M.NEW_SHAPES={"rect","round","circle","triangle","hexagon","star","line"}
 -- A drawn or ready-made outline (0..1 of the surface, flat list) as a filled piece of its own.

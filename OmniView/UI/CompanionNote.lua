@@ -1,7 +1,7 @@
 local _,ns=...
 -- R4-205/R4-206/R4-207 (owner 20.12.2026): one place for everything OmniView says when it offers the Companion.
 -- The link starts the download directly. The honest notice about the Windows warning stands wherever the Companion
--- is offered. Once the Companion is installed on this computer, neither the offer nor the notice is shown any more.
+-- is offered. Setup uses installation evidence, support and export use the latest observed signal.
 local C={}
 ns.UI=ns.UI or {}
 ns.UI.CompanionNote=C
@@ -22,6 +22,10 @@ function C.installed()
     if F and F.companion and F.companion() then return true end
     local d=rawget(_G,"OmniViewSafety")
     return type(ns.CompanionReads)=="table" or type(d)=="table" and type(d.companion)=="table"
+end
+function C.offer()
+    local F=ns.Forecast
+    return not (F and F.companionRunning and F.companionRunning())
 end
 function C.url() return ns.constants.COMPANION_URL end
 function C.text(short) return T(short and "CMP_WARN_SHORT" or "CMP_WARN") end

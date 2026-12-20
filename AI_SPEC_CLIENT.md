@@ -243,8 +243,8 @@ raw:ev.CAUTIONARY_CHANNEL_MESSAGE: num confirmNumber
 raw:ev.CAUTIONARY_CHAT_MESSAGE: num chatLineID confirmNumber
 raw:ev.CEMETERY_PREFERENCE_UPDATED: 
 raw:ev.CHALLENGE_MODE_COMPLETED: 
-raw:ev.CHALLENGE_MODE_COMPLETED_REWARDS: num mapID medal money timeMS; text rewards
-list:ev.CHALLENGE_MODE_COMPLETED_REWARDS: num displayInfoID keyID mapID medal money parent quantity rewardID timeMS; text key list rewards; bool isCurrency
+raw:ev.CHALLENGE_MODE_COMPLETED_REWARDS: num mapID medal timeMS; copper money; text rewards
+list:ev.CHALLENGE_MODE_COMPLETED_REWARDS: num displayInfoID keyID mapID medal parent quantity rewardID timeMS; copper money; text key list rewards; bool isCurrency
 raw:ev.CHALLENGE_MODE_DEATH_COUNT_UPDATED: 
 raw:ev.CHALLENGE_MODE_KEYSTONE_RECEPTABLE_OPEN: 
 raw:ev.CHALLENGE_MODE_KEYSTONE_SLOTTED: num keystoneID
@@ -408,7 +408,7 @@ raw:ev.CRAFTINGORDERS_CLAIM_ORDER_RESPONSE: num orderID result
 raw:ev.CRAFTINGORDERS_CRAFT_ORDER_RESPONSE: num orderID result
 raw:ev.CRAFTINGORDERS_CUSTOMER_FAVORITES_CHANGED: 
 raw:ev.CRAFTINGORDERS_CUSTOMER_OPTIONS_PARSED: 
-raw:ev.CRAFTINGORDERS_DISPLAY_CRAFTER_FULFILLED_MSG: num quantityCrafted tipAmount; text itemNameString orderTypeString playerNameString
+raw:ev.CRAFTINGORDERS_DISPLAY_CRAFTER_FULFILLED_MSG: num quantityCrafted; copper tipAmount; text itemNameString orderTypeString playerNameString
 raw:ev.CRAFTINGORDERS_FULFILL_ORDER_RESPONSE: num orderID result
 raw:ev.CRAFTINGORDERS_HIDE_CRAFTER: 
 raw:ev.CRAFTINGORDERS_HIDE_CUSTOMER: 
@@ -488,7 +488,7 @@ raw:ev.ENCOUNTER_END: num difficultyID encounterID groupSize success; text encou
 list:ev.ENCOUNTER_END: num creatureID difficultyID encounterID groupSize keyID parent remainingHealthPercent success; text creatureName encounterName encounterUnitStatus key list
 raw:ev.ENCOUNTER_LOOT_RECEIVED: num encounterID itemID quantity; text fileName itemLink itemName
 raw:ev.ENCOUNTER_START: num difficultyID encounterID groupSize; text encounterName
-raw:ev.ENCOUNTER_TIMELINE_EVENT_ADDED: num eventInfo_duration eventInfo_iconFileID eventInfo_icons eventInfo_id eventInfo_maxQueueDuration eventInfo_severity eventInfo_source eventInfo_spellID; text eventInfo eventInfo_spellName; bool eventInfo_isApproximate
+raw:ev.ENCOUNTER_TIMELINE_EVENT_ADDED: num eventInfo_iconFileID eventInfo_icons eventInfo_id eventInfo_severity eventInfo_source eventInfo_spellID; sec eventInfo_duration eventInfo_maxQueueDuration; text eventInfo eventInfo_spellName; bool eventInfo_isApproximate
 raw:ev.ENCOUNTER_TIMELINE_EVENT_BLOCK_STATE_CHANGED: num eventID
 raw:ev.ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED: num eventID
 raw:ev.ENCOUNTER_TIMELINE_EVENT_HIGHLIGHT: num eventID
@@ -499,7 +499,7 @@ raw:ev.ENCOUNTER_TIMELINE_LAYOUT_UPDATED:
 raw:ev.ENCOUNTER_TIMELINE_STATE_UPDATED: 
 raw:ev.ENCOUNTER_TIMELINE_VIEW_ACTIVATED: num viewType
 raw:ev.ENCOUNTER_TIMELINE_VIEW_DEACTIVATED: num viewType
-raw:ev.ENCOUNTER_WARNING: num encounterWarningInfo_duration encounterWarningInfo_iconFileID encounterWarningInfo_severity encounterWarningInfo_tooltipSpellID; text encounterWarningInfo encounterWarningInfo_casterGUID encounterWarningInfo_casterName encounterWarningInfo_color encounterWarningInfo_targetGUID encounterWarningInfo_targetName encounterWarningInfo_text; bool encounterWarningInfo_isDeadly encounterWarningInfo_shouldPlaySound encounterWarningInfo_shouldShowChatMessage encounterWarningInfo_shouldShowWarning
+raw:ev.ENCOUNTER_WARNING: num encounterWarningInfo_iconFileID encounterWarningInfo_severity encounterWarningInfo_tooltipSpellID; sec encounterWarningInfo_duration; text encounterWarningInfo encounterWarningInfo_casterGUID encounterWarningInfo_casterName encounterWarningInfo_color encounterWarningInfo_targetGUID encounterWarningInfo_targetName encounterWarningInfo_text; bool encounterWarningInfo_isDeadly encounterWarningInfo_shouldPlaySound encounterWarningInfo_shouldShowChatMessage encounterWarningInfo_shouldShowWarning
 raw:ev.END_BOUND_TRADEABLE: text reason
 raw:ev.ENGRAVING_MODE_CHANGED: bool enabled
 raw:ev.ENGRAVING_TARGETING_MODE_CHANGED: bool enabled
@@ -622,7 +622,7 @@ raw:ev.GLYPH_REMOVED: num glyphSlot
 raw:ev.GLYPH_UPDATED: num glyphSlot
 raw:ev.GM_PLAYER_INFO: text info name
 raw:ev.GOSSIP_CLOSED: bool interactionIsContinuing
-raw:ev.GOSSIP_CONFIRM: num cost gossipID; text text
+raw:ev.GOSSIP_CONFIRM: num gossipID; copper cost; text text
 raw:ev.GOSSIP_CONFIRM_CANCEL: 
 raw:ev.GOSSIP_ENTER_CODE: num gossipID
 raw:ev.GOSSIP_OPTIONS_REFRESHED: 
@@ -662,7 +662,7 @@ raw:ev.GUILD_REGISTRAR_SHOW:
 raw:ev.GUILD_RENAME_NAME_CHECK: num status; text desiredName nameErrorToken
 raw:ev.GUILD_RENAME_REFUND_RESULT: num status; text guildName
 raw:ev.GUILD_RENAME_REQUIRED: bool flagSet
-raw:ev.GUILD_RENAME_STATUS_UPDATE: num status_currentGuildMoney status_nextRenameTime status_refundAmount status_refundEligibleEndTime status_renamePrice status_reservedNameExpirationTime status_result; text status status_oldGuildName status_reservedName; bool status_isNameChangeEnabled status_isPlayerGuildMaster
+raw:ev.GUILD_RENAME_STATUS_UPDATE: num status_nextRenameTime status_refundEligibleEndTime status_reservedNameExpirationTime status_result; copper status_currentGuildMoney status_refundAmount status_renamePrice; text status status_oldGuildName status_reservedName; bool status_isNameChangeEnabled status_isPlayerGuildMaster
 raw:ev.GUILD_REWARDS_LIST: 
 raw:ev.GUILD_REWARDS_LIST_UPDATE: 
 raw:ev.GUILD_ROSTER_UPDATE: bool canRequestRosterUpdate
@@ -723,7 +723,7 @@ raw:ev.HOUSING_CLEANUP_MODE_TARGET_SELECTED:
 raw:ev.HOUSING_CORE_FIXTURE_CHANGED: num coreFixtureType
 raw:ev.HOUSING_CUSTOMIZE_MODE_HOVERED_TARGET_CHANGED: num targetType; bool hasHoveredTarget
 raw:ev.HOUSING_CUSTOMIZE_MODE_SELECTED_TARGET_CHANGED: num targetType; bool hasSelectedTarget
-raw:ev.HOUSING_DECOR_ADD_TO_PREVIEW_LIST: num previewItemData_bundleCatalogShopProductID previewItemData_decorID previewItemData_icon previewItemData_id previewItemData_price previewItemData_productID previewItemData_salePrice; text previewItemData previewItemData_decorGUID previewItemData_name; bool previewItemData_isBundleChild previewItemData_isBundleParent
+raw:ev.HOUSING_DECOR_ADD_TO_PREVIEW_LIST: num previewItemData_bundleCatalogShopProductID previewItemData_decorID previewItemData_icon previewItemData_id previewItemData_productID previewItemData_salePrice; copper previewItemData_price; text previewItemData previewItemData_decorGUID previewItemData_name; bool previewItemData_isBundleChild previewItemData_isBundleParent
 raw:ev.HOUSING_DECOR_CUSTOMIZATION_CHANGED: text decorGUID
 raw:ev.HOUSING_DECOR_DYE_FAILURE: num housingResult; text decorGUID
 raw:ev.HOUSING_DECOR_FREE_PLACE_STATUS_CHANGED: bool isFreePlaceEnabled
@@ -1216,7 +1216,7 @@ raw:ev.PVPQUEUE_ANYWHERE_SHOW:
 raw:ev.PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE: 
 raw:ev.PVP_BRAWL_INFO_UPDATED: 
 raw:ev.PVP_MATCH_ACTIVE: 
-raw:ev.PVP_MATCH_COMPLETE: num duration winner
+raw:ev.PVP_MATCH_COMPLETE: num winner; sec duration
 raw:ev.PVP_MATCH_INACTIVE: 
 raw:ev.PVP_MATCH_STATE_CHANGED: 
 raw:ev.PVP_POWER_UPDATE: 
@@ -1319,7 +1319,7 @@ list:ev.RUNE_UPDATED: num keyID parent value; text key list rune
 raw:ev.SAVED_VARIABLES_TOO_LARGE: text addOnName
 raw:ev.SCENARIO_BONUS_OBJECTIVE_COMPLETE: num bonusObjectiveID
 raw:ev.SCENARIO_BONUS_VISIBILITY_UPDATE: 
-raw:ev.SCENARIO_COMPLETED: num money questID xp
+raw:ev.SCENARIO_COMPLETED: num questID xp; copper money
 raw:ev.SCENARIO_CRITERIA_SHOW_STATE_UPDATE: bool show
 raw:ev.SCENARIO_CRITERIA_UPDATE: num criteriaID
 raw:ev.SCENARIO_POI_UPDATE: 
@@ -1419,7 +1419,7 @@ raw:ev.SPELL_ACTIVATION_OVERLAY_GLOW_HIDE: num spellID
 raw:ev.SPELL_ACTIVATION_OVERLAY_GLOW_SHOW: num spellID
 raw:ev.SPELL_ACTIVATION_OVERLAY_HIDE: num spellID
 raw:ev.SPELL_ACTIVATION_OVERLAY_SHOW: num b g locationType overlayFileDataID r scale spellID
-raw:ev.SPELL_CONFIRMATION_PROMPT: num currencyCost currencyTypesID currentDifficulty displayItemID duration effectValue itemContext spellID treasureContextLevel; text message
+raw:ev.SPELL_CONFIRMATION_PROMPT: num currencyCost currencyTypesID currentDifficulty displayItemID effectValue itemContext spellID treasureContextLevel; sec duration; text message
 raw:ev.SPELL_CONFIRMATION_TIMEOUT: num effectValue spellID
 raw:ev.SPELL_DATA_LOAD_RESULT: num spellID; bool success
 raw:ev.SPELL_FLYOUT_UPDATE: num flyoutID spellID; bool isLearned
@@ -1466,7 +1466,7 @@ raw:ev.TOOLTIP_DATA_UPDATE: num dataInstanceID
 raw:ev.TOYS_UPDATED: num itemID; bool hasFanfare isNew
 raw:ev.TRACKABLE_INFO_UPDATE: num id type
 raw:ev.TRACKED_ACHIEVEMENT_LIST_CHANGED: num achievementID; bool added
-raw:ev.TRACKED_ACHIEVEMENT_UPDATE: num achievementID criteriaID duration elapsed
+raw:ev.TRACKED_ACHIEVEMENT_UPDATE: num achievementID criteriaID elapsed; sec duration
 raw:ev.TRACKED_HOUSE_CHANGED: text trackedHouse
 raw:ev.TRACKED_RECIPE_UPDATE: num recipeID; bool tracked
 raw:ev.TRACKING_TARGET_INFO_UPDATE: num targetID targetType
@@ -1626,7 +1626,7 @@ raw:ev.UNIT_SPELLCAST_SENT: num spellID; text castGUID target unitTarget
 raw:ev.UNIT_SPELLCAST_START: num castBarID spellID; text castGUID unitTarget
 raw:ev.UNIT_SPELLCAST_STOP: num castBarID spellID; text castGUID unitTarget
 raw:ev.UNIT_SPELLCAST_SUCCEEDED: num castBarID spellID; text castGUID unitTarget
-raw:ev.UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED: num trackerInfo_category trackerInfo_duration trackerInfo_startTime; text trackerInfo unitTarget; bool trackerInfo_isImmune trackerInfo_showCountdown
+raw:ev.UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED: num trackerInfo_category trackerInfo_startTime; sec trackerInfo_duration; text trackerInfo unitTarget; bool trackerInfo_isImmune trackerInfo_showCountdown
 raw:ev.UNIT_SPELL_HASTE: text unitTarget
 raw:ev.UNIT_STATS: text unitTarget
 raw:ev.UNIT_TARGET: text unitTarget
@@ -1813,7 +1813,7 @@ raw:st.C_AnimaDiversion.GetAnimaDiversionNodes: num index; text animaNodes reaso
 list:st.C_AnimaDiversion.GetAnimaDiversionNodes: num currencyID icon index keyID parent quantity state talentID; text animaNodes description key list name normalizedPosition reason unit
 raw:st.C_AnimaDiversion.GetOriginPosition: num index; text normalizedPosition reason unit; bool current
 raw:st.C_AnimaDiversion.GetReinforceProgress: num index progress; text reason unit; bool current
-raw:st.C_ArdenwealdGardening.GetGardenData: num data_active data_ready data_remainingSeconds index; text data reason unit; bool current
+raw:st.C_ArdenwealdGardening.GetGardenData: num data_active data_ready index; sec data_remainingSeconds; text data reason unit; bool current
 raw:st.C_ArdenwealdGardening.IsGardenAccessible: num index; text reason unit; bool accessible current
 raw:st.C_AreaPoiInfo.GetAreaPOIForMap: num index; text areaPoiIDs reason unit; bool current
 list:st.C_AreaPoiInfo.GetAreaPOIForMap: num index keyID parent value; text areaPoiIDs key list reason unit
@@ -1865,10 +1865,10 @@ raw:st.C_AssistedCombat.GetNextCastSpell: num index spellID; text reason unit; b
 raw:st.C_AssistedCombat.GetRotationSpells: num index; text reason spellIDs unit; bool current
 list:st.C_AssistedCombat.GetRotationSpells: num index keyID parent value; text key list reason spellIDs unit
 raw:st.C_AssistedCombat.IsAvailable: num index; text failureReason reason unit; bool current isAvailable
-raw:st.C_AuctionHouse.GetBidInfo: num bid_auctionID bid_bidAmount bid_buyoutAmount bid_itemKey_battlePetSpeciesID bid_itemKey_itemID bid_itemKey_itemLevel bid_itemKey_itemSuffix bid_minBid bid_timeLeft index; text bid bid_bidder bid_itemLink reason unit; bool current
+raw:st.C_AuctionHouse.GetBidInfo: num bid_auctionID bid_itemKey_battlePetSpeciesID bid_itemKey_itemID bid_itemKey_itemLevel bid_itemKey_itemSuffix bid_timeLeft index; copper bid_bidAmount bid_buyoutAmount bid_minBid; text bid bid_bidder bid_itemLink reason unit; bool current
 raw:st.C_AuctionHouse.GetBidType: num index typeItemKey_battlePetSpeciesID typeItemKey_itemID typeItemKey_itemLevel typeItemKey_itemSuffix; text reason typeItemKey unit; bool current
 raw:st.C_AuctionHouse.GetBids: num index; text bids reason unit; bool current
-list:st.C_AuctionHouse.GetBids: num auctionID bidAmount buyoutAmount index itemKey_battlePetSpeciesID itemKey_itemID itemKey_itemLevel itemKey_itemSuffix keyID minBid parent timeLeft; text bidder bids itemLink key list reason unit
+list:st.C_AuctionHouse.GetBids: num auctionID index itemKey_battlePetSpeciesID itemKey_itemID itemKey_itemLevel itemKey_itemSuffix keyID parent timeLeft; copper bidAmount buyoutAmount minBid; text bidder bids itemLink key list reason unit
 raw:st.C_AuctionHouse.GetBrowseResults: num index; text browseResults reason unit; bool current
 list:st.C_AuctionHouse.GetBrowseResults: num index itemKey_battlePetSpeciesID itemKey_itemID itemKey_itemLevel itemKey_itemSuffix keyID minPrice parent totalQuantity; text appearanceLink browseResults key list reason unit; bool containsOwnerItem
 raw:st.C_AuctionHouse.GetCommoditySearchResultsQuantity: num index totalQuantity; text reason unit; bool current
@@ -1885,13 +1885,13 @@ raw:st.C_AuctionHouse.GetNumCommoditySearchResults: num index numSearchResults; 
 raw:st.C_AuctionHouse.GetNumOwnedAuctionTypes: num index numOwnedAuctionTypes; text reason unit; bool current
 raw:st.C_AuctionHouse.GetNumOwnedAuctions: num index numOwnedAuctions; text reason unit; bool current
 raw:st.C_AuctionHouse.GetNumReplicateItems: num index numReplicateItems; text reason unit; bool current
-raw:st.C_AuctionHouse.GetOwnedAuctionInfo: num index ownedAuction_auctionID ownedAuction_bidAmount ownedAuction_buyoutAmount ownedAuction_itemKey_battlePetSpeciesID ownedAuction_itemKey_itemID ownedAuction_itemKey_itemLevel ownedAuction_itemKey_itemSuffix ownedAuction_quantity ownedAuction_status ownedAuction_timeLeft ownedAuction_timeLeftSeconds; text ownedAuction ownedAuction_bidder ownedAuction_itemLink reason unit; bool current
+raw:st.C_AuctionHouse.GetOwnedAuctionInfo: num index ownedAuction_auctionID ownedAuction_itemKey_battlePetSpeciesID ownedAuction_itemKey_itemID ownedAuction_itemKey_itemLevel ownedAuction_itemKey_itemSuffix ownedAuction_quantity ownedAuction_status ownedAuction_timeLeft; copper ownedAuction_bidAmount ownedAuction_buyoutAmount; sec ownedAuction_timeLeftSeconds; text ownedAuction ownedAuction_bidder ownedAuction_itemLink reason unit; bool current
 raw:st.C_AuctionHouse.GetOwnedAuctionType: num index typeItemKey_battlePetSpeciesID typeItemKey_itemID typeItemKey_itemLevel typeItemKey_itemSuffix; text reason typeItemKey unit; bool current
 raw:st.C_AuctionHouse.GetOwnedAuctions: num index; text ownedAuctions reason unit; bool current
-list:st.C_AuctionHouse.GetOwnedAuctions: num auctionID bidAmount buyoutAmount index itemKey_battlePetSpeciesID itemKey_itemID itemKey_itemLevel itemKey_itemSuffix keyID parent quantity status timeLeft timeLeftSeconds; text bidder itemLink key list ownedAuctions reason unit
+list:st.C_AuctionHouse.GetOwnedAuctions: num auctionID index itemKey_battlePetSpeciesID itemKey_itemID itemKey_itemLevel itemKey_itemSuffix keyID parent quantity status timeLeft; copper bidAmount buyoutAmount; sec timeLeftSeconds; text bidder itemLink key list ownedAuctions reason unit
 raw:st.C_AuctionHouse.GetQuoteDurationRemaining: num index quoteDurationSeconds; text reason unit; bool current
 raw:st.C_AuctionHouse.GetReplicateItemBattlePetInfo: num creatureID displayID index; text reason unit; bool current
-raw:st.C_AuctionHouse.GetReplicateItemInfo: num bidAmount buyoutPrice count index itemID level minBid minIncrement qualityID saleStatus texture; text bidderFullName highBidder levelType name owner ownerFullName reason unit; bool current hasAllInfo usable
+raw:st.C_AuctionHouse.GetReplicateItemInfo: num count index itemID level qualityID saleStatus texture; copper bidAmount buyoutPrice minBid minIncrement; text bidderFullName highBidder levelType name owner ownerFullName reason unit; bool current hasAllInfo usable
 raw:st.C_AuctionHouse.GetReplicateItemLink: num index; text itemLink reason unit; bool current
 raw:st.C_AuctionHouse.HasFavorites: num index; text reason unit; bool current hasFavorites
 raw:st.C_AuctionHouse.HasFullBidResults: num index; text reason unit; bool current hasFullBidResults
@@ -1903,7 +1903,7 @@ raw:st.C_AuctionHouse.IsThrottledMessageSystemReady: num index; text reason unit
 raw:st.C_AuctionHouse.ShouldAutoPopulatePrice: num index; text reason unit; bool current shouldAutoPopulatePrice
 raw:st.C_Bank.AreAnyBankTypesViewable: num index; text reason unit; bool areAnyBankTypesViewable current
 raw:st.C_Bank.CanViewBank: num index; text reason unit; bool canViewBank current
-raw:st.C_Bank.FetchDepositedMoney: num amount index; text reason unit; bool current
+raw:st.C_Bank.FetchDepositedMoney: num index; copper amount; text reason unit; bool current
 raw:st.C_Bank.FetchMaxNumBankTabs: num index numPurchasedBankTabs; text reason unit; bool current
 raw:st.C_Bank.FetchNextPurchasableBankTabData: num index nextPurchasableTabData_tabCost; text nextPurchasableTabData nextPurchasableTabData_purchasePromptBody nextPurchasableTabData_purchasePromptConfirmation nextPurchasableTabData_purchasePromptTitle reason unit; bool current nextPurchasableTabData_canAfford
 raw:st.C_Bank.FetchNumPurchasedBankTabs: num index numPurchasedBankTabs; text reason unit; bool current
@@ -2081,7 +2081,7 @@ raw:st.C_Container.GetContainerItemID: num containerID index; text reason unit; 
 raw:st.C_Container.GetContainerItemInfo: num containerInfo_iconFileID containerInfo_itemID containerInfo_quality containerInfo_stackCount index; text containerInfo containerInfo_hyperlink containerInfo_itemName reason unit; bool containerInfo_hasLoot containerInfo_hasNoValue containerInfo_isBound containerInfo_isFiltered containerInfo_isLocked containerInfo_isReadable current
 raw:st.C_Container.GetContainerItemLink: num index; text itemLink reason unit; bool current
 raw:st.C_Container.GetContainerItemPurchaseCurrency: num currencyInfo_currencyCount currencyInfo_iconFileID index; text currencyInfo currencyInfo_name reason unit; bool current
-raw:st.C_Container.GetContainerItemPurchaseInfo: num index info_currencyCount info_itemCount info_money info_refundSeconds; text info reason unit; bool current info_hasEnchants
+raw:st.C_Container.GetContainerItemPurchaseInfo: num index info_currencyCount info_itemCount info_refundSeconds; copper info_money; text info reason unit; bool current info_hasEnchants
 raw:st.C_Container.GetContainerItemPurchaseItem: num index itemInfo_iconFileID itemInfo_itemCount; text itemInfo itemInfo_hyperlink reason unit; bool current
 raw:st.C_Container.GetContainerItemQuestInfo: num index questInfo_questID; text questInfo reason unit; bool current questInfo_isActive questInfo_isQuestItem
 raw:st.C_Container.GetContainerNumFreeSlots: num bagFamily index numFreeSlots; text reason unit; bool current
@@ -2115,16 +2115,16 @@ raw:st.C_CooldownViewer.GetValidAlertTypes: num index; text reason unit validAle
 list:st.C_CooldownViewer.GetValidAlertTypes: num index keyID parent value; text key list reason unit validAlertTypes
 raw:st.C_CraftingOrders.AreOrderNotesDisabled: num index; text reason unit; bool areNotesDisabled current
 raw:st.C_CraftingOrders.GetCrafterBuckets: num index; text buckets reason unit; bool current
-list:st.C_CraftingOrders.GetCrafterBuckets: num index itemID keyID numAvailable parent skillLineAbilityID spellID tipAmountAvg tipAmountMax; text buckets key list reason unit
+list:st.C_CraftingOrders.GetCrafterBuckets: num index itemID keyID numAvailable parent skillLineAbilityID spellID; copper tipAmountAvg tipAmountMax; text buckets key list reason unit
 raw:st.C_CraftingOrders.GetCrafterOrders: num index; text orders reason unit; bool current
-list:st.C_CraftingOrders.GetCrafterOrders: num claimEndTime consortiumCut count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes itemLink key list orders outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
+list:st.C_CraftingOrders.GetCrafterOrders: num claimEndTime count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID; copper consortiumCut tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes itemLink key list orders outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
 raw:st.C_CraftingOrders.GetCustomerCategories: num index; text categories reason unit; bool current
 list:st.C_CraftingOrders.GetCustomerCategories: num categoryID index keyID parent primaryCategorySortOrder secondaryCategorySortOrder type uiSortOrder; text categories categoryName key list reason unit
 raw:st.C_CraftingOrders.GetCustomerOrders: num index; text customerOrders reason unit; bool current
-list:st.C_CraftingOrders.GetCustomerOrders: num claimEndTime consortiumCut count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes customerOrders itemLink key list outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
+list:st.C_CraftingOrders.GetCustomerOrders: num claimEndTime count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID; copper consortiumCut tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes customerOrders itemLink key list outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
 raw:st.C_CraftingOrders.GetDefaultOrdersSkillLine: num index skillLineID; text reason unit; bool current
 raw:st.C_CraftingOrders.GetMyOrders: num index; text myOrders reason unit; bool current
-list:st.C_CraftingOrders.GetMyOrders: num claimEndTime consortiumCut count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes itemLink key list myOrders outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
+list:st.C_CraftingOrders.GetMyOrders: num claimEndTime count currencyType expirationTime index itemID keyID minQuality npcCraftingOrderSetID npcCustomerCreatureID npcTreasureID orderID orderState orderType parent reagentInfo_dataSlotIndex reagentInfo_quantity reagentInfo_reagent_currencyID reagentInfo_reagent_itemID reagentState skillLineAbilityID slotIndex source spellID; copper consortiumCut tipAmount; text crafterGuid crafterName customerGuid customerName customerNotes itemLink key list myOrders outputItemGUID outputItemHyperlink reason recraftItemHyperlink unit; bool isBasicReagent isFulfillable isRecraft
 raw:st.C_CraftingOrders.GetNumFavoriteCustomerOptions: num index numFavorites; text reason unit; bool current
 raw:st.C_CraftingOrders.GetPersonalOrdersInfo: num index; text infos reason unit; bool current
 list:st.C_CraftingOrders.GetPersonalOrdersInfo: num index keyID numPersonalOrders parent profession; text infos key list professionName reason unit
@@ -2166,16 +2166,16 @@ raw:st.C_CurrencyInfo.PlayerHasMaxQuantity: num index; text reason unit; bool cu
 raw:st.C_CurrencyInfo.PlayerHasMaxWeeklyQuantity: num index; text reason unit; bool current hasMaxWeeklyQuantity
 raw:st.C_Cursor.GetCursorItem: num index; text item reason unit; bool current
 raw:st.C_DamageMeter.GetAvailableCombatSessions: num index; text availableSessions reason unit; bool current
-list:st.C_DamageMeter.GetAvailableCombatSessions: num durationSeconds index keyID parent sessionID; text availableSessions key list name reason unit
-raw:st.C_DamageMeter.GetCombatSessionFromID: num index session_durationSeconds session_maxAmount session_totalAmount; text reason session_ unit; bool current
+list:st.C_DamageMeter.GetAvailableCombatSessions: num index keyID parent sessionID; sec durationSeconds; text availableSessions key list name reason unit
+raw:st.C_DamageMeter.GetCombatSessionFromID: num index session_maxAmount session_totalAmount; sec session_durationSeconds; text reason session_ unit; bool current
 list:st.C_DamageMeter.GetCombatSessionFromID: num amountPerSecond deathRecapID deathTimeSeconds index keyID parent sourceCreatureID sourceDisplayType specIconID totalAmount; text classFilename classification factionGroup key list name reason session_ sourceGUID unit; bool isLocalPlayer
-raw:st.C_DamageMeter.GetCombatSessionFromType: num index session_durationSeconds session_maxAmount session_totalAmount; text reason session_ unit; bool current
+raw:st.C_DamageMeter.GetCombatSessionFromType: num index session_maxAmount session_totalAmount; sec session_durationSeconds; text reason session_ unit; bool current
 list:st.C_DamageMeter.GetCombatSessionFromType: num amountPerSecond deathRecapID deathTimeSeconds index keyID parent sourceCreatureID sourceDisplayType specIconID totalAmount; text classFilename classification factionGroup key list name reason session_ sourceGUID unit; bool isLocalPlayer
 raw:st.C_DamageMeter.GetCombatSessionSourceFromID: num index sessionSource_maxAmount sessionSource_totalAmount; text reason sessionSource unit; bool current
 list:st.C_DamageMeter.GetCombatSessionSourceFromID: num amountPerSecond combatSpellDetails_amount combatSpellDetails_specIconID index keyID overkillAmount parent spellID totalAmount; text combatSpellDetails_classification combatSpellDetails_unitClassFilename combatSpellDetails_unitName creatureName key list reason sessionSource unit; bool combatSpellDetails_isMob combatSpellDetails_isPet isAvoidable isDeadly
 raw:st.C_DamageMeter.GetCombatSessionSourceFromType: num index sessionSource_maxAmount sessionSource_totalAmount; text reason sessionSource unit; bool current
 list:st.C_DamageMeter.GetCombatSessionSourceFromType: num amountPerSecond combatSpellDetails_amount combatSpellDetails_specIconID index keyID overkillAmount parent spellID totalAmount; text combatSpellDetails_classification combatSpellDetails_unitClassFilename combatSpellDetails_unitName creatureName key list reason sessionSource unit; bool combatSpellDetails_isMob combatSpellDetails_isPet isAvoidable isDeadly
-raw:st.C_DamageMeter.GetSessionDurationSeconds: num durationSeconds index; text reason unit; bool current
+raw:st.C_DamageMeter.GetSessionDurationSeconds: num index; sec durationSeconds; text reason unit; bool current
 raw:st.C_DamageMeter.IsDamageMeterAvailable: num index; text failureReason reason unit; bool current isAvailable
 raw:st.C_DateAndTime.GetCurrentCalendarTime: num date_hour date_minute date_month date_monthDay date_weekday date_year index; text date reason unit; bool current
 raw:st.C_DateAndTime.GetSecondsUntilDailyReset: num index seconds; text reason unit; bool current
@@ -2304,7 +2304,7 @@ raw:st.C_EventScheduler.GetActiveContinentName: num index; text name reason unit
 raw:st.C_EventScheduler.GetOngoingEvents: num index; text events reason unit; bool current
 list:st.C_EventScheduler.GetOngoingEvents: num areaPoiID displayInfo_overrideTooltipWidgetSetID index keyID parent; text displayInfo_overrideAtlas events key list reason unit; bool displayInfo_hideDescription displayInfo_hideTimeLeft rewardsClaimed
 raw:st.C_EventScheduler.GetScheduledEvents: num index; text events reason unit; bool current
-list:st.C_EventScheduler.GetScheduledEvents: num areaPoiID displayInfo_overrideTooltipWidgetSetID duration endTime eventID index keyID parent startTime; text displayInfo_overrideAtlas eventKey events key list reason unit; bool displayInfo_hideDescription displayInfo_hideTimeLeft hasReminder rewardsClaimed
+list:st.C_EventScheduler.GetScheduledEvents: num areaPoiID displayInfo_overrideTooltipWidgetSetID endTime eventID index keyID parent startTime; sec duration; text displayInfo_overrideAtlas eventKey events key list reason unit; bool displayInfo_hideDescription displayInfo_hideTimeLeft hasReminder rewardsClaimed
 raw:st.C_EventScheduler.HasData: num index; text reason unit; bool current hasData
 raw:st.C_EventScheduler.HasSavedReminders: num index; text reason unit; bool current hasSavedReminders
 raw:st.C_EventToastManager.GetNextToastToDisplay: num index toastInfo_displayType toastInfo_eventToastID toastInfo_eventType toastInfo_extraUiWidgetSetID toastInfo_flags toastInfo_hideSoundKitID toastInfo_iconFileID toastInfo_quality toastInfo_showSoundKitID toastInfo_sortOrder toastInfo_subtitleTooltipUiWidgetSetID toastInfo_time toastInfo_titleTooltipUiWidgetSetID toastInfo_uiWidgetSetID; text reason toastInfo toastInfo_colorTint toastInfo_instructionText toastInfo_link toastInfo_qualityString toastInfo_subIcon toastInfo_subtitle toastInfo_subtitleTooltip toastInfo_title toastInfo_titleTooltip toastInfo_uiTextureKit unit; bool current
@@ -2434,7 +2434,7 @@ raw:st.C_Item.GetItemIDByGUID: num index itemID; text reason unit; bool current
 raw:st.C_Item.GetItemIDForItemInfo: num index itemID; text reason unit; bool current
 raw:st.C_Item.GetItemIcon: num icon index; text reason unit; bool current
 raw:st.C_Item.GetItemIconByID: num icon index; text reason unit; bool current
-raw:st.C_Item.GetItemInfo: num bindType classID expansionID index itemLevel itemMinLevel itemQuality itemStackCount itemTexture sellPrice setID subclassID; text itemDescription itemEquipLoc itemLink itemName itemSubType itemType reason unit; bool current isCraftingReagent
+raw:st.C_Item.GetItemInfo: num bindType classID expansionID index itemLevel itemMinLevel itemQuality itemStackCount itemTexture setID subclassID; copper sellPrice; text itemDescription itemEquipLoc itemLink itemName itemSubType itemType reason unit; bool current isCraftingReagent
 raw:st.C_Item.GetItemInfoInstant: num classID icon index itemID subClassID; text itemEquipLoc itemSubType itemType reason unit; bool current
 raw:st.C_Item.GetItemInventorySlotInfo: num index; text reason result unit; bool current
 raw:st.C_Item.GetItemInventorySlotKey: num index; text reason result unit; bool current
@@ -2513,7 +2513,7 @@ raw:st.C_ItemUpgrade.GetItemHyperlink: num index; text link reason unit; bool cu
 raw:st.C_ItemUpgrade.GetItemUpgradeCurrentLevel: num index itemLevel; text reason unit; bool current isPvpItemLevel
 raw:st.C_ItemUpgrade.GetItemUpgradeEffect: num index; text outBaseEffect outUpgradedEffect reason unit; bool current
 raw:st.C_ItemUpgrade.GetItemUpgradeItemInfo: num index itemInfo_currUpgrade itemInfo_displayQuality itemInfo_highWatermarkSlot itemInfo_iconID itemInfo_maxItemLevel itemInfo_maxUpgrade itemInfo_minItemLevel; text itemInfo itemInfo_customUpgradeString itemInfo_name reason unit; bool current itemInfo_itemUpgradeable
-list:st.C_ItemUpgrade.GetItemUpgradeItemInfo: num cost currencyID discountInfo_discountHighWatermark displayQuality index itemID itemLevelIncrement keyID moneyCost orderIndex parent statValue upgradeLevel; text displayString failureMessage itemInfo key list reason sourceString unit; bool active discountInfo_doesCurrentCharacterMeetHighWatermark discountInfo_isAccountWideDiscount discountInfo_isDiscounted discountInfo_isPartialTwoHandDiscount
+list:st.C_ItemUpgrade.GetItemUpgradeItemInfo: num cost currencyID discountInfo_discountHighWatermark displayQuality index itemID itemLevelIncrement keyID orderIndex parent statValue upgradeLevel; copper moneyCost; text displayString failureMessage itemInfo key list reason sourceString unit; bool active discountInfo_doesCurrentCharacterMeetHighWatermark discountInfo_isAccountWideDiscount discountInfo_isDiscounted discountInfo_isPartialTwoHandDiscount
 raw:st.C_ItemUpgrade.GetNumItemUpgradeEffects: num index numItemUpgradeEffects; text reason unit; bool current
 raw:st.C_ItemUpgrade.IsItemBound: num index; text reason unit; bool current isBound
 raw:st.C_KeyBindings.GetCustomBindingType: num customBindingType index; text reason unit; bool current
@@ -2546,7 +2546,7 @@ raw:st.C_LFGInfo.IsLFREnabled: num index; text reason unit; bool current enabled
 raw:st.C_LFGList.CanActiveEntryUseAutoAccept: num index; text reason unit; bool canUseAutoAccept current
 raw:st.C_LFGList.CanCreateQuestGroup: num index; text reason unit; bool canCreate current
 raw:st.C_LFGList.DoesEntryTitleMatchPrebuiltTitle: num index; text reason unit; bool current matches
-raw:st.C_LFGList.GetActiveEntryInfo: num entryData_duration entryData_generalPlaystyle entryData_playstyle entryData_questID entryData_requiredDungeonScore entryData_requiredHonorLevel entryData_requiredItemLevel entryData_requiredPvpRating entryData_voiceMode index; text entryData entryData_comment entryData_name entryData_voiceChat reason unit; bool current entryData_autoAccept entryData_censored entryData_isCrossFactionListing entryData_newPlayerFriendly entryData_privateGroup
+raw:st.C_LFGList.GetActiveEntryInfo: num entryData_generalPlaystyle entryData_playstyle entryData_questID entryData_requiredDungeonScore entryData_requiredHonorLevel entryData_requiredItemLevel entryData_requiredPvpRating entryData_voiceMode index; sec entryData_duration; text entryData entryData_comment entryData_name entryData_voiceChat reason unit; bool current entryData_autoAccept entryData_censored entryData_isCrossFactionListing entryData_newPlayerFriendly entryData_privateGroup
 list:st.C_LFGList.GetActiveEntryInfo: num index keyID parent value; text entryData key list reason unit
 raw:st.C_LFGList.GetActivityFullName: num index; text fullName reason unit; bool current
 raw:st.C_LFGList.GetActivityGroupInfo: num index orderIndex; text name reason unit; bool current
@@ -2591,18 +2591,18 @@ raw:st.C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry: num index; text playlist
 raw:st.C_LobbyMatchmakerInfo.GetCurrQueueState: num index queueState; text reason unit; bool current
 raw:st.C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled: num index; text reason unit; bool current queueFromMainlineEnabled
 raw:st.C_LobbyMatchmakerInfo.IsInQueue: num index; text reason unit; bool current isInQueue
-raw:st.C_Loot.GetLootRollDuration: num duration index; text reason unit; bool current
+raw:st.C_Loot.GetLootRollDuration: num index; sec duration; text reason unit; bool current
 raw:st.C_Loot.IsLegacyLootModeEnabled: num index; text reason unit; bool current isLegacyLootModeEnabled
 raw:st.C_LootHistory.GetAllEncounterInfos: num index; text infos reason unit; bool current
-list:st.C_LootHistory.GetAllEncounterInfos: num duration encounterID index keyID parent startTime; text encounterName infos key list reason unit
-raw:st.C_LootHistory.GetInfoForEncounter: num index info_duration info_encounterID info_startTime; text info info_encounterName reason unit; bool current
+list:st.C_LootHistory.GetAllEncounterInfos: num encounterID index keyID parent startTime; sec duration; text encounterName infos key list reason unit
+raw:st.C_LootHistory.GetInfoForEncounter: num index info_encounterID info_startTime; sec info_duration; text info info_encounterName reason unit; bool current
 raw:st.C_LootHistory.GetLootHistoryTime: num index time; text reason unit; bool current
 raw:st.C_LootHistory.GetSortedDropsForEncounter: num index; text drops reason unit; bool current
-list:st.C_LootHistory.GetSortedDropsForEncounter: num currentLeader_roll currentLeader_state duration index keyID lootListKey parent playerRollState roll startTime state winner_roll winner_state; text currentLeader_playerClass currentLeader_playerGUID currentLeader_playerName drops itemHyperlink key list playerClass playerGUID playerName reason unit winner_playerClass winner_playerGUID winner_playerName; bool allPassed currentLeader_isSelf currentLeader_isWinner isSelf isTied isWinner winner_isSelf winner_isWinner
+list:st.C_LootHistory.GetSortedDropsForEncounter: num currentLeader_roll currentLeader_state index keyID lootListKey parent playerRollState roll startTime state winner_roll winner_state; sec duration; text currentLeader_playerClass currentLeader_playerGUID currentLeader_playerName drops itemHyperlink key list playerClass playerGUID playerName reason unit winner_playerClass winner_playerGUID winner_playerName; bool allPassed currentLeader_isSelf currentLeader_isWinner isSelf isTied isWinner winner_isSelf winner_isWinner
 raw:st.C_LootJournal.GetItemSets: num index; text itemSets reason unit; bool current
 list:st.C_LootJournal.GetItemSets: num index itemLevel keyID parent setID; text itemSets key list name reason unit
-raw:st.C_LossOfControl.GetActiveLossOfControlData: num event_auraInstanceID event_displayType event_duration event_iconTexture event_lockoutSchool event_priority event_spellID event_startTime event_timeRemaining index; text event event_displayText event_locType reason unit; bool current
-raw:st.C_LossOfControl.GetActiveLossOfControlDataByUnit: num event_auraInstanceID event_displayType event_duration event_iconTexture event_lockoutSchool event_priority event_spellID event_startTime event_timeRemaining index; text event event_displayText event_locType reason unit; bool current
+raw:st.C_LossOfControl.GetActiveLossOfControlData: num event_auraInstanceID event_displayType event_iconTexture event_lockoutSchool event_priority event_spellID event_startTime event_timeRemaining index; sec event_duration; text event event_displayText event_locType reason unit; bool current
+raw:st.C_LossOfControl.GetActiveLossOfControlDataByUnit: num event_auraInstanceID event_displayType event_iconTexture event_lockoutSchool event_priority event_spellID event_startTime event_timeRemaining index; sec event_duration; text event event_displayText event_locType reason unit; bool current
 raw:st.C_LossOfControl.GetActiveLossOfControlDataCount: num count index; text reason unit; bool current
 raw:st.C_LossOfControl.GetActiveLossOfControlDataCountByUnit: num count index; text reason unit; bool current
 raw:st.C_MacOptions.AreOSShortcutsDisabled: num index; text reason unit; bool current osShortcutsDisabled osShortcutsDisabledCVar
@@ -2615,7 +2615,7 @@ raw:st.C_Macro.GetMacroName: num index; text name reason unit; bool current
 raw:st.C_Macro.GetNumIcons: num index numIcons; text reason unit; bool current
 raw:st.C_Macro.GetSelectedMacroIcon: num index textureNum; text reason unit; bool current
 raw:st.C_Mail.CanCheckInbox: num index secondsUntilAllowed; text reason unit; bool canCheckInbox current
-raw:st.C_Mail.GetCraftingOrderMailInfo: num index info_commissionPaid info_reason; text info info_crafterGUID info_crafterName info_crafterNote info_customerGUID info_customerName info_recipeName reason unit; bool current
+raw:st.C_Mail.GetCraftingOrderMailInfo: num index info_reason; copper info_commissionPaid; text info info_crafterGUID info_crafterName info_crafterNote info_customerGUID info_customerName info_recipeName reason unit; bool current
 raw:st.C_Mail.HasInboxMoney: num index; text reason unit; bool current inboxItemHasMoneyAttached
 raw:st.C_Mail.IsCODEnabled: num index; text reason unit; bool current isCODEnabled
 raw:st.C_Mail.IsCommandPending: num index; text reason unit; bool current isCommandPending
@@ -2660,7 +2660,7 @@ raw:st.C_Map.IsCityMap: num index; text reason unit; bool current isCityMap
 raw:st.C_Map.IsMapValidForNavBarDropdown: num index; text reason unit; bool current isValid
 raw:st.C_Map.MapHasArt: num index; text reason unit; bool current hasArt
 raw:st.C_MerchantFrame.GetBuybackItemID: num buybackItemID index; text reason unit; bool current
-raw:st.C_MerchantFrame.GetItemInfo: num index info_currencyID info_numAvailable info_price info_spellID info_stackCount info_texture; text info info_name reason unit; bool current info_hasExtendedCost info_isPurchasable info_isQuestStartItem info_isUsable
+raw:st.C_MerchantFrame.GetItemInfo: num index info_currencyID info_numAvailable info_spellID info_stackCount info_texture; copper info_price; text info info_name reason unit; bool current info_hasExtendedCost info_isPurchasable info_isQuestStartItem info_isUsable
 raw:st.C_MerchantFrame.GetMerchantCurrencies: num index; text currencies reason unit; bool current
 list:st.C_MerchantFrame.GetMerchantCurrencies: num index keyID parent value; text currencies key list reason unit
 raw:st.C_MerchantFrame.GetNumJunkItems: num index numJunkItems; text reason unit; bool current
@@ -2754,10 +2754,10 @@ raw:st.C_PartyInfo.GetActiveCategories: num index; text categories reason unit; 
 list:st.C_PartyInfo.GetActiveCategories: num index keyID parent value; text categories key list reason unit
 raw:st.C_PartyInfo.GetAvailableLootMethods: num index; text methods reason unit; bool current
 list:st.C_PartyInfo.GetAvailableLootMethods: num index keyID parent value; text key list methods reason unit
-raw:st.C_PartyInfo.GetInstanceAbandonShutdownTime: num durationSeconds index timeLeftSeconds; text reason unit; bool current
+raw:st.C_PartyInfo.GetInstanceAbandonShutdownTime: num index; sec durationSeconds timeLeftSeconds; text reason unit; bool current
 raw:st.C_PartyInfo.GetInstanceAbandonVoteRequirements: num index keystoneOwnerVoteWeight votesRequired; text reason unit; bool current
 raw:st.C_PartyInfo.GetInstanceAbandonVoteResponse: num index; text reason unit; bool current response
-raw:st.C_PartyInfo.GetInstanceAbandonVoteTime: num durationSeconds index timeLeftSeconds; text reason unit; bool current
+raw:st.C_PartyInfo.GetInstanceAbandonVoteTime: num index; sec durationSeconds timeLeftSeconds; text reason unit; bool current
 raw:st.C_PartyInfo.GetLootMethod: num index masterLootPartyID masterLooterRaidID method; text reason unit; bool current
 raw:st.C_PartyInfo.GetLootMethodStyle: num index methodStyle; text reason unit; bool current
 raw:st.C_PartyInfo.GetMinItemLevel: num index minItemLevel; text playerNameWithLowestItemLevel reason unit; bool current
@@ -2864,7 +2864,7 @@ raw:st.C_PvP.CanPlayerUseTrainingGroundsUI: num index; text failureReason reason
 raw:st.C_PvP.CanSurrenderArena: num index; text reason unit; bool CanSurrenderArena current
 raw:st.C_PvP.CanToggleWarModeInArea: num index; text reason unit; bool canTogglePvPInArea current
 raw:st.C_PvP.DoesMatchOutcomeAffectRating: num index; text reason unit; bool current doesAffect
-raw:st.C_PvP.GetActiveBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel brawlInfo_timeLeftUntilNextChange index; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
+raw:st.C_PvP.GetActiveBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel index; sec brawlInfo_timeLeftUntilNextChange; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
 list:st.C_PvP.GetActiveBrawlInfo: num index keyID parent; text brawlInfo key list reason unit value
 raw:st.C_PvP.GetActiveMatchBracket: num bracket index; text reason unit; bool current
 raw:st.C_PvP.GetActiveMatchDuration: num index seconds; text reason unit; bool current
@@ -2875,7 +2875,7 @@ raw:st.C_PvP.GetArenaRewards: num experience honor index roleShortageBonus_rewar
 list:st.C_PvP.GetArenaRewards: num experience honor id index keyID parent quantity texture; text currencyRewards itemRewards key list name reason roleShortageBonus unit value
 raw:st.C_PvP.GetArenaSkirmishRewards: num experience honor index roleShortageBonus_rewardItemID roleShortageBonus_rewardSpellID; text currencyRewards itemRewards reason roleShortageBonus unit; bool current
 list:st.C_PvP.GetArenaSkirmishRewards: num experience honor id index keyID parent quantity texture; text currencyRewards itemRewards key list name reason roleShortageBonus unit value
-raw:st.C_PvP.GetAvailableBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel brawlInfo_timeLeftUntilNextChange index; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
+raw:st.C_PvP.GetAvailableBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel index; sec brawlInfo_timeLeftUntilNextChange; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
 list:st.C_PvP.GetAvailableBrawlInfo: num index keyID parent; text brawlInfo key list reason unit value
 raw:st.C_PvP.GetBattlefieldFlagPosition: num flagTexture index uiPosx uiPosy; text reason unit; bool current
 raw:st.C_PvP.GetBattlefieldVehicleInfo: num index info_facing info_textureHeight info_textureWidth info_x info_y; text info info_atlas info_name reason unit; bool current info_isAlive info_isOccupied info_isPlayer info_shouldDrawBelowPlayerBlips
@@ -2933,7 +2933,7 @@ list:st.C_PvP.GetScoreInfo: num index keyID orderIndex parent pvpStatID pvpStatV
 raw:st.C_PvP.GetSeasonBestInfo: num index nextTierID tierID; text reason unit; bool current
 raw:st.C_PvP.GetSelectedBattlefieldIndex: num index; text reason unit; bool current
 raw:st.C_PvP.GetSkirmishInfo: num battlemasterListInfo_icon battlemasterListInfo_matchmakingType battlemasterListInfo_maxPlayers battlemasterListInfo_minPlayers index; text battlemasterListInfo battlemasterListInfo_longDescription battlemasterListInfo_name battlemasterListInfo_shortDescription reason unit; bool current
-raw:st.C_PvP.GetSpecialEventBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel brawlInfo_timeLeftUntilNextChange index; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
+raw:st.C_PvP.GetSpecialEventBrawlInfo: num brawlInfo_brawlID brawlInfo_brawlType brawlInfo_maxLevel brawlInfo_minItemLevel brawlInfo_minLevel index; sec brawlInfo_timeLeftUntilNextChange; text brawlInfo brawlInfo_longDescription brawlInfo_name brawlInfo_shortDescription reason unit; bool brawlInfo_canQueue brawlInfo_crossFactionAllowed brawlInfo_groupsAllowed brawlInfo_includesAllArenas brawlInfo_shouldHideRewardIcon current
 list:st.C_PvP.GetSpecialEventBrawlInfo: num index keyID parent; text brawlInfo key list reason unit value
 raw:st.C_PvP.GetTeamInfo: num index info_rating info_ratingMMR info_ratingNew info_size; text info info_name reason unit; bool current
 raw:st.C_PvP.GetTrainingGrounds: num index; text reason trainingGrounds unit; bool current
@@ -2978,7 +2978,7 @@ raw:st.C_QuestChoice.GetQuestChoiceInfo: num choiceID index numOptions; text que
 raw:st.C_QuestChoice.GetQuestChoiceOptionInfo: num iconID index responseID; text answer description reason unit; bool current
 raw:st.C_QuestChoice.GetQuestChoiceRewardCurrency: num currencyID iconID index quantity; text reason unit; bool current
 raw:st.C_QuestChoice.GetQuestChoiceRewardFaction: num factionID index quantity; text reason unit; bool current
-raw:st.C_QuestChoice.GetQuestChoiceRewardInfo: num index money numCurrencies numFactions numItemChoices numItems skillLineID skillPointCount xp; text reason title unit; bool current
+raw:st.C_QuestChoice.GetQuestChoiceRewardInfo: num index numCurrencies numFactions numItemChoices numItems skillLineID skillPointCount xp; copper money; text reason title unit; bool current
 raw:st.C_QuestChoice.GetQuestChoiceRewardItem: num iconID index itemID quantity; text name reason unit; bool current
 raw:st.C_QuestInfoSystem.GetQuestClassification: num classification index; text reason unit; bool current
 raw:st.C_QuestInfoSystem.GetQuestHasShortExpirationWarning: num index; text reason unit; bool current hasShortExpirationWarning
@@ -3047,7 +3047,7 @@ raw:st.C_QuestLog.GetQuestType: num index questType; text reason unit; bool curr
 raw:st.C_QuestLog.GetQuestWatchType: num index watchType; text reason unit; bool current
 raw:st.C_QuestLog.GetQuestsOnMap: num index; text quests reason unit; bool current
 list:st.C_QuestLog.GetQuestsOnMap: num childDepth index keyID mapID numObjectives parent questID questTagType x y; text key list quests reason unit; bool inProgress isCombatAllyQuest isDaily isMapIndicatorQuest isMeta isQuestStart
-raw:st.C_QuestLog.GetRequiredMoney: num index requiredMoney; text reason unit; bool current
+raw:st.C_QuestLog.GetRequiredMoney: num index; copper requiredMoney; text reason unit; bool current
 raw:st.C_QuestLog.GetSelectedQuest: num index questID; text reason unit; bool current
 raw:st.C_QuestLog.GetSuggestedGroupSize: num index suggestedGroupSize; text reason unit; bool current
 raw:st.C_QuestLog.GetTimeAllowed: num elapsedTime index totalTime; text reason unit; bool current
@@ -3142,12 +3142,12 @@ raw:st.C_Roleset.GetActiveAllowedRolesets: num index; text allowedRolesets reaso
 list:st.C_Roleset.GetActiveAllowedRolesets: num index keyID parent; text allowedRolesets key list reason unit value
 raw:st.C_Roleset.GetActiveBlockedRolesets: num index; text blockedRolesets reason unit; bool current
 list:st.C_Roleset.GetActiveBlockedRolesets: num index keyID parent; text blockedRolesets key list reason unit value
-raw:st.C_ScenarioInfo.GetCriteriaInfo: num index scenarioCriteriaInfo_assetID scenarioCriteriaInfo_criteriaID scenarioCriteriaInfo_criteriaType scenarioCriteriaInfo_duration scenarioCriteriaInfo_elapsed scenarioCriteriaInfo_flags scenarioCriteriaInfo_quantity scenarioCriteriaInfo_totalQuantity; text reason scenarioCriteriaInfo scenarioCriteriaInfo_description scenarioCriteriaInfo_quantityString unit; bool current scenarioCriteriaInfo_completed scenarioCriteriaInfo_failed scenarioCriteriaInfo_isFormatted scenarioCriteriaInfo_isWeightedProgress
-raw:st.C_ScenarioInfo.GetCriteriaInfoByStep: num index scenarioCriteriaInfo_assetID scenarioCriteriaInfo_criteriaID scenarioCriteriaInfo_criteriaType scenarioCriteriaInfo_duration scenarioCriteriaInfo_elapsed scenarioCriteriaInfo_flags scenarioCriteriaInfo_quantity scenarioCriteriaInfo_totalQuantity; text reason scenarioCriteriaInfo scenarioCriteriaInfo_description scenarioCriteriaInfo_quantityString unit; bool current scenarioCriteriaInfo_completed scenarioCriteriaInfo_failed scenarioCriteriaInfo_isFormatted scenarioCriteriaInfo_isWeightedProgress
+raw:st.C_ScenarioInfo.GetCriteriaInfo: num index scenarioCriteriaInfo_assetID scenarioCriteriaInfo_criteriaID scenarioCriteriaInfo_criteriaType scenarioCriteriaInfo_elapsed scenarioCriteriaInfo_flags scenarioCriteriaInfo_quantity scenarioCriteriaInfo_totalQuantity; sec scenarioCriteriaInfo_duration; text reason scenarioCriteriaInfo scenarioCriteriaInfo_description scenarioCriteriaInfo_quantityString unit; bool current scenarioCriteriaInfo_completed scenarioCriteriaInfo_failed scenarioCriteriaInfo_isFormatted scenarioCriteriaInfo_isWeightedProgress
+raw:st.C_ScenarioInfo.GetCriteriaInfoByStep: num index scenarioCriteriaInfo_assetID scenarioCriteriaInfo_criteriaID scenarioCriteriaInfo_criteriaType scenarioCriteriaInfo_elapsed scenarioCriteriaInfo_flags scenarioCriteriaInfo_quantity scenarioCriteriaInfo_totalQuantity; sec scenarioCriteriaInfo_duration; text reason scenarioCriteriaInfo scenarioCriteriaInfo_description scenarioCriteriaInfo_quantityString unit; bool current scenarioCriteriaInfo_completed scenarioCriteriaInfo_failed scenarioCriteriaInfo_isFormatted scenarioCriteriaInfo_isWeightedProgress
 raw:st.C_ScenarioInfo.GetDisplayInfo: num index info_startSoundKitID; text info info_themeColor reason unit; bool current
 raw:st.C_ScenarioInfo.GetScenarioIconInfo: num index; text reason scenarioInfos unit; bool current
 list:st.C_ScenarioInfo.GetScenarioIconInfo: num index keyID parent x y; text atlas description key list reason scenarioInfos unit
-raw:st.C_ScenarioInfo.GetScenarioInfo: num index scenarioInfo_currentStage scenarioInfo_flags scenarioInfo_money scenarioInfo_numStages scenarioInfo_scenarioID scenarioInfo_type scenarioInfo_xp; text reason scenarioInfo scenarioInfo_area scenarioInfo_name scenarioInfo_uiTextureKit unit; bool current scenarioInfo_isComplete
+raw:st.C_ScenarioInfo.GetScenarioInfo: num index scenarioInfo_currentStage scenarioInfo_flags scenarioInfo_numStages scenarioInfo_scenarioID scenarioInfo_type scenarioInfo_xp; copper scenarioInfo_money; text reason scenarioInfo scenarioInfo_area scenarioInfo_name scenarioInfo_uiTextureKit unit; bool current scenarioInfo_isComplete
 raw:st.C_ScenarioInfo.GetScenarioStepInfo: num index scenarioStepInfo_numCriteria scenarioStepInfo_rewardQuestID scenarioStepInfo_stepID scenarioStepInfo_weightedProgress scenarioStepInfo_widgetSetID; text reason scenarioStepInfo scenarioStepInfo_description scenarioStepInfo_title unit; bool current scenarioStepInfo_isBonusStep scenarioStepInfo_isForCurrentStepOnly scenarioStepInfo_shouldShowBonusObjective scenarioStepInfo_stepFailed
 list:st.C_ScenarioInfo.GetScenarioStepInfo: num icon index keyID parent spellID; text key list name reason scenarioStepInfo unit
 raw:st.C_ScenarioInfo.GetTieredEntranceActiveSpells: num index; text reason spellIDs unit; bool current
@@ -4276,7 +4276,7 @@ raw:st.GetTitleText: num index; text reason titleText unit; bool current
 raw:st.GetTotalAchievementPoints: num index points; text reason unit; bool current
 raw:st.GetTotemCannotDismiss: num index; text reason unit; bool cannotDismiss current
 raw:st.GetTotemDuration: num index; text duration reason unit; bool current
-raw:st.GetTotemInfo: num duration icon index modRate spellID startTime; text reason totemName unit; bool current haveTotem
+raw:st.GetTotemInfo: num icon index modRate spellID startTime; sec duration; text reason totemName unit; bool current haveTotem
 raw:st.GetTrackedAchievements: num index; text reason unit; bool current
 raw:st.GetTradePlayerItemInfo: num enchantment index itemID numItems quality texture; text name reason unit; bool canLoseTransmog current isBound
 raw:st.GetTradePlayerItemLink: num index; text reason tradePlayerItemLink unit; bool current
@@ -4299,7 +4299,7 @@ raw:st.GetUnitChargedPowerPoints: num index; text pointIndices reason unit; bool
 list:st.GetUnitChargedPowerPoints: num index keyID parent value; text key list pointIndices reason unit
 raw:st.GetUnitEmpowerHoldAtMaxTime: num holdAtMaxTime index; text reason unit; bool current
 raw:st.GetUnitEmpowerMinHoldTime: num index minHoldTime; text reason unit; bool current
-raw:st.GetUnitEmpowerStageDuration: num duration index; text reason unit; bool current
+raw:st.GetUnitEmpowerStageDuration: num index; sec duration; text reason unit; bool current
 raw:st.GetUnitHealthModifier: num index result; text reason unit; bool current
 raw:st.GetUnitMaxHealthModifier: num index result; text reason unit; bool current
 raw:st.GetUnitPowerBarInfo: num index info_ID info_barType info_endInset info_minPower info_startInset; text info reason unit; bool current info_anchorTop info_animateNumbers info_attachTooltipToBar info_flashAtMinPower info_forcePercentage info_fractionalCounter info_hideFromOthers info_opaqueFlash info_opaqueSpark info_showOnRaid info_smooth info_sparkUnderFrame
@@ -4567,7 +4567,7 @@ raw:st.UnitPlayerControlled: num index; text reason unit; bool current result
 raw:st.UnitPlayerOrPetInParty: num index; text reason unit; bool current result
 raw:st.UnitPlayerOrPetInRaid: num index; text reason unit; bool current result
 raw:st.UnitPowerBarID: num barID index; text reason unit; bool current
-raw:st.UnitPowerBarTimerInfo: num auraID barID duration expiration index; text reason unit; bool current
+raw:st.UnitPowerBarTimerInfo: num auraID barID expiration index; sec duration; text reason unit; bool current
 raw:st.UnitPowerDisplayMod: num displayMod index; text reason unit; bool current
 raw:st.UnitPowerMax: num index maxPower; text reason unit; bool current
 raw:st.UnitPowerType: num index powerType rgbX rgbY rgbZ; text powerTypeToken reason unit; bool current

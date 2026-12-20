@@ -249,7 +249,7 @@ local function substitute(n,value,key)
         return known and ns.WorkspaceSpec.copy(known.rule) or nil
     end
     if type(n.since)=="string" then
-        local at=number(value(n.since))
+        local at=number(value(n.since,true))
         return at and {from=math.floor(at)} or {last="all"}
     end
     if type(n.var)=="string" then return {const=number(value(n.var)) or 0,unit=n.unit} end
@@ -268,6 +268,14 @@ end
 -- The definition with the current values put in. The same values give the same table, so displays that
 -- compare definitions do not rebuild.
 local ready=setmetatable({},{__mode="k"})
+-- R4-218 (owner 20.12.2026: "reset buttons ... sauber funktionieren"): a "now" button starts a new count. Times are
+-- whole seconds, so counting begins with the second after the click: what happened just before it never stays in the
+-- number. A stopwatch keeps the second of its start.
+local function startOf(ws,def,name,v)
+    if type(v)~="number" then return v end
+    local p=K.find(K.owner(ws),name,def)
+    return p and p.control=="now" and v+1 or v
+end
 function K.resolve(def,ws)
     local names=K.needs(def)
     if not names then return def end
@@ -282,7 +290,7 @@ function K.resolve(def,ws)
     if not cache or cache.count>=24 then cache={count=0}; ready[def]=cache end
     local out=cache[sig]
     if not out then
-        out=substitute(def,function(name) return values[name] end)
+        out=substitute(def,function(name,since) return since and startOf(ws,def,name,values[name]) or values[name] end)
         cache[sig]=out
         cache.count=cache.count+1
     end
@@ -292,6 +300,57 @@ end
 function K.missing(def,ws)
     local owner=K.owner(ws)
     for _,name in ipairs(K.needs(def) or {}) do if not K.find(owner,name,def) then return name end end
+end
+
+-- R4-218: a button nothing listens to looks broken. Names used anywhere in a definition, conditions included.
+local function uses(def,name)
+    for _,n in ipairs(K.needs(def) or {}) do if n==name then return true end end
+    local function walk(n,depth)
+        if depth>24 then return false end
+        if n.type~="control" and n.variable==name then return true end
+        for _,v in pairs(n) do if type(v)=="table" and walk(v,depth+1) then return true end end
+        return false
+    end
+    return type(def)=="table" and walk(def,0)
+end
+-- The first "now" button of def that neither its own component, the ones given in more nor the workspace use.
+function K.idle(def,ws,more)
+    for _,p in ipairs(type(def)=="table" and type(def.canvas)=="table" and def.canvas.items or {}) do
+        if p.type=="control" and p.control=="now" then
+            local used=uses(def,p.var)
+            for _,q in ipairs(def.canvas.items) do used=used or q.type=="live" end
+            for _,d in ipairs(more or {}) do used=used or uses(d,p.var) end
+            local Spec,owner=ns.WorkspaceSpec,K.owner(ws)
+            local function items(list)
+                for _,it in ipairs(type(list)=="table" and list or {}) do
+                    if type(it)=="table" and type(it.ref)=="string" and uses(Spec.get(it.ref),p.var) then used=true end
+                end
+            end
+            if not used and type(owner)=="table" then
+                items(owner.items)
+                for _,page in ipairs(type(owner.pages)=="table" and owner.pages or {}) do items(page.items) end
+            end
+            if not used then return p end
+        end
+    end
+end
+-- Makes the numbers of a component count from the click: every query without a period of its own (all: also the
+-- others). States ("latest", what is true now) stay as they are. Returns how many queries changed.
+function K.linkReset(def,name,all)
+    local changed=0
+    local function walk(n,depth)
+        if depth>24 then return end
+        if type(n.source)=="string" and n.type~="control" then
+            local m=type(n.measure)=="table" and n.measure or {}
+            local r=n.range
+            local state=m.agg=="latest" or m.clock~=nil
+            for _,c in ipairs(type(n.where)=="table" and n.where or {}) do if type(c)=="table" and c[1]=="current" then state=true end end
+            if not state and (all or r==nil or type(r)=="table" and r.last=="all") then n.range={since=name}; changed=changed+1 end
+        end
+        for k,v in pairs(n) do if type(v)=="table" and k~="range" and k~="where" then walk(v,depth+1) end end
+    end
+    walk(def,0)
+    return changed
 end
 
 -- Names for menus: {piece, name}; only the kinds asked for.
@@ -319,7 +378,7 @@ function K.describe()
 - cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-12, value (a click steps; no value = no restriction)
 - number: value:10, min, max, step (minus, value, plus; click to type)
 - text: value (note, search word)
-- now: label:"New round" (a click stores the current time)
+- now: label:"Reset" (a click starts a new count; works ONLY on queries with "range":{"since":NAME}, so give that range to every query it resets)
 - stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same category = same run). Value = start of the unstopped run: {"since":NAME} = this run; active time only: "span":{"of":[{"source":"intervals","where":[["category","eq",C],["running","eq",true]]}]}.
 Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, per_hour or component {"since":NAME} (from the stored time; all before the first click) or {"minutes":{"var":NAME}} (hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with that condition = a collapsible section.]=]
 end

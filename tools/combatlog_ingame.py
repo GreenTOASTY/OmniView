@@ -413,10 +413,10 @@ def complete_lines(path):
 LIVE = "Combat log live.json"     # cache: how far the running log is read, and what was found up to there
 
 
-def live_summary(log, cache=None):
+def live_summary(log, cache=None, name=LIVE):
     """Result of a log the game is still writing. With a cache folder only the lines added since the last run are
     read; a different or shorter file starts again. The unfinished last line waits for the next run."""
-    log, note = Path(log), Path(cache) / LIVE if cache else None
+    log, note = Path(log), Path(cache) / name if cache else None
     summary, at = Summary(), 0
     with open(log, "rb") as file:
         head = file.readline(4096)
@@ -452,20 +452,29 @@ def live_summary(log, cache=None):
     return summary.finish()
 
 
-def prepare_live(addons, vault, log, *, cache=None, still_playing=None):
+def prepare_live(addons, vault, log, *, cache=None, still_playing=None, earlier=()):
     """R4-89: results of the running session (minutes, deaths, abilities, group), visible after /reload.
-    Single events of the day follow after playing, with the checked copy of the log."""
+    R4-226: the same with the newest single events in the slots OmniView opens after a fight, without /reload.
+    earlier: other logs of this evening that are not packed yet (logging was switched off and on again)."""
     import combat_damage
-    total = collect(vault, cache, extra=[(Path(log).name, live_summary(log, cache))])
+    import combatlog_live
+    running = live_summary(log, cache)
+    stored = [p.name for p in latest_versions(vault)]
+    extra = [(p.name, live_summary(p, cache, "Combat log live %s.json" % p.stem)) for p in map(Path, earlier)
+             if not any(name.startswith(p.stem + "-") for name in stored)]
+    extra.append((Path(log).name, running))
+    total = collect(vault, cache, extra=extra)
     if still_playing is not None and not still_playing():
         return None
     result = write(addons, total, known_days(addons))
     combat_damage.write(addons, total)
-    return result
+    live = combatlog_live.publish(addons, vault, log, total, [s for _, s in extra], cache)
+    return dict(result, live=live) if result else result
 
 
 def prepare(addons, vault, *, game_closed=None, cache=None):
     import combat_damage
+    import combatlog_live
     from combatlog_days import retire_daily_logs, write_days
 
     total = collect(vault, cache)
@@ -475,4 +484,7 @@ def prepare(addons, vault, *, game_closed=None, cache=None):
         retire_daily_logs(addons)
     if game_closed is None or game_closed():
         combat_damage.write(addons, total)
+        combatlog_live.clear(addons)
+        for old in Path(cache).glob("Combat log live *.json") if cache else ():
+            old.unlink(missing_ok=True)
     return result

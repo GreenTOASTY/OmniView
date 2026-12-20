@@ -41,7 +41,7 @@ local TEXT={
         C_CANVAS_INDEXING="Lädt … %d %%",C_CANVAS_EMPTY_CHAR="Keine Werte für diesen Charakter",
         C_LOG_NO_PERIOD="Kein Fähigkeitsschaden im gewählten Zeitraum",C_LOG_NO_CHARACTER="Kein Fähigkeitsschaden für diesen Charakter",
         C_LOG_NO_DAMAGE="Fähigkeitsschaden fehlt · Hilfe zur Aufbereitung",C_LOG_NO_MINUTES="Kampflog-Minuten fehlen · im Companion aufbereiten",C_LOG_NO_MINUTES_PERIOD="Keine Kampflog-Minuten im gewählten Zeitraum",LOG_HELP="Hilfe zu Kampflogdaten",
-        LOG_TITLE="Kampflogdaten",LOG_TOOLTIP="Diese Werte stammen aus dem offiziellen Kampflog. Der Companion liest ihn nach dem Spielen ein, im Spiel stehen sie ab dem nächsten Start bereit. Die laufende Sitzung ist deshalb noch nicht enthalten. Ist im Companion „Kampfdaten schon während des Spielens“ eingeschaltet, genügt /reload. Wähle einen längeren Zeitraum, um frühere Sitzungen zu sehen.",
+        LOG_TITLE="Kampflogdaten",LOG_TOOLTIP="Diese Werte stammen aus dem offiziellen Kampflog. Der Companion liest es, während du spielst. Etwa eine halbe Minute nach einem Kampf lädt OmniView die neuen Werte von selbst nach, solange eine solche Anzeige sichtbar ist. Das geht bis zu achtmal, danach genügt /reload. Dafür muss der Companion laufen und „Kampfdaten schon während des Spielens“ eingeschaltet sein. Ohne ihn kommen die Werte nach dem Spielen dazu. Wähle einen längeren Zeitraum, um frühere Sitzungen zu sehen.",
         C_OFF="Wird nicht aufgezeichnet",C_NODATA="Noch keine Daten",C_PER_ACTIVE="je aktiver Stunde",
         C_ACTIVE="Pausen über 5 min zählen nicht",C_EMPTY_LIST="Noch keine Einträge.",XP_UNIT="EP",
         WS_NOTE="Rechtsklick auf eine Karte: bearbeiten, exportieren, verschieben, entfernen. „Bibliothek“ fügt Komponenten hinzu oder importiert eigene.",
@@ -51,7 +51,7 @@ local TEXT={
         LIB_GROUP_TIP_composed="Fertige Auswertungen, die mehrere Werte verrechnen oder kombinieren. Ein guter Start, wenn du nichts selbst bauen willst.",
         LIB_GROUP_TIP_own="Komponenten, die du erstellt, von deiner KI bekommen oder importiert hast.",
         LIB_ADD_TIP="In den aktuellen Workspace legen. Du kannst die Zeile auch mit der Maus hineinziehen.",LIB_REMOVE_TIP="Diese Komponente aus deiner Bibliothek löschen.",
-        LIB_TIP_SOURCE="Woher: %s",LIB_TIP_VIEW="Darstellung: %s",LIB_TIP_USE="Mit „+“ hinzufügen oder in den Workspace ziehen.",LIB_FIELD_PAGE="Weitere Einzelwerte (%d von %d)",LIB_FIELD_FIRST="Zurück zum Anfang",LIB_UNIT_copper="Kupfer",LIB_UNIT_seconds="Sekunden",LIB_NOT_FOUND="Keine passenden Bausteine.",LIB_FOLD_OUT="Seitenleiste mit Komponenten aufklappen",LIB_FOLD_IN="Seitenleiste zuklappen",LIB_SUB="Hinzufügen · teilen · importieren",LIB_ALL="Alle",LIB_STD="Standard",LIB_OWN="Eigene",LIB_BASIC="Grundbausteine",LIB_COMPOSED="Zusammengesetzt",LIB_OWN_GROUP="Eigene Komponenten",LIB_EMPTY="Noch keine. „+ Komponente erstellen“ oder „Importieren“.",LIB_SHARE_PACKAGE="Komponenten teilen",LIB_SHARE="Workspace teilen",FILTER="Filter",PILL_LIVE="Live · etwa jede Sekunde",FOOT_TIP="Tipp: Layout bearbeiten, dann Ecken ziehen",LIB_TITLE="Komponentenbibliothek",LIB_IMPORT="Importieren",LIB_SPEC="Spezifikation für KI",LIB_PACKAGE="Komponenten dieses Workspace als Paket exportieren",EXPORT_PACKAGE_TITLE="Komponentenpaket als Text (zum Teilen oder Importieren)",
+        LIB_TIP_SOURCE="Woher: %s",LIB_TIP_VIEW="Darstellung: %s",LIB_TIP_USE="Mit „+“ hinzufügen oder in den Workspace ziehen.",LIB_FIELD_PAGE="Weitere Einzelwerte (%d von %d)",LIB_FIELD_FIRST="Zurück zum Anfang",LIB_UNIT_copper="Kupfer",LIB_UNIT_seconds="Sekunden",LIB_NOT_FOUND="Keine passenden Bausteine.",LIB_FOLD_OUT="Seitenleiste mit Komponenten aufklappen",LIB_FOLD_IN="Seitenleiste zuklappen",LIB_SUB="Hinzufügen · teilen · importieren",LIB_ALL="Alle",LIB_STD="Standard",LIB_OWN="Eigene",LIB_BASIC="Grundbausteine",LIB_COMPOSED="Zusammengesetzt",LIB_OWN_GROUP="Eigene Komponenten",LIB_EMPTY="Noch keine. „+ Komponente erstellen“ oder „Importieren“.",LIB_SHARE="Workspace teilen",FILTER="Filter",PILL_LIVE="Live · etwa jede Sekunde",FOOT_TIP="Tipp: Layout bearbeiten, dann Ecken ziehen",LIB_TITLE="Komponentenbibliothek",LIB_IMPORT="Importieren",LIB_SPEC="Spezifikation für KI",LIB_PACKAGE="Komponenten dieses Workspace als Paket exportieren",EXPORT_PACKAGE_TITLE="Komponentenpaket als Text (zum Teilen oder Importieren)",
         LIB_SPEC_TITLE="OmniView-Spezifikation für KI",
         SPEC_COMPACT="Kompakt",SPEC_FULL="Vollständig",
         SPEC_COMPACT_TIP="Vor allem für kostenlose KI-Chats. Die Zeichenzahl ist begrenzt, damit du die Spezifikation auf einmal einfügen kannst.",
@@ -99,7 +99,7 @@ local TEXT={
         STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
         STEP_CONTROL_NEW="Neues Bedienelement",STEP_PANEL="Bedienfeld",STEP_CONTROLS="In diesem Workspace vorhanden. Du findest sie beim Filterwert, beim Zeitraum und bei der Bewertung unter „Steuerwert“:",STEP_NO_CONTROLS="Noch keines vorhanden. Ein neues Bedienelement wird als eigene Karte in den Workspace gelegt. Danach kannst du es beim Filterwert, beim Zeitraum und bei der Bewertung auswählen.",
         CREATE_CONTROL="Steuerwert: %s",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
-        IMP_READY="bereit",
+        IMP_READY="bereit",IMP_LINKED="Der Knopf „%s“ war mit nichts verbunden. Er setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_IDLE="Der Knopf „%s“ steuert noch nichts. Anzeige bearbeiten, Rechtsklick auf den Knopf › „Zahlen hier ab Klick neu zählen“.",
         MODEL_AUTO="Automatisch",MODEL_TARGET="Aktuelles Ziel",MODEL_LAST_TARGET="Letztes Ziel behalten",MODEL_SHOW_CONTROLS="Drehen und Zoomen einblenden",MODEL_HIDE_CONTROLS="Drehen und Zoomen ausblenden",MODEL_ROTATE_LEFT="Nach links drehen",MODEL_ROTATE_RIGHT="Nach rechts drehen",MODEL_ZOOM_IN="Heranzoomen",MODEL_ZOOM_OUT="Herauszoomen",MODEL_UNKNOWN_RACE="Volk der dargestellten Figur unbekannt",MODEL_UNKNOWN="Unbekannter Spieler",MODEL_PICK="Spieler wählen",MODEL_PICK_TIP="Wähle die Quelle des Modells oder einen aufgezeichneten Spieler.",MODEL_NONE="3D-Figuren sind in diesem Client nicht verfügbar.",
         MODEL_GROUP="Gruppe",MODEL_GROUP_WITH_SELF="Eigene Figur mit anzeigen",MODEL_GROUP_WITHOUT_SELF="Eigene Figur ausblenden",MODEL_NO_GROUP="Du bist in keiner Gruppe.",MODEL_NO_KILL="Noch keinen Spieler besiegt.",HUD_WHEN="Wann anzeigen …",HUD_WHEN_ROW="Wann …",HUD_WHEN_STATE="erscheint: %s",
         MODEL_NO_TARGET="Wähle einen Spieler in deiner Nähe an. OmniView inspiziert ihn außerhalb des Kampfes.",MODEL_EMPTY="Noch keine inspizierten Spieler aufgezeichnet.",MODEL_NOW="jetzt",
@@ -207,7 +207,7 @@ local TEXT={
         C_CANVAS_INDEXING="Loading … %d %%",C_CANVAS_EMPTY_CHAR="No values for this character",
         C_LOG_NO_PERIOD="No ability damage in this period",C_LOG_NO_CHARACTER="No ability damage for this character",
         C_LOG_NO_DAMAGE="Ability damage missing · Processing help",C_LOG_NO_MINUTES="Combat log minutes missing · process with Companion",C_LOG_NO_MINUTES_PERIOD="No combat log minutes in the selected period",LOG_HELP="Combat log help",
-        LOG_TITLE="Combat log data",LOG_TOOLTIP="These values come from the official combat log. The Companion reads it after you play, and they are available in the game from the next start. The current session is therefore not included yet. With “Combat data while you are still playing” switched on in the Companion, /reload is enough. Choose a longer period to see earlier sessions.",
+        LOG_TITLE="Combat log data",LOG_TOOLTIP="These values come from the official combat log. The Companion reads it while you play. About half a minute after a fight OmniView loads the new values by itself, as long as such a display is visible. This works up to eight times, after that /reload is enough. The Companion must be running with “Combat data while you are still playing” switched on. Without it the values are added after you play. Choose a longer period to see earlier sessions.",
         C_OFF="Not recorded",C_NODATA="No data yet",C_PER_ACTIVE="per active hour",
         C_ACTIVE="Breaks over 5 min do not count",C_EMPTY_LIST="No entries yet.",XP_UNIT="XP",
         WS_NOTE="Right click on a card: edit, export, move, remove. \"Library\" adds components or imports your own.",
@@ -217,7 +217,7 @@ local TEXT={
         LIB_GROUP_TIP_composed="Finished evaluations that combine several values. A good start if you do not want to build anything yourself.",
         LIB_GROUP_TIP_own="Components you created, received from your AI or imported.",
         LIB_ADD_TIP="Put it into the current workspace. You can also drag the row there.",LIB_REMOVE_TIP="Delete this component from your library.",
-        LIB_TIP_SOURCE="Source: %s",LIB_TIP_VIEW="Display: %s",LIB_TIP_USE="Add it with \"+\" or drag it into the workspace.",LIB_FIELD_PAGE="More recorded fields (%d of %d)",LIB_FIELD_FIRST="Back to the start",LIB_UNIT_copper="Copper",LIB_UNIT_seconds="Seconds",LIB_NOT_FOUND="No matching components.",LIB_FOLD_OUT="Open the component side panel",LIB_FOLD_IN="Close the side panel",LIB_SUB="Add · share · import",LIB_ALL="All",LIB_STD="Standard",LIB_OWN="Own",LIB_BASIC="Building blocks",LIB_COMPOSED="Composed",LIB_OWN_GROUP="Own components",LIB_EMPTY="None yet. \"+ Create component\" or \"Import\".",LIB_SHARE_PACKAGE="Share components",LIB_SHARE="Share workspace",FILTER="Filter",PILL_LIVE="Live · about once a second",FOOT_TIP="Tip: edit the layout, then drag the corners",LIB_TITLE="Component library",LIB_IMPORT="Import",LIB_SPEC="Specification for AI",LIB_PACKAGE="Export this workspace's components as a package",EXPORT_PACKAGE_TITLE="Component package as text (to share or import)",
+        LIB_TIP_SOURCE="Source: %s",LIB_TIP_VIEW="Display: %s",LIB_TIP_USE="Add it with \"+\" or drag it into the workspace.",LIB_FIELD_PAGE="More recorded fields (%d of %d)",LIB_FIELD_FIRST="Back to the start",LIB_UNIT_copper="Copper",LIB_UNIT_seconds="Seconds",LIB_NOT_FOUND="No matching components.",LIB_FOLD_OUT="Open the component side panel",LIB_FOLD_IN="Close the side panel",LIB_SUB="Add · share · import",LIB_ALL="All",LIB_STD="Standard",LIB_OWN="Own",LIB_BASIC="Building blocks",LIB_COMPOSED="Composed",LIB_OWN_GROUP="Own components",LIB_EMPTY="None yet. \"+ Create component\" or \"Import\".",LIB_SHARE="Share workspace",FILTER="Filter",PILL_LIVE="Live · about once a second",FOOT_TIP="Tip: edit the layout, then drag the corners",LIB_TITLE="Component library",LIB_IMPORT="Import",LIB_SPEC="Specification for AI",LIB_PACKAGE="Export this workspace's components as a package",EXPORT_PACKAGE_TITLE="Component package as text (to share or import)",
         LIB_SPEC_TITLE="OmniView specification for AI",
         SPEC_COMPACT="Compact",SPEC_FULL="Complete",
         SPEC_COMPACT_TIP="Primarily for free AI chats. The character count is limited so you can paste the specification in one message.",
@@ -263,7 +263,7 @@ local TEXT={
         STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
         STEP_CONTROL_NEW="New control",STEP_PANEL="Controls",STEP_CONTROLS="Available in this workspace. You find them as \"Control\" when choosing a filter value, the period or the valuation:",STEP_NO_CONTROLS="None yet. A new control is placed in the workspace as its own card. Afterwards you can choose it for a filter value, the period and the valuation.",
         CREATE_CONTROL="Control: %s",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
-        IMP_READY="ready",
+        IMP_READY="ready",IMP_LINKED="The button \"%s\" was not connected to anything. It now resets the numbers of this display.",CTRL_IDLE="The button \"%s\" does not control anything yet. Edit the display, right click on the button › \"Count numbers here from the click\".",
         MODEL_AUTO="Automatic",MODEL_TARGET="Current target",MODEL_LAST_TARGET="Keep last target",MODEL_SHOW_CONTROLS="Show rotation and zoom controls",MODEL_HIDE_CONTROLS="Hide rotation and zoom controls",MODEL_ROTATE_LEFT="Rotate left",MODEL_ROTATE_RIGHT="Rotate right",MODEL_ZOOM_IN="Zoom in",MODEL_ZOOM_OUT="Zoom out",MODEL_UNKNOWN_RACE="Displayed figure's race unknown",MODEL_UNKNOWN="Unknown player",MODEL_PICK="Choose a player",MODEL_PICK_TIP="Choose the model source or a recorded player.",MODEL_NONE="3D figures are not available in this client.",
         MODEL_GROUP="Group",MODEL_GROUP_WITH_SELF="Show own figure too",MODEL_GROUP_WITHOUT_SELF="Hide own figure",MODEL_NO_GROUP="You are not in a group.",MODEL_NO_KILL="No player defeated yet.",HUD_WHEN="When to show …",HUD_WHEN_ROW="When …",HUD_WHEN_STATE="appears: %s",
         MODEL_NO_TARGET="Target a player near you. OmniView inspects them out of combat.",MODEL_EMPTY="No inspected players recorded yet.",MODEL_NOW="now",
@@ -386,6 +386,9 @@ end
 for _,field in ipairs({"item","spell","quest","npc"}) do
     FORMAT[field]=function(v) return type(v)=="number" and ns.WorkspaceProvider.keyLabel(field,v,L.lang and L.lang() or "de") or "–" end
 end
+for _,field in ipairs({"class","race","sex"}) do
+    FORMAT[field]=function(v) return v~=nil and v~="" and ns.WorkspaceProvider.keyLabel(field,v,L.lang and L.lang() or "de") or "–" end
+end
 FORMAT.yards,FORMAT["yards/h"]=FORMAT.number,FORMAT.number
 -- R4-201: the style of the element being drawn; every number of it is written the way the player chose
 local showing
@@ -401,6 +404,7 @@ function S.ScaledValue(unit,v,style,short)
 end
 local function format(unit,v,style)
     style=style or showing
+    if v~=nil and type(unit)=="string" and unit:sub(1,5)=="name|" then return ns.WorkspaceProvider.unitLabel(unit,v,L.lang and L.lang() or "de") or tostring(v) end
     if type(v)=="string" then return FORMAT.text(v) end
     if style and type(v)=="number" and v==v and math.abs(v)<2^53 then
         if ns.WorkspaceChange.scale(unit,style) then return S.ScaledValue(unit,v,style,style.shortNumbers) end
@@ -2563,7 +2567,7 @@ function fillCardBody(card,ws)
                     and (res.status=="no-data" or res.status=="empty") then return T("C_CANVAS_EMPTY_CHAR") end
                 return format(unit,res.value,style)
             end,
-            label=function(field,key) return Prov.keyLabel(field,key,lang()) end,
+            label=function(field,key,source) return Prov.keyLabel(field,key,lang(),source) end,
             redraw=function() fillCard(card,ws) end,ws=ws,def=r.def,
             -- another component may use the control: refresh the workspace and the HUD, not only this card
             changed=function() S.RefreshBehavior(); fillCard(card,ws) end},
@@ -2622,7 +2626,7 @@ function fillCardBody(card,ws)
     -- R2-08: names instead of raw IDs (zone, item, creature, quest, quality, time)
     local function labelText(key)
         if r.def.labels=="cause" or (src=="money" and group=="cause") then return T("CAUSE_"..tostring(key)) end
-        return Prov.keyLabel(group,key,lang())
+        return Prov.keyLabel(group,key,lang(),src)
     end
     local selectable=group and not SELECT_SKIP[group] and not ns.WorkspaceQuery.linkField(group)
     local sel=type(ws)=="table" and ws.select
@@ -3581,7 +3585,7 @@ function S.OpenFilter(card)
             local kinds,owners=fieldsFor(rawget(d,"def"))
             local entries={}
             for _,v in ipairs(field and valuesFor(field,owners[field],kinds[field]) or {}) do
-                local text=ns.WorkspaceProvider.keyLabel(field,v,lang())
+                local text=ns.WorkspaceProvider.keyLabel(field,v,lang(),owners[field] and (owners[field].source or owners[field]))
                 entries[#entries+1]={text,function() d.picked,d.pickedText=v,text; d.value:SetText(text) end}
             end
             if #entries==0 then entries[1]={T("CREATE_NO_VALUES"),nil,false} end
@@ -3914,7 +3918,6 @@ local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
     {"HUD_ADD",function(c) S.AddHUDCard(c.item,workspaceSettings(),c:GetWidth(),c:GetHeight()) end},
     -- R4-19 (owner 13.12.2026): stacking order of overlapping blocks, only in the canvas
     {"PARTS_STACK",nil,"canvas"},
-    {"MENU_EXPORT",function(c) S.ExportItem(c.index) end,nil,"share"},
     {"MENU_SHARE",function(c) S.ShareItem(c.index) end,nil,"share"},
     {"CREATE_CARD_MENU",function(c) S.SaveCardComponent(c) end,nil,"share"},
     {"MENU_FILTER",function(c) S.OpenFilter(c) end,nil,"data"},
@@ -4610,6 +4613,12 @@ function S.SourceTree(entries)
         for _,id in ipairs(g[2]) do member[id]=true end
         local list={}
         for _,e in ipairs(entries) do if member[e.source] then list[#list+1]=e; used[e]=true end end
+        -- sources that belong closely together stand in one entry of their own
+        if g[4] then
+            local sub={}
+            for _,id in ipairs(g[4][2]) do for _,e in ipairs(entries) do if e.source==id then sub[#sub+1]=e; used[e]=true end end end
+            if #sub>0 then list[#list+1]={g[4][1][i],nil,true,sub=sub} end
+        end
         for _,n in ipairs(nested(g[3] or {})) do list[#list+1]=n end
         if #list>0 then out[#out+1]={g[1][i],nil,true,sub=list} end
     end
@@ -4625,7 +4634,8 @@ function S.SourceTree(entries)
             if not g then g={systems={},order={}}; generic[src.generic]=g end
             local system=(src.groupKey or ""):match("^%a+:(.*)$") or "Other"
             if not g.systems[system] then g.systems[system]={}; g.order[#g.order+1]=system end
-            local name=e.source:sub(#Prov.RAW+4)
+            -- R4-221: in words, the client's own name behind it
+            local name=src.label[i]:gsub("^[^:]+: ",""):gsub(" %[.-%]$","")..(src.genericName and " · "..src.genericName or "")
             local item={name,source=e.source}
             for k,v in pairs(e) do if type(k)=="number" and k>1 then item[k]=v end end
             table.insert(g.systems[system],item)
@@ -5015,7 +5025,7 @@ function S.OpenSpanMaker(b,done)
                     local v=d.spec.field and r[d.spec.field]
                     if v~=nil and not seen[tostring(v)] and #entries<20 then
                         seen[tostring(v)]=true
-                        entries[#entries+1]={P.keyLabel(d.spec.field,v,lang()),function() d.spec[key]=tostring(v); d:Refresh() end}
+                        entries[#entries+1]={P.keyLabel(d.spec.field,v,lang(),d.spec.base),function() d.spec[key]=tostring(v); d:Refresh() end}
                     end
                 end
                 if #entries==0 then entries[1]={T("CREATE_NO_VALUES"),nil,false} end
@@ -5051,8 +5061,8 @@ function S.OpenSpanMaker(b,done)
             self.field:SetShown(pair); self.on:SetShown(pair); self.off:SetShown(pair)
             self.gapLabel:SetShown(gap); self.gap:SetShown(gap)
             self.field:SetLabel(spec.field and P.fieldLabel(spec.field,lang()) or T("SPAN_FIELD"))
-            self.on:SetLabel(spec.on and P.keyLabel(spec.field,spec.on,lang()) or T("SPAN_ON"))
-            self.off:SetLabel(spec.off and P.keyLabel(spec.field,spec.off,lang()) or T("SPAN_OFF"))
+            self.on:SetLabel(spec.on and P.keyLabel(spec.field,spec.on,lang(),spec.base) or T("SPAN_ON"))
+            self.off:SetLabel(spec.off and P.keyLabel(spec.field,spec.off,lang(),spec.base) or T("SPAN_OFF"))
             if gap and tonumber(self.gap:GetText() or "")~=spec.gap then self.gap:SetText(spec.gap and tostring(spec.gap) or "") end
             local ok=spec.rule~="pair" or (spec.field and spec.on and spec.off and spec.on~=spec.off)
             ok=ok and (spec.rule~="gap" or spec.gap~=nil)
@@ -5915,7 +5925,7 @@ function S.OpenComponentBuilder(mode)
             if not field or b.filterOp=="in" then return false end
             return b.filterOp=="contains" or field[1]=="int" or field[1]=="number"
         end
-        local function valueName(v) return Provider.keyLabel(b.filterField,v,lang()) end
+        local function valueName(v) return Provider.keyLabel(b.filterField,v,lang(),term() and term().source) end
         local function inListText()
             local names={}
             for _,v in ipairs(b.filterInList) do names[#names+1]=valueName(v) end
@@ -6460,7 +6470,7 @@ function S.OpenComponentBuilder(mode)
             self.measureField:SetEnabled(scatter or boxplot or active.agg~="count" and active.source~="activity" and active.derive~="gap" and not active.of)
             self.measureField:SetLabel(active.field and active.derive~="gap" and not active.of and fieldName(active.field) or "–")
             if rawget(self,"calc") and self.calc:IsShown() then self.calc:Refresh() end
-            self.groupPick:SetLabel(fieldName(self.group,self.terms[1]))
+            self.groupPick:SetLabel(self.group and fieldName(self.group,self.terms[1]) or "–")
             self.groupPick:SetEnabled(self.view~="metric")
             self.operation:SetEnabled(self.termIndex>1)
             for _,v in ipairs(OPERATORS) do if v[1]==active.op then self.operation:SetLabel(v[2]) end end
@@ -6681,10 +6691,8 @@ function S.ToggleLibrary(force)
         end
         lib.import=Theme.CreateButton(foot,T("LIB_IMPORT"),228,24,"primary",function() S.OpenImport() end)
         lib.import:SetPoint("TOPLEFT",10,-38)
-        lib.package=Theme.CreateButton(foot,T("LIB_SHARE_PACKAGE"),111,22,"default",function() S.ExportWorkspace() end)
-        lib.package:SetPoint("TOPLEFT",10,-68)
-        lib.share=Theme.CreateButton(foot,T("LIB_SHARE"),111,22,"default",function() S.ExportWorkspaceLayout() end)
-        lib.share:SetPoint("LEFT",lib.package,"RIGHT",6,0)
+        lib.share=Theme.CreateButton(foot,T("LIB_SHARE"),228,22,"default",function() S.ShareWorkspace() end)
+        lib.share:SetPoint("TOPLEFT",10,-68)
         lib.spec=Theme.CreateButton(foot,T("LIB_SPEC"),228,20,"ghost",function()
             if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then
                 S.CloseWindowChildren()
@@ -6940,6 +6948,16 @@ function S.CheckImport(text)
     local lines={}
     if result.package then lines[1]=T("IMP_PACKAGE",result.package,#result.components) end
     local ws=workspaceSettings()
+    -- R4-218: a reset button the definition forgot to connect would do nothing; it gets the numbers of its display
+    for i,def in ipairs(result.components) do
+        local K=ns.WorkspaceControls
+        local idle=K.idle(def,ws,result.components)
+        local draft=idle and Spec.export(def)
+        if idle and K.linkReset(draft,idle.var)>0 then
+            local clean=Spec.validate(draft)
+            if clean then result.components[i]=clean; lines[#lines+1]=T("IMP_LINKED",idle.label or idle.var) end
+        end
+    end
     for i,def in ipairs(result.components) do
         if i>6 then lines[#lines+1]="…"; break end
         -- preview with live data (the definition is evaluated directly, not yet stored)
@@ -8120,7 +8138,7 @@ function S.OpenReport()
         d.copy=Theme.CreateButton(d,T("REP_COPY"),150,24,"default",function()
             local report=ns.Diag.report(box:GetText(),nil,d.kind)
             if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then
-                ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW"),not ns.UI.CompanionNote.installed() and T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true) or nil)
+                ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW"),ns.UI.CompanionNote.offer() and T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true) or nil)
             end
         end)
         d.copy:SetPoint("BOTTOMLEFT",14,12)
@@ -8137,7 +8155,7 @@ function S.OpenReport()
         local function high(fs) return math.ceil(fs.GetStringHeight and fs:GetStringHeight() or 40) end
         -- R4-206: no pointer to the Companion once it is installed
         function d.fit()
-            local offer=not ns.UI.CompanionNote.installed()
+            local offer=ns.UI.CompanionNote.offer()
             tip:SetShown(offer)
             d:SetHeight(math.max(300,68+84+10+high(text)+(offer and 8+high(tip) or 0)+16+16+46))
         end

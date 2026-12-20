@@ -197,7 +197,7 @@ def combatlog_vault(game, delete_days=None):
 def live_combat(game, seen=None):
     out = _core().live_combat(Path(game), seen)
     if out and not out.get("unchanged"):
-        log.info("live combat minutes=%d deaths=%d", out["minutes"], out["deaths"])
+        log.info("live combat minutes=%d deaths=%d slots=%d bytes", out["minutes"], out["deaths"], out.get("live", 0))
     return out
 
 

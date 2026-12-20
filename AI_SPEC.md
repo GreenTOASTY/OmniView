@@ -1,33 +1,33 @@
 # OmniView component specification
 OmniView is an add-on for World of Warcraft (client "Forever") that records my play and shows it. You design a display element for it as JSON; I paste it into the game (Workspace > Component library > Import), where OmniView checks it and draws it live from my own data.
 ## ALWAYS a visible draft first, JSON only after my yes
-1. Your FIRST answer to a wish is only a draft I can SEE: an interactive preview (artifact, canvas), else HTML, SVG or an image; only if your chat can show none of these, a sketch of characters. Words alone are no draft. Draw the element as it will look in the game: shape, colours, places, title, sample values.
-2. Ask in one sentence whether it fits. Stop and wait for my answer.
-3. Changes: a new draft. After my yes: the JSON. An import error I send: correct the JSON at once.
+1. Show a visual draft with sample values. If an image or interactive preview is unavailable, immediately sketch it in a plain-text code block. Never ask me to sign in or switch plans. Show requested visual changes the same way.
+2. Ask once whether the draft fits. Approval or a direct request for the final import means your next reply must include valid JSON.
+3. If some data is missing, include a working import for the supported parts with one brief limitation. Never invent keys, values or lists, and never loop on permission to deliver. Fix import errors immediately.
 Answer me in the language of my wish, in simple words, and write every visible text of the element (titles, labels, column heads) in that language. Only this specification is English, to keep it short.
-Add-on version 0.2.76. Full reference with every field of every source: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it if you can browse and a field is missing here; this text wins.
+Add-on version 0.2.77. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it if you can browse and a field is missing here; this text wins.
 ## How it works
-Everything that happened is a row in a SOURCE (kills, money, list:instance.lockouts ...) with a time t. A QUERY picks one source, filters rows ("where"), optionally groups them ("group") and calculates one MEASURE per group. A FORMULA combines queries without group into one number. A component shows this in one VIEW; view "canvas" combines any number of texts, values, tables, charts, buttons and figures freely in ONE element. Displays refresh every second by themselves.
+Everything that happened is a row in a SOURCE (kills, money ...) with a time t. A QUERY picks one source, filters rows ("where"), can group them ("group") and calculates one MEASURE per group. A FORMULA combines queries without group into one number. A component shows this in one VIEW; view "canvas" combines any number of texts, values, tables, charts, buttons and figures freely in ONE element. Displays refresh every second by themselves.
 You never see my data: do not invent values or ask for them, describe them as queries. Elements only show and filter: no casting, buying, moving, sending, no forecasts.
 ## Method
 1. What is asked: how many, how much, latest state, what runs out when, a ranking, a course over time, a place?
 2. Find the source in DATA by meaning. State of now ("what do I have, where am I locked") = rows with ["current","eq",true] in list: sources, or agg "latest". Things that happened = count/sum over a range.
 3. Build the query, then the smallest view that answers it. Several numbers, buttons or texts together = canvas.
-4. Check every key and field against this text, then return it.
-If no source in DATA, RAW or the reference holds it, say plainly that the game does not provide this information and name the closest thing that is recorded. Never call something impossible for another reason; if only a field name is missing, ask me to copy it from the in-game library.
+Prefer direct observations in DATA to proxies. If a fact is missing, say so and build the closest supported import; missing evidence is not zero.
 ## Patterns
 - Locked dungeons and raids with time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
 - New instances in the last hour (max 5, all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
 - What runs out when (sources with endsAt: auras, raw:cooldown.start, raw:economy.mail, raw:economy.auction): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
-- What is something now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
+- Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
 - Latest word: hearthstone {"source":"raw:player.bind","range":{"last":"all"},"measure":{"agg":"latest","field":"location"}}.
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
 - Per hour of play: {"op":"per_hour","args":[F]}. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".
-- Show several texts of an entry: group by up to 3 fields, or a canvas table with formula columns.
 ## Output
 Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null.
 Check EVERY query, also in canvas pieces, series, table columns, formulas, refs and rules: canvas chart query.group MUST be one of day/hour/minute/weekday/session (categories go into a canvas table or a bar/pie); formula queries have no group; every field exists in ITS source, for joins left in query.source (or linkN.FIELD), right in joins[i].source, same type and meaning. money already has cause, target, npc, quest, itemID, map; use these before joining.
+## Daily loot tracker
+loot.item (item ID), sum quantity = received items; by map or npc, missing npc = boss unknown. distinct npc on loot = bosses that gave loot, on kills = confirmed kills. last:today = local day, not the server reset. A fixed roster = "in" filter of verified NPC IDs plus const target; no fake lookups. Without a verified roster, still return the observed total and breakdown.
 ## Views
 metric, list, bar, line, table, timeline, map, heatmap, histogram, scatter, boxplot, sankey, network, pie, canvas, timer, model
 ## Component
@@ -63,17 +63,19 @@ MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/v
 GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max 24), or a list of up to 3 of these (key "Zone · Name"). Empty minutes count 0.
 RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.
 Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max 12; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.
-Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. "unique":F drops mirrored pairs. Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.
+Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. {"source":"raw:player.cast","time":"before","within":5}. "unique":F drops mirrored pairs.
+Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.
 Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max 4 each), SET {"source":"intervals/combat_intervals/dungeon_visits/activity","where":[...]}. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.
 Derived spans (\u007c = separator): "spans\u007cnext\u007cSOURCE\u007cBY" (a state lasts until the next row of the same BY), "spans\u007cpair\u007cSOURCE\u007cBY\u007cFIELD\u007cSTART\u007cSTOP", "spans\u007cgap\u007cSOURCE\u007cBY\u007cN" (rows at most N s apart); fields of the first row plus start, seconds, count, open.
 ## FORMULA
 {"query":QUERY without group}, {"const":N}, {"now":true} (seconds since 1970, like t), {"ref":"name"}, {"op":"add/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"per_hour","args":[A]} (per active hour; own "range" possible). add/sub/min/max need equal units, div of equal units = ratio; no data or division by zero shows a dash, never 0.
 ## DATA
-id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = one row per entry of a recorded list, also entry (place in the list) and current (true = newest known state). Ids such as npc, map, spell, item are shown with their names when grouped.
+id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number.
 achievements*: num id points; text name; bool again
 action_slots*: num actionID slot spell; text actionKind trigger
 activity: 
 ammo*: num moved quantity refill spent; bool inCombat
+attackers*: num class damage fight level spell; sec seconds; text name; bool current isPet isPlayer
 auras*: num endsAt spell stacks; sec duration; text harmful state
 bag_items*: num item itemClass itemSubclass quality quantity usedSlots; copper auctionValue marketValue vendorValue; text bagPlace className name priceSource subclassName; bool bound
 bag_value*: num pieces unpriced usedSlots; copper auctionValue marketValue vendorValue; text bagPlace
@@ -90,6 +92,8 @@ crafts*: num count itemID; copper auctionValue marketValue vendorValue; text ite
 duels*: text opponent result stage
 dungeon_visits*: num copy difficulty freeAt instanceId map start; sec seconds; text instance instanceName; bool fresh inside
 farm_values: num actor assumedReturnQuantity item map openSaleQuantity pricedSaleQuantity quantity soldQuantity t x y; copper historicalMarket observedNet
+fight_spells*: num amount fight spell; sec seconds; text meterKind; bool current
+fight_stats*: num amount class fight npc; sec seconds; text meterKind name; bool current own
 fishing*: num map x y
 gather*: num map objectId spell x y; sec seconds; text gatherKind node nodeId
 gear*: num item slot; text trigger
@@ -120,73 +124,73 @@ xp_kills*: num levelDiff targetLevel; xp amount; text target
 zones*: num difficulty map; text instance instanceName subzone zone
 money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/early/unknown.
 loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
-dungeon_visits: a row per stay in a dungeon or raid; start, seconds, instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
+dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
 gather: plants, veins (gatherKind herb, ore), skinned creatures (skin), chests (open); node = name. ammo: spent, inCombat. bag_value: value per bagPlace carried/bank/warband after each change. bag_items: contents now. intervals: my stopwatch spans. wallet: gold of each character after each change. activity: active play time. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
+attackers: per finished fight who hit me with which spell; isPlayer, class, current = newest fight. fight_spells = my spells, fight_stats = everyone, by meterKind damage/healing/taken/death/interrupt/dispel.
 Combat log of finished sessions (Companion): combat_deaths, combat_sessions, combat_minutes (a row per minute), combat_damage (own abilities), combat_group; combat_events = newest 25,000 log lines, filter eventType, SWING_DAMAGE_LANDED is separate. farm_values: looted lots with value then and later proceeds.
-## Lists
-list:achievement.criteria*+: num achievement quantity required; text name; bool completed
-list:achievement.list*+: num achievement category part points; text date name; bool completed
-list:auction.seen*+: num itemID quantity total; copper bid buyout; text seller source
-list:character.actions*+: num actionSlot id; text kind trigger
-list:character.bindings*+: num part parts; text command key
-list:character.collection*+: num id part total; text kind trigger
-list:character.equipment*+: num itemID slot; text item link trigger
-list:character.equipset*+: num itemID set slot; text name; bool equipped
-list:character.itemlevels*+: num average equipment equipped itemLevel slot
-list:character.macros*+: text icon name text; bool perCharacter
-list:character.spells*+: num spell; text trigger
-list:character.stats*+: num value; text stat trigger
-list:character.talents*+: num rank unspent; text key name trigger
-list:character.traits*+: num config entryID node rank spec spell; text name specName trigger
-list:client.capabilities.events*+: num missing part parts; text build event
-list:client.capabilities.namespaces*+: num missing part parts; text build namespace
-list:client.settings*+: num part parts; text name value
-list:combat.meter*+: num damage healing; sec seconds; text name source
-list:craft.others*+: num anchor count start; text guid item player reason
-list:diag.api*+: text kind name
-list:diag.events*+: num count; text name
-list:diag.eventshape*+: text event kind
-list:diag.probe*+: text key value what
-list:economy.delta*+: num context previous; copper after before delta; text trigger
-list:game.notice*+: num anchor ms; text channel format message sender value; bool secret
-list:group.listing*+: num activity itemLevel members result total; sec listedFor; text leaderName
-list:group.roster*+: num class level online size; text role; bool leader raid
-list:ignore.list*+: text name
-list:inspect.gear*+: num itemID slot; text guid item link name
-list:inspect.honor*+: num value; text guid
-list:inspect.look*+: num appearance class illusion sex slot; text guid race
-list:inspect.talents*+: num config entryID node rank spell; text guid key
-list:instance.lockouts*+: num bosses bossesKilled id size; sec remaining; text difficulty name progress; bool locked
-list:item.batch.contexts*+: num action context map; text trigger
-list:item.batch.samples*+: num action map sample; text trigger
-list:item.detail.effects*+: num bind class level previous quality requiredLevel stack subclass variant; copper sell; text build effect equip locale name
-list:item.detail.stats*+: num bind class level previous quality requiredLevel stack subclass variant; copper sell; text build equip locale name stat
-list:item.lootsource*+: num action context npc objectId quantity slot slotType; text guid
-list:item.rating*+: num itemID value; text item scale source; bool upgrade
-list:item.reagent*+: num action itemID quantity slot; bool required
-list:item.sample*+: num container previous quantity size slot variantRef; text guid mode scope; bool bound
-list:item.tooltip*+: num item slot; text line link
-list:journal.recording*+: text reason type; bool all
-list:loot.rollresult*+: num itemID roll state; text item key kind player source winner; bool done
-list:mail.pending*+: text sender; bool new
-list:merchant.offer*+: num available itemID npc stack; copper price; text merchant; bool extended
-list:minimap.tracking*+: text icon name
-list:npc.gossip.options*+: num npc optionID; text name option text
-list:npc.gossip.quests*+: num npc quest; text name questName text
-list:pet.stable*+: num level npc stableSlot; text family name
-list:profession.recipes*+: num max rank recipe; text kind name skill
-list:progress.list*+: num collapsed maximum value; text key list name trigger
-list:pvp.match*+: num damage deaths faction healing honor honorableKills killingBlows map own winner; sec seconds; text class instance name
-list:quest.meta*+: num level npc quest requiredLevel zone; text source
-list:quest.text.choices*+: num itemID npc quantity quest xp; copper money; text objective stage text title
-list:quest.text.rewards*+: num itemID npc quantity quest xp; copper money; text objective stage text title
-list:statistic.list*+: num id part; text name value
-list:trainer.offer*+: num npc requiredLevel; copper cost; text name rank service state
-list:transmog.slots*+: num appearance baseAppearance slot; bool hidden
-list:travel.taxinodes*+: num map x y; text kind name
-list:who.result*+: num level total; text className guild name race zone
-list:world.explored*+: num area map overlays
-list:world.poi*+: num id map x y; text atlas name
+## Lists (all *+)
+list:achievement.criteria: num achievement quantity required; text name; bool completed
+list:achievement.list: num achievement category part points; text date name; bool completed
+list:auction.seen: num itemID quantity total; copper bid buyout; text seller source
+list:character.actions: num actionSlot id; text kind trigger
+list:character.bindings: num part parts; text command key
+list:character.collection: num id part total; text kind trigger
+list:character.equipment: num itemID slot; text item link trigger
+list:character.equipset: num itemID set slot; text name; bool equipped
+list:character.itemlevels: num average equipment equipped itemLevel slot
+list:character.macros: text icon name text; bool perCharacter
+list:character.spells: num spell; text trigger
+list:character.stats: num value; text stat trigger
+list:character.talents: num rank unspent; text key name trigger
+list:character.traits: num config entryID node rank spec spell; text name specName trigger
+list:client.capabilities.events: num missing part parts; text build event
+list:client.capabilities.namespaces: num missing part parts; text build namespace
+list:client.settings: num part parts; text name value
+list:combat.meter: num damage healing; sec seconds; text name source
+list:craft.others: num anchor count start; text guid item player reason
+list:diag.api: text kind name
+list:diag.events: num count; text name
+list:diag.eventshape: text event kind
+list:diag.probe: text key value what
+list:economy.delta: num context previous; copper after before delta; text trigger
+list:game.notice: num anchor ms; text channel format message sender value; bool secret
+list:group.listing: num activity itemLevel members result total; sec listedFor; text leaderName
+list:group.roster: num class level online size; text role; bool leader raid
+list:ignore.list: text name
+list:inspect.gear: num itemID slot; text guid item link name
+list:inspect.honor: num value; text guid
+list:inspect.look: num appearance class illusion sex slot; text guid race
+list:inspect.talents: num config entryID node rank spell; text guid key
+list:instance.lockouts: num bosses bossesKilled id size; sec remaining; text difficulty name progress; bool locked
+list:item.batch.contexts: num action context map; text trigger
+list:item.batch.samples: num action map sample; text trigger
+list:item.detail.effects: num bind class level previous quality requiredLevel stack subclass variant; copper sell; text build effect equip locale name
+list:item.detail.stats: num bind class level previous quality requiredLevel stack subclass variant; copper sell; text build equip locale name stat
+list:item.lootsource: num action context npc objectId quantity slot slotType; text guid
+list:item.rating: num itemID value; text item scale source; bool upgrade
+list:item.reagent: num action itemID quantity slot; bool required
+list:item.sample: num container previous quantity size slot variantRef; text guid mode scope; bool bound
+list:item.tooltip: num item slot; text line link
+list:journal.recording: text reason type; bool all
+list:loot.rollresult: num itemID roll; text item key kind player source state winner; bool done
+list:mail.pending: text sender; bool new
+list:merchant.offer: num available itemID npc stack; copper price; text merchant; bool extended
+list:minimap.tracking: text icon name
+list:npc.gossip.options: num npc optionID; text name option text
+list:npc.gossip.quests: num npc quest; text name questName text
+list:pet.stable: num level npc stableSlot; text family name
+list:profession.recipes: num max rank recipe; text kind name skill
+list:progress.list: num collapsed maximum value; text key list name trigger
+list:pvp.match: num damage deaths faction healing honor honorableKills killingBlows map own winner; sec seconds; text class instance name
+list:quest.meta: num level npc quest requiredLevel zone; text source
+list:quest.text.choices, list:quest.text.rewards: num itemID npc quantity quest xp; copper money; text objective stage text title
+list:statistic.list: num id part; text name value
+list:trainer.offer: num npc requiredLevel; copper cost; text name rank service state
+list:transmog.slots: num appearance baseAppearance slot; bool hidden
+list:travel.taxinodes: num map x y; text kind name
+list:who.result: num level total; text className guild name race zone
+list:world.explored: num area map overlays
+list:world.poi: num id map x y; text atlas name
 ## RAW SOURCES
 raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestState), raw:ev.EVENT (every client event); their lists: list:st.FUNCTION, list:ev.EVENT. All are * sources. Fields below and in the reference; of client queries and events in https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC_CLIENT.md and in the in-game library.
 ## Free surface ("view":"canvas", component/2)
@@ -195,12 +199,13 @@ Base colour and border go in canvas.background, only the paper itself as shapes 
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
 - {type:"shape", role: background/shape, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width (paper clip, ring)
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
-- {type:"value", x,y,w,h, formula, unit, size, color, align}
+- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive fixed target in formula units (optional progress bar)}
 - {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true (not with series), title (own heading, "" = none), axis:false (hides heading, value lines, first/last entry)}. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; check = empty/check, status = empty/check/cross/warn (green tick, red cross, yellow !); a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
 - {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction, farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle).
 - {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts", as for view model.
+- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers, size, color, align} = the running fight: my target, damage I take, damage/healing I do, seconds, attackers = table who, class, spell, damage. ONLY this shows damage DURING a fight (locked by WoW: no formula, filter, sum). Starts anew with each fight; a "now" control on the surface empties it. Afterwards: source attackers.
 - "collapse":true beside "items" = arrow top right folds the element to just the arrow.
 Build ONE element: stopwatch, figure and fold arrow go on the surface with the numbers they drive.
 ## Controls (canvas pieces)
@@ -209,14 +214,15 @@ Build ONE element: stopwatch, figure and fold arrow go on the surface with the n
 - cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-12, value (a click steps; no value = no restriction)
 - number: value:10, min, max, step (minus, value, plus; click to type)
 - text: value (note, search word)
-- now: label:"New round" (a click stores the current time)
+- now: label:"Reset" (a click starts a new count; works ONLY on queries with "range":{"since":NAME}, so give that range to every query it resets)
 - stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same category = same run). Value = start of the unstopped run: {"since":NAME} = this run; active time only: "span":{"of":[{"source":"intervals","where":[["category","eq",C],["running","eq",true]]}]}.
 Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, per_hour or component {"since":NAME} (from the stored time; all before the first click) or {"minutes":{"var":NAME}} (hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with that condition = a collapsible section.
 ## UNIT
-copper copper/count copper/h count count/h countdown datetime item map npc number quest ratio seconds spell text time xp xp/count xp/h (countdown = 2 d 5 h, 3 h 12 min, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)
+class copper copper/count copper/h count count/h countdown datetime item map npc number quest race ratio seconds sex spell text time xp xp/count xp/h (countdown = 2 d 5 h, 3 h 12 min, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)
 ## LIMITS
 JSON 262144 bytes, depth 48; formula nodes 200, depth 12; condition depth 6.
 ## EXAMPLES
+{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20}]}}
 {"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"loot-map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"loot-map","title":"Loot gold","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"]],"measure":{"agg":"sum","field":"income"}}}]}
 Canvas with a button that steps through the period, a value and a table:
 {"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"table","x":0,"y":140,"w":1000,"h":860,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}
@@ -429,6 +435,642 @@ raw:item.sample*: num container previous size; text mode scope
 raw:journal.offload*: num pinned removed segment through; text archive reason state
 raw:journal.recording*: text reason; bool all
 raw:journal.removed*: num hours pinned removed through; text reason
+## Fixed choices of the client
+OWNER (query, event or structure): value=choice; $ copper, s seconds, t point in time. Then every choice with its numbers.
+AnimaDiversionNodeInfo: state=AnimaDiversionNodeState
+AppearanceSourceInfo: categoryID=TransmogCollectionType,useErrorType=TransmogUseErrorType
+ArdenwealdGardenData: remainingSeconds=t
+AuctionHouseFilterGroup: category=AuctionHouseFilterCategory
+BankTabData: bankType=BankType,depositFlags=BagSlotFlags
+BattlemasterListInfo: matchmakingType=PvPMatchmakingType
+BidInfo: timeLeft=AuctionHouseTimeLeftBand
+BulkPurchaseIndividualProductResult: status=SimpleOrderStatus
+BulletTextListWidgetVisualizationInfo: shownState=WidgetShownState,enabledState=WidgetEnabledState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ButtonHeaderWidgetVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+CalendarDayEvent: eventType=CalendarEventType,inviteStatus=CalendarStatus,inviteType=CalendarInviteType
+CalendarEventInfo: eventType=CalendarEventType,repeatOption=CalendarEventRepeatOptions,inviteStatus=CalendarStatus,inviteType=CalendarInviteType
+CalendarEventInviteInfo: inviteStatus=CalendarStatus,type=CalendarInviteType
+CalendarEventStatusOption: status=CalendarStatus
+CalendarEventTypeDisplayInfo: eventType=CalendarEventType
+CalendarGuildEventInfo: eventType=CalendarEventType,inviteStatus=CalendarStatus
+CaptureBarWidgetVisualizationInfo: shownState=WidgetShownState,glowAnimType=WidgetGlowAnimType,fillDirectionType=CaptureBarWidgetFillDirectionType,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+CaptureZoneVisualizationInfo: shownState=WidgetShownState,mode=ZoneControlMode,leadingEdgeType=ZoneControlLeadingEdgeType,dangerFlashType=ZoneControlDangerFlashType,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ClickBindingInfo: type=ClickBindingType
+ClubInfo: clubType=ClubType
+ClubMemberInfo: role=ClubRoleIdentifier,presence=ClubMemberPresence,clubType=ClubType,faction=PvPFaction
+ColorOverrideInfo: overrideType=ColorOverride
+ConduitCollectionData: conduitType=SoulbindConduitType
+ConsoleCommandInfo: category=ConsoleCategory,commandType=ConsoleCommandType
+ContainerItemInfo: quality=ItemQuality
+CovenantAbilityInfo: type=CovenantAbilityType
+CraftingOrderBucketInfo: tipAmountAvg=$,tipAmountMax=$
+CraftingOrderCustomerCategory: type=CraftingOrderCustomerCategoryType
+CraftingOrderInfo: orderType=CraftingOrderType,orderState=CraftingOrderState,expirationTime=t,claimEndTime=t,tipAmount=$,consortiumCut=$,reagentState=CraftingOrderReagentsType
+CraftingOrderMailInfo: reason=RcoCloseReason,commissionPaid=$
+CraftingOrderPersonalOrdersInfo: profession=Profession
+CraftingOrderReagentInfo: source=CraftingOrderReagentSource
+CraftingReagentSlotSchematic: reagentType=CraftingReagentType,dataSlotType=TradeskillSlotDataType,orderSource=CraftingOrderReagentSource
+CraftingRecipeRequirement: type=RecipeRequirementType
+CraftingRecipeSchematic: recipeType=TradeskillRecipeType
+CurrencyInfo: quality=ItemQuality
+DamageMeterCombatSource: sourceDisplayType=DamageMeterSourceDisplayType
+DelveAssistActionData: assistAction=AssistActionType
+DiscordChatInfo: type=DiscordDisplayNameType
+DiscreteProgressStepsVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+DoubleIconAndTextWidgetVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+DoubleStateIconRowVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+DoubleStatusBarWidgetVisualizationInfo: shownState=WidgetShownState,barValueTextType=StatusBarValueTextType,leftBarTooltipLoc=UIWidgetTooltipLocation,rightBarTooltipLoc=UIWidgetTooltipLocation,fillMotionType=UIWidgetMotionType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+EditModeLayoutInfo: layoutType=EditModeLayoutType,interfaceStyle=InputDeviceInterfaceType
+EditModeSystemInfo: system=EditModeSystem
+EncounterJournalItemInfo: filterType=ItemSlotFilterType
+EncounterLootDropInfo: playerRollState=EncounterLootDropRollState
+EncounterLootDropRollInfo: state=EncounterLootDropRollState
+EncounterTimelineEventInfo: source=EncounterTimelineEventSource,duration=s,maxQueueDuration=s,icons=EncounterEventIconmask,severity=EncounterEventSeverity
+EncounterWarningInfo: duration=s,severity=EncounterEventSeverity
+EngravingData: equipmentSlot=InventoryType
+EventToastInfo: eventType=EventToastEventType,displayType=EventToastDisplayType
+FillUpFramesWidgetVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+GossipOptionRewardInfo: rewardType=GossipOptionRewardType
+GossipOptionUIInfo: status=GossipOptionStatus
+GroupBuffItem: flags=GroupBuffItemFlags
+GroupBuffVisualAlertInfo: visualValue=VisualAlertType
+GroupFinderActivityInfo: displayType=LFGListDisplayType
+GuildRenameStatus: refundEligibleEndTime=t,nextRenameTime=t,renamePrice=$,refundAmount=$,currentGuildMoney=$,result=GuildErrorType,reservedNameExpirationTime=t
+HorizontalCurrenciesWidgetVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+HouseInfo: moveOutTime=t
+HouseLevelReward: type=HouseLevelRewardType,valueType=HouseLevelRewardValueType
+HouseOwnerCharacterInfo: error=HouseOwnerError
+HousingBlueprintBudgetEntry: budgetType=HousingBudgetType
+HousingBlueprintContentEntry: contentType=HousingBlueprintContentType
+HousingBlueprintContentGroup: contentType=HousingBlueprintContentType
+HousingBlueprintContentInfo: unmetRequirementFlags=HousingBlueprintUnmetRequirementFlags,blockingRequirementFlags=HousingBlueprintUnmetRequirementFlags
+HousingBlueprintInfo: blueprintType=HousingBlueprintType,creationTime=t
+HousingCatalogEntryVariantID: entryType=HousingCatalogEntryType
+IconAndTextWidgetVisualizationInfo: state=IconAndTextWidgetState,tooltipLoc=UIWidgetTooltipLocation,shiftTextType=IconAndTextShiftTextType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+IconTextAndBackgroundWidgetVisualizationInfo: shownState=WidgetShownState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+IconTextAndCurrenciesWidgetVisualizationInfo: shownState=WidgetShownState,enabledState=WidgetEnabledState,descriptionShownState=WidgetShownState,descriptionEnabledState=WidgetEnabledState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+IncreasedTraitData: itemQualityIncreasing=ItemQuality
+ItemDisplayVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ItemInteractionFrameInfo: interactionType=UIItemInteractionType,flags=UIItemInteractionFlags
+ItemPurchaseInfo: money=$,refundSeconds=t
+ItemUpgradeLevelInfo: moneyCost=$
+LfgEntryData: voiceMode=LFGEntryVoiceMode,duration=t,playstyle=LFGEntryPlaystyle,generalPlaystyle=LFGEntryGeneralPlaystyle
+LfgSearchResultData: voiceMode=LFGEntryVoiceMode,age=t,playstyle=LFGEntryPlaystyle,generalPlaystyle=LFGEntryGeneralPlaystyle
+MapTaxiNodeInfo: faction=FlightPathFaction
+MatchDetail: type=MatchDetailType
+MatchDetails: matchType=EndOfMatchType
+MinimapScriptTrackingFilter: filterID=MinimapTrackingFilter
+NeighborhoodInfo: suggestionReason=HouseFinderSuggestionReason
+NeighborhoodPlotMapInfo: ownerType=HousingPlotOwnerType
+OwnedAuctionInfo: status=AuctionStatus,timeLeft=AuctionHouseTimeLeftBand
+PartyPoseInfo: flags=PartyPoseFlags
+PingTypeInfo: type=PingSubjectType
+PlayerChoiceInfo: playerChoiceLayout=PlayerChoiceLayout
+PlayerChoiceOptionInfo: rarity=PlayerChoiceRarity
+PlayerInfoCharacterData: sex=UnitSex
+PowerTypeChange: powerType=PowerType
+PreyHuntProgressWidgetVisualizationInfo: shownState=WidgetShownState,progressState=PreyHuntProgressState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ProfessionInfo: profession=Profession
+PvpBrawlInfo: brawlType=BrawlType
+QuestInfo: frequency=QuestFrequency,questClassification=QuestClassification
+QuestLineInfo: floorLocation=QuestLineFloorLocation
+QuestPOIMapInfo: questTagType=QuestTagType
+QuestRewardCurrencyInfo: questRewardContextFlags=QuestRewardContextFlags
+QuestRewardSpellInfo: type=QuestCompleteSpellType
+QuestTagInfo: quality=WorldQuestQuality
+RafRecruit: subStatus=RafRecruitSubStatus,versionRecruited=RecruitAFriendRewardsVersion
+RafRecruitActivity: state=RafRecruitActivityState
+RafReward: rafVersion=RecruitAFriendRewardsVersion,rewardType=RafRewardType
+RafVersionInfo: rafVersion=RecruitAFriendRewardsVersion
+ScenarioHeaderCurrenciesAndBackgroundWidgetVisualizationInfo: shownState=WidgetShownState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ScenarioHeaderTimerWidgetVisualizationInfo: shownState=WidgetShownState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ScheduledEventInfo: startTime=t,endTime=t,duration=t
+SelfResurrectOption: optionType=SelfResurrectOptionType
+SpacerVisualizationInfo: shownState=WidgetShownState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+SpellBookItemInfo: itemType=SpellBookItemType
+SpellDiminishTrackerInfo: category=SpellDiminishCategory
+SpellDisplayVisualizationInfo: tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+SpellPowerCostInfo: type=PowerType
+SplashScreenInfo: screenType=SplashScreenType
+StackedResourceTrackerWidgetVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+StatusBarWidgetVisualizationInfo: shownState=WidgetShownState,barValueTextType=StatusBarValueTextType,overrideBarTextShownType=StatusBarOverrideBarTextShownType,colorTint=StatusBarColorTintValue,tooltipLoc=UIWidgetTooltipLocation,fillMotionType=UIWidgetMotionType,barTextEnabledState=WidgetEnabledState,barTextFontType=UIWidgetFontType,barTextSizeType=UIWidgetTextSizeType,textEnabledState=WidgetEnabledState,textFontType=UIWidgetFontType,textSizeType=UIWidgetTextSizeType,glowAnimType=WidgetGlowAnimType,showGlowState=WidgetShowGlowState,fillMinOpacity=WidgetOpacityType,fillMaxOpacity=WidgetOpacityType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TaxiNodeInfo: state=FlightPathState
+TextColumnRowEntryInfo: enabledState=WidgetEnabledState,hAlign=WidgetTextHorizontalAlignmentType
+TextColumnRowVisualizationInfo: shownState=WidgetShownState,textSizeType=UIWidgetTextSizeType,fontType=UIWidgetFontType,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TextWithStateWidgetVisualizationInfo: shownState=WidgetShownState,enabledState=WidgetEnabledState,textSizeType=UIWidgetTextSizeType,fontType=UIWidgetFontType,tooltipLoc=UIWidgetTooltipLocation,hAlign=WidgetTextHorizontalAlignmentType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TextWithSubtextWidgetVisualizationInfo: shownState=WidgetShownState,enabledState=WidgetEnabledState,textSizeType=UIWidgetTextSizeType,fontType=UIWidgetFontType,tooltipLoc=UIWidgetTooltipLocation,hAlign=WidgetTextHorizontalAlignmentType,subTextSizeType=UIWidgetTextSizeType,subTextFontType=UIWidgetFontType,subTextHAlign=WidgetTextHorizontalAlignmentType,subTextEnabledState=WidgetEnabledState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TextureAndTextRowVisualizationInfo: shownState=WidgetShownState,textSizeType=UIWidgetTextureAndTextSizeType,groupAlignment=UIWidgetHorizontalDirection,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TextureAndTextVisualizationInfo: shownState=WidgetShownState,tooltipLoc=UIWidgetTooltipLocation,textSizeType=UIWidgetTextureAndTextSizeType,textFormatType=UIWidgetTextFormatType,updateAnimType=UIWidgetUpdateAnimType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+TieredEntranceRewardInfo: rewardType=TieredEntranceRewardType
+TradeSkillRecipeInfo: relativeDifficulty=TradeskillRelativeDifficulty
+TraitConfigInfo: type=TraitConfigType
+TraitDefinitionInfo: subType=TraitDefinitionSubType
+TraitEntryInfo: type=TraitNodeEntryType
+TraitNodeInfo: type=TraitNodeType
+TransmogAppearanceSourceInfoData: category=TransmogCollectionType
+TransmogOutfitOptionInfo: type=TransmogOutfitSlotOption
+TransmogOutfitOptionSheatheCategoryInfo: sheatheCategory=TransmogOutfitSlotOptionSheatheCategory
+TransmogOutfitSlotGroup: position=TransmogOutfitSlotPosition
+TransmogOutfitSlotInfo: slot=TransmogOutfitSlot,type=TransmogType,collectionType=TransmogCollectionType
+TugOfWarWidgetVisualizationInfo: shownState=WidgetShownState,glowAnimType=WidgetGlowAnimType,tooltipLoc=UIWidgetTooltipLocation,neutralFillStyle=TugOfWarStyleValue,markerArrowShownState=TugOfWarMarkerArrowShownState,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+UIModelSceneCameraInfo: flags=ModelSceneSetting
+UIWidgetCurrencyInfo: textFontType=UIWidgetFontType,textSizeType=UIWidgetTextSizeType,textEnabledState=WidgetEnabledState,iconSizeType=WidgetIconSizeType,updateAnimType=UIWidgetUpdateAnimType
+UIWidgetIconInfo: sourceType=WidgetIconSourceType,sizeType=WidgetIconSizeType,tooltipLoc=UIWidgetTooltipLocation
+UIWidgetInfo: widgetType=UIWidgetVisualizationType
+UIWidgetItemInfo: textDisplayStyle=ItemDisplayTextDisplayStyle,iconSizeType=WidgetIconSizeType,infoTextEnabledState=WidgetEnabledState,itemNameTextFontType=UIWidgetFontType,itemNameTextSizeType=UIWidgetTextSizeType,infoTextFontType=UIWidgetFontType,infoTextSizeType=UIWidgetTextSizeType,itemNameCustomColor=WidgetEnabledState,itemNameCustomColorOverrideState=UIWidgetOverrideState
+UIWidgetSetInfo: layoutDirection=UIWidgetSetLayoutDirection
+UIWidgetSpellButtonInfo: icon=UIWidgetButtonIconType,enabledState=UIWidgetButtonEnabledState,cooldownType=UIWidgetSpellButtonCooldownType
+UIWidgetSpellInfo: shownState=WidgetShownState,enabledState=WidgetEnabledState,iconSizeType=WidgetIconSizeType,iconDisplayType=SpellDisplayIconDisplayType,textShownState=SpellDisplayTextShownStateType,borderColor=SpellDisplayBorderColor,textFontType=UIWidgetFontType,textSizeType=UIWidgetTextSizeType,hAlignType=WidgetTextHorizontalAlignmentType,tint=SpellDisplayTint,showGlowState=WidgetShowGlowState
+UIWidgetStateIconInfo: iconState=IconState
+UiMapDetails: mapType=UIMapType,flags=UIMapFlag
+UnitPowerBarWidgetVisualizationInfo: shownState=WidgetShownState,barValueTextType=StatusBarValueTextType,overrideBarTextShownType=StatusBarOverrideBarTextShownType,tooltipLoc=UIWidgetTooltipLocation,fillMotionType=UIWidgetMotionType,flashBlendModeType=UIWidgetBlendModeType,sparkBlendModeType=UIWidgetBlendModeType,flashMomentType=WidgetUnitPowerBarFlashMomentType,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ViewedTransmogOutfitSlotInfo: displayType=TransmogOutfitDisplayType,warning=TransmogOutfitSlotWarning,error=TransmogOutfitSlotError,sheatheCategory=TransmogOutfitSlotOptionSheatheCategory
+WeaponEnchantInfo: enchantType=ItemEnchantType
+WeatherInfo: type=WeatherType
+WorldLootObjectInfo: inventoryType=InventoryType
+WorldPVPBattlegroundInfo: startTime=t
+ZoneControlVisualizationInfo: shownState=WidgetShownState,mode=ZoneControlMode,leadingEdgeType=ZoneControlLeadingEdgeType,dangerFlashType=ZoneControlDangerFlashType,tooltipLoc=UIWidgetTooltipLocation,inAnimType=WidgetAnimationType,outAnimType=WidgetAnimationType,widgetScale=UIWidgetScale,layoutDirection=UIWidgetLayoutDirection,modelSceneLayer=UIWidgetModelSceneLayer
+ZoneEntry: state=ZoneControlState,activeState=ZoneControlActiveState,fillType=ZoneControlFillType
+C_AddOns.GetAddOnEnableState: state=AddOnEnableState
+C_AddOns.GetAddOnSecurity: security=AddOnSecurityStatus
+C_Bank.FetchDepositedMoney: amount=$
+C_ChatInfo.GetChannelRuleset: ruleset=ChatChannelRuleset
+C_ChatInfo.GetChannelRulesetForChannelID: ruleset=ChatChannelRuleset
+C_Commentator.GetMatchDuration: seconds=t
+C_ContentTracking.GetBestMapForTrackable: result=ContentTrackingResult
+C_ContentTracking.IsNavigable: result=ContentTrackingResult
+C_CurrencyInfo.CanTransferCurrency: failureReason=AccountCurrencyTransferResult
+C_CurrencyInfo.GetCurrencyFilter: filterType=CurrencyFilterType
+C_DateAndTime.GetSecondsUntilDailyReset: seconds=t
+C_DateAndTime.GetSecondsUntilWeeklyReset: seconds=t
+C_DateAndTime.GetServerTimeLocal: serverTimeLocal=t
+C_DateAndTime.GetWeeklyResetStartTime: seconds=t
+C_DelvesUI.GetTieredEntranceType: entranceType=TieredEntranceType
+C_DelvesUI.GetWorldTierDifficultyForActivePlayer: difficulty=WorldTierDifficulty
+C_EncounterJournal.GetSlotFilter: filter=ItemSlotFilterType
+C_Engraving.GetExclusiveCategoryFilter: category=InventoryType
+C_GamePad.GetPowerLevel: powerLevel=GamePadPowerLevel
+C_GameRules.GetCurrentEventRealmQueues: eventRealmQueues=EventRealmQueues
+C_GameRules.GetForeverExperiencePreset: preset=ForeverExperiencePreset
+C_GuildInfo.GetPreferredPlaySettings: lastPreferredLocaleChangeDate=t,lastPreferredDatacenterLocalityChangeDate=t
+C_InputInterfaceStyle.GetCurrentStyle: style=InputDeviceInterfaceType
+C_Item.GetItemInfo: itemQuality=ItemQuality
+C_Item.GetItemInventoryType: inventoryType=InventoryType
+C_Item.GetItemInventoryTypeByID: inventoryType=InventoryType
+C_Item.GetItemQuality: itemQuality=ItemQuality
+C_Item.GetItemQualityByID: itemQuality=ItemQuality
+C_ItemSocketInfo.GetCurrUIType: uiType=ItemSocketInfoUIType
+C_ItemSocketInfo.GetSocketItemInfo: quality=ItemQuality
+C_KeyBindings.GetCustomBindingType: customBindingType=CustomBindingType
+C_KeyBindings.GetTurnStrafeStyle: style=TurnStrafeStyle
+C_LFGList.GetPremadeGroupFinderStyle: style=PremadeGroupFinderStyle
+C_LobbyMatchmakerInfo.GetCurrQueueState: queueState=PlunderstormQueueState
+C_Map.GetMapArtHelpTextPosition: position=MapCanvasPosition
+C_Map.GetMapArtZoneTextPosition: position=MapCanvasPosition
+C_ModelInfo.GetModelSceneInfoByID: modelSceneType=ModelSceneType
+C_MountJournal.GetDisplayedMountInfo: faction=PvPFaction
+C_MountJournal.GetMountInfoByID: faction=PvPFaction
+C_Navigation.GetTargetState: state=NavigationState
+C_PartyInfo.GetLootMethod: method=LootMethod
+C_PartyInfo.GetLootMethodStyle: methodStyle=LootMethodStyles
+C_PartyInfo.GetRestrictPings: restrictTo=RestrictPingsTo
+C_PlayerInfo.GetContentDifficultyCreatureForPlayer: difficulty=RelativeContentDifficulty
+C_PlayerInfo.GetContentDifficultyQuestForPlayer: difficulty=RelativeContentDifficulty
+C_PlayerInfo.GetSex: sex=UnitSex
+C_PvP.GetActiveMatchDuration: seconds=t
+C_PvP.GetActiveMatchState: state=PvPMatchState
+C_PvP.GetOutdoorPvPWaitTime: pvpWaitTime=t
+C_PvP.GetWorldPvPWaitTime: pvpWaitTime=t
+C_QuestInfoSystem.GetQuestClassification: classification=QuestClassification
+C_QuestLog.GetBountySetInfoForMapID: displayLocation=MapOverlayDisplayLocation
+C_QuestLog.GetQuestWatchType: watchType=QuestWatchType
+C_QuestSession.GetAvailableSessionCommand: command=QuestSessionCommand
+C_QuestSession.GetPendingCommand: command=QuestSessionCommand
+C_Reputation.GetReputationSortType: sortType=ReputationSortType
+C_RestrictedActions.GetAddOnRestrictionState: state=AddOnRestrictionState
+C_Secrets.GetPowerTypeSecrecy: secrecy=SecrecyLevel
+C_Secrets.GetSpellAuraSecrecy: secrecy=SecrecyLevel
+C_Secrets.GetSpellCastSecrecy: secrecy=SecrecyLevel
+C_SpellBook.FindSpellBookSlotForSpell: spellBookItemSpellBank=SpellBookSpellBank
+C_SpellBook.GetSpellBookItemType: itemType=SpellBookItemType
+C_SuperTrack.GetHighestPrioritySuperTrackingType: type=SuperTrackingType
+C_SuperTrack.GetSuperTrackedContent: trackableType=ContentTrackingType
+C_SuperTrack.GetSuperTrackedMapPin: type=SuperTrackingMapPinType
+C_TradeSkillUI.GetProfessionByInventorySlot: profession=Profession
+C_TradeSkillUI.GetProfessionForCursorItem: profession=Profession
+C_Trainer.GetTrainerType: trainerType=TrainerType
+C_TransmogOutfitInfo.GetEquippedSlotOptionFromTransmogSlot: option=TransmogOutfitSlotOption
+C_TransmogOutfitInfo.GetItemModifiedAppearanceEffectiveCategory: categoryID=TransmogCollectionType
+GetPVPLifetimeStats: lifetimeMaxPVPRank=PvPRanks
+GetSpecializationSystem: system=SpecializationSystem
+UnitPhaseReason: reason=PhaseReason
+UnitPowerType: powerType=PowerType
+UnitPvpClassification: classification=PvPUnitClassification
+UnitSexBase: sex=UnitSex
+ADDON_RESTRICTION_STATE_CHANGED: type=AddOnRestrictionType,state=AddOnRestrictionState
+AUCTION_HOUSE_SHOW_ERROR: error=AuctionHouseError
+AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION: notification=AuctionHouseNotification
+AUCTION_HOUSE_SHOW_NOTIFICATION: notification=AuctionHouseNotification
+AVATAR_LIST_UPDATED: clubType=ClubType
+AZERITE_ESSENCE_ACTIVATED: slot=AzeriteEssenceSlot
+AZERITE_ESSENCE_ACTIVATION_FAILED: slot=AzeriteEssenceSlot
+BAG_CLOSED: bagID=BagIndex
+BAG_UPDATE: bagID=BagIndex
+BANK_TABS_CHANGED: bankType=BankType
+BANK_TAB_SETTINGS_UPDATED: bankType=BankType
+BC_26_EXPERIENCE_CHANGED: newExperience=Bc26Experience,oldExperience=Bc26Experience
+BULK_PURCHASE_RESULT_RECEIVED: result=BulkPurchaseResult
+BULK_REFUND_RESULT_RECEIVED: result=BulkRefundResult
+B_NET_NEIGHBORHOOD_LIST_UPDATED: result=HousingResult
+CANCEL_NEIGHBORHOOD_INVITE_RESPONSE: result=NeighborhoodInviteResult
+CAN_LOCAL_WHISPER_TARGET_RESPONSE: status=ChatWhisperTargetStatus
+CINEMATIC_START: forcedAspectRatio=CameraModeAspectRatio
+CLIENT_SCENE_OPENED: sceneType=ClientSceneType
+CLUB_ERROR: action=ClubActionType,error=ClubErrorType,clubType=ClubType
+CLUB_FINDER_APPLICATIONS_UPDATED: type=ClubFinderRequestType
+CLUB_FINDER_CLUB_LIST_RETURNED: type=ClubFinderRequestType
+CLUB_FINDER_CLUB_REPORTED: type=ClubFinderRequestType
+CLUB_FINDER_PLAYER_PENDING_LIST_RECIEVED: type=ClubFinderRequestType
+CLUB_FINDER_RECRUITMENT_POST_RETURNED: type=ClubFinderRequestType
+CLUB_FINDER_RECRUITS_UPDATED: type=ClubFinderRequestType
+CLUB_MEMBER_PRESENCE_UPDATED: presence=ClubMemberPresence
+CLUB_REMOVED_MESSAGE: clubRemovedReason=ClubRemovedReason
+COLOR_OVERRIDE_UPDATED: overrideType=ColorOverride
+COMBAT_LOG_MESSAGE: order=CombatLogMessageOrder
+CONFIRM_BATTLE_NET_FRIEND_INVITE_SHOW: friendLevel=BattleNetFriendLevel
+CONTENT_TRACKING_UPDATE: type=ContentTrackingType
+CONTRIBUTION_CHANGED: state=ContributionState,result=ContributionResult
+CRAFTINGORDERS_CLAIM_ORDER_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_CRAFT_ORDER_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_DISPLAY_CRAFTER_FULFILLED_MSG: tipAmount=$
+CRAFTINGORDERS_FULFILL_ORDER_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_ORDER_CANCEL_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_ORDER_PLACEMENT_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_REJECT_ORDER_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_RELEASE_ORDER_RESPONSE: result=CraftingOrderResult
+CRAFTINGORDERS_UPDATE_ORDER_COUNT: orderType=CraftingOrderType
+CREATE_NEIGHBORHOOD_RESULT: result=HousingResult
+CURRENCY_TRANSFER_FAILED: failureReason=AccountCurrencyTransferResult
+CURSOR_CHANGED: newCursorType=UICursorType,oldCursorType=UICursorType
+DAMAGE_METER_COMBAT_SESSION_UPDATED: type=DamageMeterType
+ENCOUNTER_TIMELINE_VIEW_ACTIVATED: viewType=EncounterTimelineViewType
+ENCOUNTER_TIMELINE_VIEW_DEACTIVATED: viewType=EncounterTimelineViewType
+ENTITLEMENT_DELIVERED: entitlementType=WoWEntitlementType
+EVENT_REALM_QUEUES_UPDATED: eventRealmQueues=EventRealmQueues
+FRAME_MANAGER_UPDATE_FRAME: type=UIFrameType
+GAMEPAD_POSSESS_BAR_OVERRIDE_CHANGED: oldOverride=GamepadPossessBarOverride,newOverride=GamepadPossessBarOverride
+GAMEPAD_STANCE_BAR_OVERRIDE_CHANGED: oldOverride=GamepadStanceBarOverride,newOverride=GamepadStanceBarOverride
+GAME_PAD_POWER_CHANGED: powerLevel=GamePadPowerLevel
+GOSSIP_CONFIRM: cost=$
+GUILD_PREFERRED_PLAY_SETTINGS_UPDATED: lastPreferredLocaleChangeDate=t,lastPreferredDatacenterLocalityChangeDate=t
+GUILD_RENAME_NAME_CHECK: status=GuildErrorType
+GUILD_RENAME_REFUND_RESULT: status=GuildErrorType
+HANDLE_UI_ACTION: actionType=UIActionType
+HOUSE_EDITOR_MODE_CHANGED: currentEditMode=HouseEditorMode
+HOUSE_EDITOR_MODE_CHANGE_FAILURE: result=HousingResult
+HOUSE_EXTERIOR_POSITION_FAILURE: housingResult=HousingResult
+HOUSE_RESERVATION_RESPONSE_RECIEVED: result=HousingResult
+HOUSE_RESET_FAILED: result=HousingResult
+HOUSING_BASIC_MODE_HOVERED_TARGET_CHANGED: targetType=HousingBasicModeTargetType
+HOUSING_BASIC_MODE_PLACEMENT_FLAGS_UPDATED: targetType=HousingBasicModeTargetType,activeFlags=HousingDecorPlacementRestriction
+HOUSING_BASIC_MODE_SELECTED_TARGET_CHANGED: targetType=HousingBasicModeTargetType
+HOUSING_BLUEPRINT_COLLECTION_FAILURE: result=HousingResult
+HOUSING_BLUEPRINT_CONTENTS_FAILURE: result=HousingResult
+HOUSING_BLUEPRINT_DELETE_FAILURE: result=HousingResult
+HOUSING_BLUEPRINT_EXPORT_FAILURE: result=HousingResult
+HOUSING_BLUEPRINT_IMPORT_FAILURE: result=HousingResult
+HOUSING_BLUEPRINT_RENAME_FAILURE: result=HousingResult
+HOUSING_CLEANUP_MODE_HOVERED_TARGET_CHANGED: targetType=HousingCleanupModeTargetType
+HOUSING_CORE_FIXTURE_CHANGED: coreFixtureType=HousingFixtureType
+HOUSING_CUSTOMIZE_MODE_HOVERED_TARGET_CHANGED: targetType=HousingCustomizeModeTargetType
+HOUSING_CUSTOMIZE_MODE_SELECTED_TARGET_CHANGED: targetType=HousingCustomizeModeTargetType
+HOUSING_DECOR_DYE_FAILURE: housingResult=HousingResult
+HOUSING_DECOR_PLACE_FAILURE: housingResult=HousingResult
+HOUSING_DECOR_PLACE_SUCCESS: size=HousingCatalogEntrySize
+HOUSING_DECOR_PRECISION_MANIPULATION_EVENT: event=TransformManipulatorEvent
+HOUSING_DECOR_PRECISION_SUBMODE_CHANGED: activeSubmode=HousingPrecisionSubmode
+HOUSING_DECOR_SELECT_RESPONSE: result=HousingResult
+HOUSING_EXPERT_MODE_HOVERED_TARGET_CHANGED: targetType=HousingExpertModeTargetType
+HOUSING_EXPERT_MODE_PLACEMENT_FLAGS_UPDATED: targetType=HousingExpertModeTargetType,activeFlags=HousingDecorPlacementRestriction
+HOUSING_EXPERT_MODE_SELECTED_TARGET_CHANGED: targetType=HousingExpertModeTargetType
+HOUSING_LAYOUT_ROOM_COMPONENT_THEME_SET_CHANGED: result=HousingResult
+HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGE_FAILED: housingResult=HousingResult
+HOUSING_SET_EXTERIOR_HOUSE_SIZE_RESPONSE: result=HousingResult
+HOUSING_SET_EXTERIOR_HOUSE_TYPE_RESPONSE: result=HousingResult
+HOUSING_SET_FIXTURE_RESPONSE: result=HousingResult
+INPUT_DEVICE_INTERFACE_TRANSITION: newMode=InputDeviceInterfaceType,oldMode=InputDeviceInterfaceType
+ITEM_LOCKED: bagOrSlotIndex=BagIndex
+ITEM_LOCK_CHANGED: bagOrSlotIndex=BagIndex
+ITEM_UNLOCKED: bagOrSlotIndex=BagIndex
+JAILERS_TOWER_LEVEL_UPDATE: type=JailersTowerType
+LEAVE_PARTY_CONFIRMATION: reason=LeavePartyConfirmReason
+NEIGHBORHOOD_INVITE_RESPONSE: result=NeighborhoodInviteResult
+NEIGHBORHOOD_LIST_UPDATED: result=HousingResult
+NEW_HOUSING_ITEM_ACQUIRED: itemType=HousingItemToastType
+PENDING_NEIGHBORHOOD_INVITES_RECIEVED: result=NeighborhoodInviteResult
+PHOTO_SHARING_PHOTO_UPLOAD_STATUS: uploadStatus=PhotoSharingUploadStatus
+PLAYER_INTERACTION_MANAGER_FRAME_HIDE: type=PlayerInteractionType
+PLAYER_INTERACTION_MANAGER_FRAME_SHOW: type=PlayerInteractionType
+PLAYER_SWING: swingType=PlayerSwingType
+PLAYER_SWING_RANGE_UPDATE: swingType=PlayerSwingType
+PVP_MATCH_COMPLETE: duration=t
+QUEST_SESSION_NOTIFICATION: result=QuestSessionResult
+RAF_ENTITLEMENT_DELIVERED: entitlementType=WoWEntitlementType,rafVersion=RecruitAFriendRewardsVersion
+READY_CHECK: readyCheckTimeLeft=t
+REPORT_PLAYER_RESULT: result=SendReportResult,reportType=ReportType
+REQUESTED_GUILD_RENAME_RESULT: status=GuildErrorType
+SHOW_SUBSCRIPTION_INTERSTITIAL: type=SubscriptionInterstitialType
+SOCKET_INFO_UI_EVENT_REGISTRATION_UPDATE: uiType=ItemSocketInfoUIType
+SPELL_ACTIVATION_OVERLAY_SHOW: locationType=ScreenLocationType
+START_PLAYER_COUNTDOWN: timeRemaining=t,totalTime=t
+START_TIMER: timerType=StartTimerType,timeRemaining=t,totalTime=t
+STOP_TIMER_OF_TYPE: timerType=StartTimerType
+TRACKABLE_INFO_UPDATE: type=ContentTrackingType
+TRACKED_ACHIEVEMENT_UPDATE: elapsed=t
+TRACKING_TARGET_INFO_UPDATE: targetType=ContentTrackingTargetType
+TRANSMOG_SEARCH_UPDATED: searchType=TransmogSearchType,collectionType=TransmogCollectionType
+URL_TEXTURE_REQUEST_RESULT: result=UrlTextureResult
+VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED: slot=TransmogOutfitSlot,option=TransmogOutfitSlotOption
+VIEWED_TRANSMOG_OUTFIT_SLOT_SAVE_SUCCESS: slot=TransmogOutfitSlot,type=TransmogType,option=TransmogOutfitSlotOption
+VIEWED_TRANSMOG_OUTFIT_SLOT_WEAPON_OPTION_CHANGED: slot=TransmogOutfitSlot,weaponOption=TransmogOutfitSlotOption
+VOICE_CHAT_ACTIVE_VOICE_PROVIDER_CHANGED: voiceProviderID=VoiceProviderID
+VOICE_CHAT_CHANNEL_JOINED: status=VoiceChatStatusCode,channelType=ChatChannelType
+VOICE_CHAT_COMMUNICATION_MODE_CHANGED: communicationMode=CommunicationMode
+VOICE_CHAT_ERROR: statusCode=VoiceChatStatusCode
+VOICE_CHAT_LOGIN: status=VoiceChatStatusCode
+VOICE_CHAT_LOGOUT: status=VoiceChatStatusCode
+VOICE_CHAT_PENDING_CHANNEL_JOIN_STATE: channelType=ChatChannelType
+VOICE_CHAT_TTS_PLAYBACK_FAILED: status=VoiceTtsStatusCode
+VOICE_CHAT_TTS_SPEAK_TEXT_UPDATE: status=VoiceTtsStatusCode
+VOICE_CHAT_VOICE_PROVIDER_CHANGED: voiceProviderID=VoiceProviderID
+WARGAME_REQUESTED: timeoutSeconds=t
+WORLD_CURSOR_TOOLTIP_UPDATE: anchorType=WorldCursorAnchorType
+AccountCurrencyTransferResult: 0=Success,1=InvalidCharacter,2=CharacterLoggedIn,3=InsufficientCurrency,4=MaxQuantity,5=InvalidCurrency,6=NoValidSourceCharacter,7=ServerError,8=CannotUseCurrency,9=TransactionInProgress,10=CurrencyTransferDisabled
+AddOnEnableState: 0=None,1=Some,2=All
+AddOnRestrictionState: 0=Inactive,1=Activating,2=Active
+AddOnRestrictionType: 0=Combat,1=Encounter,2=ChallengeMode,3=PvPMatch,4=Map,5=Chat
+AddOnSecurityStatus: 0=Secure,1=Insecure,2=Banned,3=NotAvailable
+AnimaDiversionNodeState: 0=Unavailable,1=Available,2=SelectedTemporary,3=SelectedPermanent,4=Cooldown
+AssistActionType: 0=None,1=LoungingPlayer,2=GraveMarker,3=PlacedVo,4=PlayerGuardian,5=PlayerSlayer,6=CapturedBuff
+AuctionHouseError: 0=NotEnoughMoney,1=HigherBid,2=BidIncrement,3=BidOwn,4=ItemNotFound,5=RestrictedAccountTrial,6=HasRestriction,7=IsBusy,8=Unavailable,9=ItemHasQuote,10=DatabaseError,11=MinBid,12=NotEnoughItems,13=RepairItem,14=UsedCharges,15=QuestItem,16=BoundItem,17=ConjuredItem,18=LimitedDurationItem,19=IsBag,20=EquippedBag,21=WrappedItem,22=LootItem,23=DoubleBid,24=FavoritesMaxed,25=ItemNotAvailable,26=ItemBoundToAccountUntilEquip
+AuctionHouseFilterCategory: 0=Uncategorized,1=Equipment,2=Rarity
+AuctionHouseNotification: 0=BidPlaced,1=AuctionRemoved,2=AuctionWon,3=AuctionOutbid,4=AuctionSold,5=AuctionExpired
+AuctionHouseTimeLeftBand: 0=Short,1=Medium,2=Long,3=VeryLong
+AuctionStatus: 0=Active,1=Sold
+AzeriteEssenceSlot: 0=MainSlot,1=PassiveOneSlot,2=PassiveTwoSlot,3=PassiveThreeSlot
+BagIndex: -3=Accountbanktab,-2=Characterbanktab,-1=Keyring,0=Backpack,1=Bag_1,2=Bag_2,3=Bag_3,4=Bag_4,5=ReagentBag,6=CharacterBankTab_1,7=CharacterBankTab_2,8=CharacterBankTab_3,9=CharacterBankTab_4,10=CharacterBankTab_5,11=CharacterBankTab_6,12=CharacterBankTab_7,13=CharacterBankTab_8,14=CharacterBankTab_9,15=AccountBankTab_1,16=AccountBankTab_2,17=AccountBankTab_3,18=AccountBankTab_4,19=AccountBankTab_5,20=AccountBankTab_6,21=AccountBankTab_7,22=AccountBankTab_8,23=AccountBankTab_9
+BagSlotFlags: 1=DisableAutoSort,2=ClassEquipment,4=ClassConsumables,8=ClassProfessionGoods,16=ClassJunk,32=ClassQuestItems,64=ExcludeJunkSell,128=ClassReagents,256=ExpansionCurrent,512=ExpansionLegacy
+BankType: 0=Character,1=Guild,2=Account
+BattleNetFriendLevel: 1=BattleTag,2=RealID,3=Title
+Bc26Experience: 0=Skyborne,1=Dungeon
+BrawlType: 0=None,1=Battleground,2=Arena,3=LFG,4=SoloShuffle,5=SoloRbg
+BulkPurchaseResult: 0=ResultOk,1=ResultInProgress,2=ResultPartialSuccess,3=ResultFailed,4=ResultTooManyProducts,5=ResultSystemDisabled,6=ResultInsufficientFunds,7=ResultPurchaseTimeout
+BulkRefundResult: 0=ResultOk,1=ResultFailed,2=ResultInvalidRequest,3=ResultRefundWindowExpired,4=ResultSystemDisabled,5=ResultTimeout
+CalendarEventRepeatOptions: 0=Never,1=Weekly,2=Biweekly,3=Monthly
+CalendarEventType: 0=Raid,1=Dungeon,2=PvP,3=Meeting,4=Other,5=HeroicDeprecated
+CalendarInviteType: 0=Normal,1=Signup
+CalendarStatus: 0=Invited,1=Available,2=Declined,3=Confirmed,4=Out,5=Standby,6=Signedup,7=NotSignedup,8=Tentative
+CameraModeAspectRatio: 0=Default,1=LegacyLetterbox,2=HighDefinition_16_X_9,3=Cinemascope_2_Dot_4_X_1
+CaptureBarWidgetFillDirectionType: 0=RightToLeft,1=LeftToRight
+ChatChannelRuleset: 0=None,1=Mentor,2=Disabled,3=ChromieTimeCataclysm,4=ChromieTimeBuringCrusade,5=ChromieTimeWrath,6=ChromieTimeMists,7=ChromieTimeWoD,8=ChromieTimeLegion
+ChatChannelType: 0=None,1=Custom,2=PrivateParty,3=PublicParty,4=Communities,5=DiscordParty,6=DiscordGuild,7=DiscordSolo
+ChatWhisperTargetStatus: 0=CanWhisper,1=CanWhisperGuild,2=Offline,3=WrongFaction
+ClickBindingType: 0=None,1=Spell,2=Macro,3=Interaction,4=PetAction
+ClientSceneType: 0=DefaultSceneType,1=MinigameSceneType
+ClubActionType: 0=ErrorClubActionSubscribe,1=ErrorClubActionCreate,2=ErrorClubActionEdit,3=ErrorClubActionDestroy,4=ErrorClubActionLeave,5=ErrorClubActionCreateTicket,6=ErrorClubActionDestroyTicket,7=ErrorClubActionRedeemTicket,8=ErrorClubActionGetTicket,9=ErrorClubActionGetTickets,10=ErrorClubActionGetBans,11=ErrorClubActionGetInvitations,12=ErrorClubActionRevokeInvitation,13=ErrorClubActionAcceptInvitation,14=ErrorClubActionDeclineInvitation,15=ErrorClubActionCreateStream,16=ErrorClubActionEditStream,17=ErrorClubActionDestroyStream,18=ErrorClubActionInviteMember,19=ErrorClubActionEditMember,20=ErrorClubActionEditMemberNote,21=ErrorClubActionKickMember,22=ErrorClubActionAddBan,23=ErrorClubActionRemoveBan,24=ErrorClubActionCreateMessage,25=ErrorClubActionEditMessage,26=ErrorClubActionDestroyMessage
+ClubErrorType: 0=ErrorCommunitiesNone,1=ErrorCommunitiesUnknown,2=ErrorCommunitiesNeutralFaction,3=ErrorCommunitiesUnknownRealm,4=ErrorCommunitiesBadTarget,5=ErrorCommunitiesWrongFaction,6=ErrorCommunitiesRestricted,7=ErrorCommunitiesIgnored,8=ErrorCommunitiesGuild,9=ErrorCommunitiesWrongRegion,10=ErrorCommunitiesUnknownTicket,11=ErrorCommunitiesMissingShortName,12=ErrorCommunitiesProfanity,13=ErrorCommunitiesTrial,14=ErrorCommunitiesVeteranTrial,15=ErrorCommunitiesChatMute,16=ErrorClubFull,17=ErrorClubNoClub,18=ErrorClubNotMember,19=ErrorClubAlreadyMember,20=ErrorClubNoSuchMember,21=ErrorClubNoSuchInvitation,22=ErrorClubInvitationAlreadyExists,23=ErrorClubInvalidRoleID,24=ErrorClubInsufficientPrivileges,25=ErrorClubTooManyClubsJoined,26=ErrorClubVoiceFull,27=ErrorClubStreamNoStream,28=ErrorClubStreamInvalidName,29=ErrorClubStreamCountAtMin,30=ErrorClubStreamCountAtMax,31=ErrorClubMemberHasRequiredRole,32=ErrorClubSentInvitationCountAtMax,33=ErrorClubReceivedInvitationCountAtMax,34=ErrorClubTargetIsBanned,35=ErrorClubBanAlreadyExists,36=ErrorClubBanCountAtMax,37=ErrorClubTicketCountAtMax,38=ErrorClubTicketNoSuchTicket,39=ErrorClubTicketHasConsumedAllowedRedeemCount,40=ErrorClubDoesntAllowCrossFaction,41=ErrorClubEditHasCrossFactionMembers
+ClubFinderRequestType: 0=None,1=Guild,2=Community,3=All
+ClubMemberPresence: 0=Unknown,1=Online,2=OnlineMobile,3=Offline,4=Away,5=Busy
+ClubRemovedReason: 0=None,1=Banned,2=Removed,3=ClubDestroyed
+ClubRoleIdentifier: 1=Owner,2=Leader,3=Moderator,4=Member
+ClubType: 0=BattleNet,1=Character,2=Guild,3=Other
+ColorOverride: 0=ItemQualityPoor,1=ItemQualityCommon,2=ItemQualityUncommon,3=ItemQualityRare,4=ItemQualityEpic,5=ItemQualityLegendary,6=ItemQualityArtifact,7=ItemQualityAccount
+CombatLogMessageOrder: 0=Newest,1=Oldest
+CommunicationMode: 0=PushToTalk,1=OpenMic
+ConsoleCategory: 0=Debug,1=Graphics,2=Console,3=Combat,4=Game,5=Default,6=Net,7=Sound,8=Gm,9=Reveal,10=None
+ConsoleCommandType: 0=Cvar,1=Command,2=Macro,3=Script
+ContentTrackingResult: 0=Success,1=DataPending,2=Failure
+ContentTrackingTargetType: 0=JournalEncounter,1=Vendor,2=Achievement,3=Profession,4=Quest
+ContentTrackingType: 0=Appearance,1=Mount,2=Achievement,3=Decor
+ContributionResult: 0=Success,1=MustBeNearNpc,2=IncorrectState,3=InvalidID,4=QuestDataMissing,5=FailedConditionCheck,6=UnableToCompleteTurnIn,7=InternalError
+ContributionState: 0=None,1=Building,2=Active,3=UnderAttack,4=Destroyed
+CovenantAbilityType: 0=Class,1=Signature,2=Soulbind
+CraftingOrderCustomerCategoryType: 0=Primary,1=Secondary,2=Tertiary
+CraftingOrderReagentSource: 0=Any,1=Customer,2=Crafter,3=None
+CraftingOrderReagentsType: 0=All,1=Some,2=None
+CraftingOrderResult: 0=Ok,1=Aborted,2=AlreadyClaimed,3=AlreadyCrafted,4=CannotBeOrdered,5=CannotCancel,6=CannotClaim,7=CannotClaimOwnOrder,8=CannotCraft,9=CannotCreate,10=CannotFulfill,11=CannotRecraft,12=CannotReject,13=CannotRelease,14=CrafterIsIgnored,15=DatabaseError,16=Expired,17=Locked,18=InvalidDuration,19=InvalidMinQuality,20=InvalidNotes,21=InvalidReagent,22=InvalidRealm,23=InvalidRecipe,24=InvalidRecraftItem,25=InvalidSort,26=InvalidTarget,27=InvalidType,28=MaxOrdersReached,29=MissingCraftingTable,30=MissingCurrency,31=MissingItem,32=MissingNpc,33=MissingOrder,34=MissingRecraftItem,35=NoAccountItems,36=NotClaimed,37=NotCrafted,38=NotInGuild,39=NotYetImplemented,40=OutOfPublicOrderCapacity,41=ServerIsNotAvailable,42=ThrottleViolation,43=TargetCannotCraft,44=TargetLocked,45=Timeout,46=TooManyCurrencies,47=TooManyItems,48=WrongVersion
+CraftingOrderState: 0=None,1=Creating,2=Created,3=Claiming,4=Claimed,5=Rejecting,6=Rejected,7=Releasing,8=Crafting,9=Recrafting,10=Fulfilling,11=Fulfilled,12=Canceling,13=Canceled,14=Expiring,15=Expired
+CraftingOrderType: 0=Public,1=Guild,2=Personal,3=Npc
+CraftingReagentType: 0=Modifying,1=Basic,2=Finishing,3=Automatic
+CurrencyFilterType: 0=None,1=DiscoveredOnly,2=DiscoveredAndAllAccountTransferable
+CustomBindingType: 0=VoicePushToTalk
+DamageMeterSourceDisplayType: 0=None,1=Ally,2=Enemy
+DamageMeterType: 0=DamageDone,1=Dps,2=HealingDone,3=Hps,4=Absorbs,5=Interrupts,6=Dispels,7=DamageTaken,8=AvoidableDamageTaken,9=Deaths,10=EnemyDamageTaken
+DiscordDisplayNameType: 0=Default,1=LastOnline,2=GlobalName
+EditModeLayoutType: 0=Preset,1=Account,2=Character,3=Override
+EditModeSystem: 0=ActionBar,1=CastBar,2=Minimap,3=UnitFrame,4=EncounterBar,5=ExtraAbilities,6=AuraFrame,7=TalkingHeadFrame,8=ChatFrame,9=VehicleLeaveButton,10=LootFrame,11=HudTooltip,12=ObjectiveTracker,13=MicroMenu,14=Bags,15=StatusTrackingBar,16=DurabilityFrame,17=TimerBars,18=VehicleSeatIndicator,19=ArchaeologyBar,20=CooldownViewer,21=PersonalResourceDisplay,22=EncounterEvents,23=DamageMeter,24=RaidWarning,25=TotemActionBar,26=MainActionBarEndCap,27=GroupFinder,28=LossOfControl,29=SwingTimer,30=GamepadMainActionBar
+EncounterEventIconmask: 1=DeadlyEffect,2=EnrageEffect,4=BleedEffect,8=MagicEffect,16=DiseaseEffect,32=CurseEffect,64=PoisonEffect,128=TankRole,256=HealerRole,512=DpsRole
+EncounterEventSeverity: 0=Low,1=Medium,2=High
+EncounterLootDropRollState: 0=NeedMainSpec,1=NeedOffSpec,2=Transmog,3=Greed,4=NoRoll,5=Pass
+EncounterTimelineEventSource: 0=Encounter,1=Script,2=EditMode
+EncounterTimelineViewType: 0=None,1=Timeline,2=Bars
+EndOfMatchType: 0=None,1=Plunderstorm
+EventRealmQueues: 0=None,1=PlunderstormSolo,2=PlunderstormDuo,4=PlunderstormTrio,8=PlunderstormTraining
+EventToastDisplayType: 0=NormalSingleLine,1=NormalBlockText,2=NormalTitleAndSubTitle,3=NormalTextWithIcon,4=LargeTextWithIcon,5=NormalTextWithIconAndRarity,6=Scenario,7=ChallengeMode,8=ScenarioClickExpand,9=WeeklyRewardUnlock,10=WeeklyRewardUpgrade,11=FlightpointDiscovered,12=CapstoneUnlocked,13=SingleLineWithIcon,14=Scoreboard,15=HouseUpgradeAvailable
+EventToastEventType: 0=LevelUp,1=LevelUpSpell,2=LevelUpDungeon,3=LevelUpRaid,4=LevelUpPvP,5=PetBattleNewAbility,6=PetBattleFinalRound,7=PetBattleCapture,8=BattlePetLevelChanged,9=BattlePetLevelUpAbility,10=QuestBossEmote,11=MythicPlusWeeklyRecord,12=QuestTurnedIn,13=WorldStateChange,14=Scenario,15=LevelUpOther,16=PlayerAuraAdded,17=PlayerAuraRemoved,18=SpellScript,19=CriteriaUpdated,20=PvPTierUpdate,21=SpellLearned,22=TreasureItem,23=WeeklyRewardUnlock,24=WeeklyRewardUpgrade,25=FlightpointDiscovered,26=HouseUpgradeAvailable,27=RenownFactionLeveledUp
+FlightPathFaction: 0=Neutral,1=Horde,2=Alliance
+FlightPathState: 0=Current,1=Reachable,2=Unreachable
+ForeverExperiencePreset: 0=Classic,1=Enhanced
+GamePadPowerLevel: 0=Critical,1=Low,2=Medium,3=High,4=Wired,5=Unknown
+GamepadPossessBarOverride: 1=SpecialPageTopBar,2=Page1LeftBar,3=Page1RightBar,4=Page1BottomBar,5=Page2TopBar,6=Page2LeftBar,7=Page2RightBar,8=Page2BottomBar,9=Page3TopBar,10=Page3LeftBar,11=Page3RightBar,12=Page3BottomBar
+GamepadStanceBarOverride: 1=None,2=Page1LeftBar,3=Page1RightBar,4=Page1BottomBar,5=Page2TopBar,6=Page2LeftBar,7=Page2RightBar,8=Page2BottomBar,9=Page3TopBar,10=Page3LeftBar,11=Page3RightBar,12=Page3BottomBar
+GossipOptionRewardType: 0=Item,1=Currency
+GossipOptionStatus: 0=Available,1=Unavailable,2=Locked,3=AlreadyComplete
+GroupBuffItemFlags: 1=HideByDefault
+GuildErrorType: 0=Success,1=UnknownError,2=AlreadyInGuild,3=TargetAlreadyInGuild,4=InvitedToGuild,5=TargetInvitedToGuild,6=NameInvalid,7=NameAlreadyExists,8=NoPermisson,9=NotInGuild,10=TargetNotInGuild,11=PlayerNotFound,12=WrongFaction,13=TargetTooHigh,14=TargetTooLow,15=TooManyRanks,16=TooFewRanks,17=RanksLocked,18=RankInUse,19=Ignored,20=Busy,21=TargetLevelTooLow,22=TargetLevelTooHigh,23=TooManyMembers,24=InvalidBankTab,25=WithdrawLimit,26=NotEnoughMoney,27=TeamNotFound,28=BankTabFull,29=BadItem,30=TeamsLocked,31=TooMuchMoney,32=WrongBankTab,33=TooManyCreate,34=RankRequiresAuthenticator,35=BankTabLocked,36=TrialAccount,37=VeteranAccount,38=UndeletableDueToLevel,39=LockedForMove,40=GuildRepTooLow,41=CantInviteSelf,42=HasRestriction,43=BankNotFound,44=NewLeaderWrongFaction,45=GuildBankNotAvailable,46=NewLeaderWrongRealm,47=DeleteNoAppropriateLeader,48=RealmMismatch,49=InCooldown,50=ReservationExpired,51=HousingEvictError,52=Throttled,53=BankSelfFound,54=InviteBadSuperDistrict
+HouseEditorMode: 0=None,1=BasicDecor,2=ExpertDecor,3=Layout,4=Customize,5=Cleanup,6=ExteriorCustomization
+HouseFinderSuggestionReason: 0=None,1=Owner,2=CharterInvite,4=Guild,8=BNetFriends,16=PartySync,32=Random,64=HomeOwner,128=Relinquished
+HouseLevelRewardType: 0=Value,1=Object
+HouseLevelRewardValueType: 0=ExteriorDecor,1=InteriorDecor,2=Rooms,3=Fixtures
+HouseOwnerError: 0=None,1=Faction,2=Guild,3=GenericPermission
+HousingBasicModeTargetType: 0=None,1=Decor,2=House
+HousingBlueprintContentType: 0=None,1=HouseType,2=Room,3=Decor,4=Dye,5=Fixture,6=Other
+HousingBlueprintType: 0=None,1=House,2=Room,3=Interior,4=Exterior
+HousingBlueprintUnmetRequirementFlags: 1=InsufficientBudget,2=MissingRoom,4=MissingFixture,8=MissingDecor,16=MissingDye,32=MismatchedExteriorFaction,64=HouseTypeLocked,128=HouseSizeLocked
+HousingBudgetType: 0=RoomPlacement,1=DecorPlacement,2=PetDecor
+HousingCatalogEntrySize: 0=None,65=Tiny,66=Small,67=Medium,68=Large,69=Huge
+HousingCatalogEntryType: 0=Invalid,1=Decor,2=Room
+HousingCleanupModeTargetType: 0=None,1=Decor,2=HouseExterior
+HousingCustomizeModeTargetType: 0=None,1=Decor,2=RoomComponent,3=ExteriorHouse
+HousingDecorPlacementRestriction: 1=TooFarAway,2=OutsideRoomBounds,4=OutsidePlotBounds,8=ChildOutsideBounds,16=InvalidTarget,32=InvalidCollision,64=InvalidLightOverlap
+HousingExpertModeTargetType: 0=None,1=Decor,2=House
+HousingFixtureType: 0=None,9=Base,10=Roof,11=Door,12=Window,13=RoofDetail,14=RoofWindow,15=Tower,16=Chimney
+HousingItemToastType: 0=Room,1=Fixture,2=Customization,3=Decor,4=HouseType
+HousingPlotOwnerType: 0=None,1=Stranger,2=Friend,3=Self
+HousingPrecisionSubmode: 0=Translate,1=Rotate,2=Scale
+HousingResult: 0=Success,1=AccountBanned,2=ActionLockedByCombat,3=BlueprintCodeInvalid,4=BlueprintDyeFailed,5=BlueprintGenericExportError,6=BlueprintGenericImportError,7=BlueprintLocationInvalid,8=BlueprintNameInvalid,9=BlueprintNotFound,10=BlueprintRequirementsUnmet,11=BlueprintRoomPlacementRequired,12=BlueprintTypeInvalid,13=BlueprintTypeLocationInvalid,14=BlueprintStorageLimit,15=BlueprintVersionInvalid,16=BoundsFailureChildren,17=BoundsFailurePlot,18=BoundsFailureRoom,19=BoundToStartingArea,20=CannotAfford,21=CharterComplete,22=CollisionInvalid,23=DbError,24=DecorCannotBeRedeemed,25=DecorItemNotDestroyable,26=DecorNotFound,27=DecorNotFoundInStorage,28=DuplicateCharterSignature,29=FilterRejected,30=FixtureCantDeleteDoor,31=FixtureHookEmpty,32=FixtureHookOccupied,33=FixtureHouseTypeMismatch,34=FixtureNotFound,35=FixtureSizeMismatch,36=FixtureTypeMismatch,37=GenericFailure,38=GuildMoreAccountsNeeded,39=GuildMoreActivePlayersNeeded,40=GuildNotLoaded,41=HouseEditLockFailed,42=HouseExteriorAlreadyThatSize,43=HouseExteriorAlreadyThatType,44=HouseExteriorRootNotFound,45=HouseExteriorTypeNeighborhoodMismatch,46=HouseExteriorTypeNotFound,47=HouseExteriorTypeSizeMismatch,48=HouseExteriorSizeNotAvailable,49=HookNotChildOfFixture,50=HouseNotFound,51=IncorrectFaction,52=InvalidDecorItem,53=InvalidDistance,54=InvalidExteriorDocument,55=InvalidGuild,56=InvalidHouse,57=InvalidInstance,58=InvalidInteraction,59=InvalidInteriorDocument,60=InvalidLightOverlap,61=InvalidMap,62=InvalidNeighborhoodName,63=InvalidRoomLayout,64=InsufficientRoomBudget,65=LockedByOtherPlayer,66=LockOperationFailed,67=MaxPlacedDecorReached,68=MaxPetDecorReached,69=MaxPreviewDecorReached,70=MaxStorageDecorReached,71=MessageTooLong,72=MissingCoreFixture,73=MissingDye,74=MissingExpansionAccess,75=MissingFactionMap,76=MissingPrivateNeighborhoodInvite,77=MoreHouseSlotsNeeded,78=MoreSignaturesNeeded,79=NeighborhoodNotFound,80=NoNeighborhoodOwnershipRequests,81=NotInDecorEditMode,82=NotInFixtureEditMode,83=NotInLayoutEditMode,84=NotInsideHouse,85=NotOnOwnedPlot,86=OperationAborted,87=OwnerNotInGuild,88=PermissionDenied,89=PlacementTargetInvalid,90=PlayerNotFound,91=PlayerNotInInstance,92=PlotNotFound,93=PlotNotVacant,94=PlotReservationCooldown,95=PlotReserved,96=RoomNotFound,97=RoomPlacementOutOfBounds,98=RoomUpdateFailed,99=RpcFailure,100=ServiceNotAvailable,101=StaticDataNotFound,102=TimeoutLimit,103=TimerunningNotAllowed,104=TokenRequired,105=TooManyRequests,106=TransactionFailure,107=UncollectedExteriorFixture,108=UncollectedHouseType,109=UncollectedRoom,110=UncollectedRoomMaterial,111=UncollectedRoomTheme,112=UnlockOperationFailed
+IconAndTextShiftTextType: 0=None,1=ShiftText
+IconAndTextWidgetState: 0=Hidden,1=Shown,2=ShownWithDynamicIconFlashing,3=ShownWithDynamicIconNotFlashing
+IconState: 0=Hidden,1=ShowState1,2=ShowState2
+InputDeviceInterfaceType: 0=Mkb,1=Gamepad
+InventoryType: 0=IndexNonEquipType,1=IndexHeadType,2=IndexNeckType,3=IndexShoulderType,4=IndexBodyType,5=IndexChestType,6=IndexWaistType,7=IndexLegsType,8=IndexFeetType,9=IndexWristType,10=IndexHandType,11=IndexFingerType,12=IndexTrinketType,13=IndexWeaponType,14=IndexShieldType,15=IndexRangedType,16=IndexCloakType,17=Index2HweaponType,18=IndexBagType,19=IndexTabardType,20=IndexRobeType,21=IndexWeaponmainhandType,22=IndexWeaponoffhandType,23=IndexHoldableType,24=IndexAmmoType,25=IndexThrownType,26=IndexRangedrightType,27=IndexQuiverType,28=IndexRelicType,29=IndexProfessionToolType,30=IndexProfessionGearType,31=IndexEquipablespellOffensiveType,32=IndexEquipablespellUtilityType,33=IndexEquipablespellDefensiveType,34=IndexEquipablespellWeaponType
+ItemDisplayTextDisplayStyle: 0=WorldQuestReward,1=ItemNameAndInfoText,2=ItemNameOnlyCentered,3=PlayerChoiceReward
+ItemEnchantType: 0=None,1=Permanent,2=Temporary,3=Imbue
+ItemQuality: 0=Poor,1=Common,2=Uncommon,3=Rare,4=Epic,5=Legendary,6=Artifact,7=Heirloom,8=WoWToken
+ItemSlotFilterType: 0=Head,1=Neck,2=Shoulder,3=Cloak,4=Chest,5=Wrist,6=Hand,7=Waist,8=Legs,9=Feet,10=MainHand,11=OffHand,12=Finger,13=Trinket,14=Other,15=NoFilter
+ItemSocketInfoUIType: 0=Default
+JailersTowerType: 0=TwistingCorridors,1=SkoldusHalls,2=FractureChambers,3=Soulforges,4=Coldheart,5=Mortregar,6=UpperReaches,7=ArkobanHall,8=TormentChamberJaina,9=TormentChamberThrall,10=TormentChamberAnduin,11=AdamantVaults,12=ForgottenCatacombs,13=Ossuary,14=BossRush
+LFGEntryGeneralPlaystyle: 0=None,1=Learning,2=FunRelaxed,3=FunSerious,4=Expert
+LFGEntryPlaystyle: 0=None,1=Standard,2=Casual,3=Hardcore
+LFGEntryVoiceMode: 0=None,1=Legacy,2=Discord,3=Custom
+LFGListDisplayType: 0=RoleCount,1=RoleEnumerate,2=ClassEnumerate,3=HideAll,4=PlayerCount,5=Comment
+LeavePartyConfirmReason: 0=QuestSync,1=RestrictedChallengeMode
+LootMethod: 0=Freeforall,1=Roundrobin,2=Masterlooter,3=Group,4=Needbeforegreed,5=Personal
+LootMethodStyles: 0=Mainline,1=Vanilla
+MapCanvasPosition: 0=None,1=BottomLeft,2=BottomRight,3=TopLeft,4=TopRight
+MapOverlayDisplayLocation: 0=Default,1=BottomLeft,2=TopLeft,3=BottomRight,4=TopRight,5=Hidden
+MatchDetailType: 0=Placement,1=Kills,2=PlunderAcquired
+MinimapTrackingFilter: 0=Unfiltered,1=Auctioneer,2=Banker,4=Battlemaster,8=TaxiNode,16=VenderFood,32=Innkeeper,64=Mailbox,128=TrainerProfession,256=VendorReagent,512=Repair,1024=TrivialQuests,2048=Stablemaster,4096=Transmogrifier,8192=POI,16384=Target,32768=Focus,65536=QuestPOIs,131072=Digsites,262144=Barber,524288=ItemUpgrade,1048576=VendorPoison,2097152=AccountCompletedQuests,4194304=AccountBanker,8388608=TrainerClass,16777216=VendorAmmo
+ModelSceneSetting: 1=AlignLightToOrbitDelta
+ModelSceneType: 0=MountJournal,1=PetJournalCard,2=ShopCard,3=EncounterJournal,4=PetJournalLoadout,5=ArtifactTier2,6=ArtifactTier2ForgingScene,7=ArtifactTier2SlamEffect,8=CommentatorVictoryFanfare,9=ArtifactRelicTalentEffect,10=PvPWarModeOrb,11=PvPWarModeFire,12=PartyPose,13=AzeriteItemLevelUpToast,14=AzeritePowers,15=AzeriteRewardGlow,16=HeartOfAzeroth,17=WorldMapThreat,18=Soulbinds,19=JailersTowerAnimaGlow
+NavigationState: 0=Invalid,1=Occluded,2=InRange,3=Disabled
+NeighborhoodInviteResult: 0=Success,1=DbError,2=RpcFailure,3=GenericFailure,4=Permission,5=Faction,6=PendingInvitation,7=InviteLimit,8=NotEnoughPlots,9=NotFound,10=TooManyRequests,11=AlreadyInNeighborhood
+PartyPoseFlags: 1=HideLeaveInstanceButton
+PhaseReason: 0=Phasing,1=Sharding,2=WarMode,3=ChromieTime,4=TimerunningHwt,5=RuleSet
+PhotoSharingUploadStatus: 0=Disabled,1=Failed,2=Success,3=Locked,4=ListPagesApiCallFailed,5=ListPagesBadRequest,6=ListPagesUnauthorized,7=ListPagesForbidden,8=ListPagesNotFound,9=ListPagesTooManyRequests,10=ListPagesGenericFailure,11=ListPagesEmptyBoardID,12=ListPagesInvalidBookmark,13=CreatePageApiCallFailed,14=CreatePageBadRequest,15=CreatePageUnauthorized,16=CreatePageForbidden,17=CreatePageNotFound,18=CreatePageTooManyRequests,19=CreatePageGenericFailure,20=CreatePageNoBoardIDFound,21=CreatePostApiCallFailed,22=CreatePostBadRequest,23=CreatePostUnauthorized,24=CreatePostForbidden,25=CreatePostNotFound,26=CreatePostTooManyRequests,27=CreatePostGenericFailure,28=CreatePostNoIDFound,29=CreatePostThrottled
+PingSubjectType: 0=Attack,1=Warning,2=Assist,3=OnMyWay,4=AlertThreat,5=AlertNotThreat,6=ActionReady,7=ActionOnCooldown,8=ActionUnavailable,9=ActionNotReady
+PlayerChoiceLayout: 0=Default,1=Grid,2=List,3=Columns
+PlayerChoiceRarity: 0=Common,1=Uncommon,2=Rare,3=Epic
+PlayerInteractionType: 0=None,1=TradePartner,2=Item,3=Gossip,4=QuestGiver,5=Merchant,6=TaxiNode,7=Trainer,8=Banker,9=AlliedRaceDetailsGiver,10=GuildBanker,11=Registrar,12=Vendor,13=PetitionVendor,14=GuildTabardVendor,15=TalentMaster,16=SpecializationMaster,17=MailInfo,18=SpiritHealer,19=AreaSpiritHealer,20=Binder,21=Auctioneer,22=StableMaster,23=BattleMaster,24=Transmogrifier,25=LFGDungeon,26=VoidStorageBanker,27=BlackMarketAuctioneer,28=AdventureMap,29=WorldMap,30=GarrArchitect,31=GarrTradeskill,32=GarrMission,33=ShipmentCrafter,34=GarrRecruitment,35=GarrTalent,36=Trophy,37=PlayerChoice,38=ArtifactForge,39=ObliterumForge,40=ScrappingMachine,41=ContributionCollector,42=AzeriteRespec,43=IslandQueue,44=ItemInteraction,45=ChromieTime,46=CovenantPreview,47=AnimaDiversion,48=LegendaryCrafting,49=WeeklyRewards,50=Soulbind,51=CovenantSanctum,52=NewPlayerGuide,53=ItemUpgrade,54=AdventureJournal,55=Renown,56=AzeriteForge,57=PerksProgramVendor,58=ProfessionsCraftingOrder,59=Professions,60=ProfessionsCustomerOrder,61=TraitSystem,62=BarbersChoice,63=JailersTowerBuffs,64=MajorFactionRenown,65=PersonalTabardVendor,66=ForgeMaster,67=CharacterBanker,68=AccountBanker,69=ProfessionRespec,70=CornerstoneInteraction,71=RenameNeighborhood,72=HousingBulletinBoard,73=HousingPedestal,74=CreateGuildNeighborhood,75=NeighborhoodCharter,76=GuildRename,77=OpenNeighborhoodCharterConfirmation,78=OpenHouseFinder,79=TieredEntrance,80=PetUntrainer,81=RewardsShop
+PlayerSwingType: 0=MainHand,1=OffHand,2=Ranged
+PlunderstormQueueState: 0=None,1=Queued,2=Proposed,3=Suspended
+PowerType: 0=Mana,1=Rage,2=Focus,3=Energy,4=ComboPoints,5=Runes,6=RunicPower,7=SoulShards,8=LunarPower,9=HolyPower,10=Alternate,11=Maelstrom,12=Chi,13=Insanity,14=BurningEmbers,15=DemonicFury,16=ArcaneCharges,17=Fury,18=Pain,19=Essence,20=RuneBlood,21=RuneFrost,22=RuneUnholy,23=AlternateQuest,24=AlternateEncounter,25=AlternateMount,26=Balance,27=Happiness,28=ShadowOrbs,29=RuneChromatic
+PremadeGroupFinderStyle: 0=Disabled,1=Mainline,2=Vanilla
+PreyHuntProgressState: 0=Cold,1=Warm,2=Hot,3=Final
+Profession: 0=FirstAid,1=Blacksmithing,2=Leatherworking,3=Alchemy,4=Herbalism,5=Cooking,6=Mining,7=Tailoring,8=Engineering,9=Enchanting,10=Fishing,11=Skinning,12=Jewelcrafting,13=Inscription,14=Archaeology
+PvPFaction: 0=Horde,1=Alliance
+PvPMatchState: 0=Inactive,1=Waiting,2=StartUp,3=Engaged,4=PostRound,5=Complete
+PvPMatchmakingType: 0=Battleground,1=Arena
+PvPRanks: 0=RankNone,1=RankPariah,2=RankOutlaw,3=RankExiled,4=RankDishonored,5=Rank_1,6=Rank_2,7=Rank_3,8=Rank_4,9=Rank_5,10=Rank_6,11=Rank_7,12=Rank_8,13=Rank_9,14=Rank_10,15=Rank_11,16=Rank_12,17=Rank_13,18=Rank_14
+PvPUnitClassification: 0=FlagCarrierHorde,1=FlagCarrierAlliance,2=FlagCarrierNeutral,3=CartRunnerHorde,4=CartRunnerAlliance,5=AssassinHorde,6=AssassinAlliance,7=OrbCarrierBlue,8=OrbCarrierGreen,9=OrbCarrierOrange,10=OrbCarrierPurple
+QuestClassification: 0=Important,1=Legendary,2=Campaign,3=Calling,4=Meta,5=Recurring,6=Questline,7=Normal,8=BonusObjective,9=Threat,10=WorldQuest
+QuestCompleteSpellType: 0=LegacyBehavior,1=Follower,2=Tradeskill,3=Ability,4=Aura,5=Spell,6=Unlock,7=Companion,8=QuestlineUnlock,9=QuestlineReward,10=QuestlineUnlockPart,11=PossibleReward
+QuestFrequency: 0=Default,1=Daily,2=Weekly,3=ResetByScheduler
+QuestLineFloorLocation: 0=Above,1=Below,2=Same
+QuestRewardContextFlags: 0=None,1=FirstCompletionBonus,2=RepeatCompletionBonus
+QuestSessionCommand: 0=None,1=Start,2=Stop,3=SessionActiveNoCommand
+QuestSessionResult: 0=Ok,1=NotInParty,2=InvalidOwner,3=AlreadyActive,4=NotActive,5=InRaid,6=OwnerRefused,7=Timeout,8=Disabled,9=Started,10=Stopped,11=Joined,12=Left,13=OwnerLeft,14=ReadyCheckFailed,15=PartyDestroyed,16=MemberTimeout,17=AlreadyMember,18=NotOwner,19=AlreadyOwner,20=AlreadyJoined,21=NotMember,22=Busy,23=JoinRejected,24=Logout,25=Empty,26=QuestNotCompleted,27=Resync,28=Restricted,29=InPetBattle,30=InvalidPublicParty,31=Unknown,32=InCombat,33=MemberInCombat,34=RestrictedCrossFaction
+QuestTagType: 0=Tag,1=Profession,2=Normal,3=PvP,4=PetBattle,5=Bounty,6=Dungeon,7=Invasion,8=Raid,9=Contribution,10=RatedReward,11=InvasionWrapper,12=FactionAssault,13=Islands,14=Threat,15=CovenantCalling,16=DragonRiderRacing,17=Capstone,18=WorldBoss,19=Prey
+QuestWatchType: 0=Automatic,1=Manual
+RafRecruitActivityState: 0=Incomplete,1=Complete,2=RewardClaimed
+RafRecruitSubStatus: 0=Trial,1=Active,2=Inactive
+RafRewardType: 0=Pet,1=Mount,2=Appearance,3=Title,4=GameTime,5=AppearanceSet,6=Illusion,7=Invalid
+RcoCloseReason: 0=Fulfill,1=Expire,2=Cancel,3=Reject,4=GmCancel,5=CrafterFulfill,6=Invalid
+RecipeRequirementType: 0=SpellFocus,1=Totem,2=Area
+RecruitAFriendRewardsVersion: 0=InvalidVersion,1=UnusedVersionOne,2=VersionTwo,3=VersionThree
+RelativeContentDifficulty: 0=Trivial,1=Easy,2=Fair,3=Difficult,4=Impossible
+ReportType: 0=Chat,1=InWorld,2=ClubFinderPosting,3=ClubFinderApplicant,4=GroupFinderPosting,5=GroupFinderApplicant,6=ClubMember,7=GroupMember,8=Friend,9=Pet,10=BattlePet,11=Calendar,12=Mail,13=PvP,14=PvPScoreboard,15=PvPGroupMember,16=CraftingOrder,17=RecentAlly,18=HousingDecor,19=Neighborhood,20=NeighborhoodRoster,21=HousingBlueprint
+ReputationSortType: 0=None,1=Account,2=Character
+RestrictPingsTo: 0=None,1=Lead,2=Assist,3=TankHealer
+ScreenLocationType: 0=Center,1=Left,2=Right,3=Top,4=Bottom,5=TopLeft,6=TopRight,7=LeftOutside,8=RightOutside,9=LeftRight,10=TopBottom,11=LeftRightOutside
+SecrecyLevel: 0=NeverSecret,1=AlwaysSecret,2=ContextuallySecret
+SelfResurrectOptionType: 0=Spell,1=Item
+SendReportResult: 0=Success,1=GeneralError,2=TooManyReports,3=RequiresChatLine,4=RequiresChatLineOrVoice,5=RequiresScreenshot
+SimpleOrderStatus: 0=Invalid,1=Creating,2=InProgress,3=Success,4=Failed
+SoulbindConduitType: 0=Finesse,1=Potency,2=Endurance,3=Flex
+SpecializationSystem: 0=TalentTab,1=ChrSpecialization
+SpellBookItemType: 0=None,1=Spell,2=FutureSpell,3=PetAction,4=Flyout
+SpellBookSpellBank: 0=Player,1=Pet
+SpellDiminishCategory: 0=Root,1=Taunt,2=Stun,3=AoEKnockback,4=Incapacitate,5=Disorient,6=Silence,7=Disarm
+SpellDisplayBorderColor: 0=None,1=Black,2=White,3=Red,4=Yellow,5=Orange,6=Purple,7=Green,8=Blue
+SpellDisplayIconDisplayType: 0=Buff,1=Debuff,2=Circular,3=NoBorder
+SpellDisplayTextShownStateType: 0=Shown,1=Hidden
+SpellDisplayTint: 0=None,1=Red
+SplashScreenType: 0=WhatsNew,1=SeasonRollOver
+StartTimerType: 0=PvPBeginTimer,1=ChallengeModeCountdown,2=PlayerCountdown,3=PlunderstormCountdown
+StatusBarColorTintValue: 0=None,1=Black,2=White,3=Red,4=Yellow,5=Orange,6=Purple,7=Green,8=Blue
+StatusBarOverrideBarTextShownType: 0=Never,1=Always,2=OnlyOnMouseover,3=OnlyNotOnMouseover
+StatusBarValueTextType: 0=Hidden,1=Percentage,2=Value,3=Time,4=TimeShowOneLevelOnly,5=ValueOverMax,6=ValueOverMaxNormalized
+SubscriptionInterstitialType: 0=Standard,1=LeftNpeArea,2=MaxLevel,3=SubscriptionPeriod
+SuperTrackingMapPinType: 0=AreaPOI,1=QuestOffer,2=TaxiNode,3=DigSite,4=HousingPlot
+SuperTrackingType: 0=Quest,1=UserWaypoint,2=Corpse,3=Scenario,4=Content,5=PartyMember,6=MapPin,7=Vignette
+TieredEntranceRewardType: 0=Item,1=Currency
+TieredEntranceType: 0=Invalid,1=Delve,2=Sites,3=WorldTier,4=Lairs,5=Placeholder_5,6=Placeholder_6
+TradeskillRecipeType: 1=Item,2=Salvage,3=Enchant,4=Gathering
+TradeskillRelativeDifficulty: 0=Optimal,1=Medium,2=Easy,3=Trivial
+TradeskillSlotDataType: 1=Reagent,2=ModifiedReagent,3=Currency
+TrainerType: 0=General,1=TalentsObsolete,2=Tradeskills,3=Pet
+TraitConfigType: 0=Invalid,1=Combat,2=Profession,3=Generic,4=CamelotCombat
+TraitDefinitionSubType: 0=DragonflightRed,1=DragonflightBlue,2=DragonflightGreen,3=DragonflightBronze,4=DragonflightBlack
+TraitNodeEntryType: 0=SpendHex,1=SpendSquare,2=SpendCircle,3=SpendSmallCircle,4=DeprecatedSelect,5=DragAndDrop,6=SpendDiamond,7=ProfPath,8=ProfPerk,9=ProfPathUnlock,10=RedButton,11=ArmorSet,12=SpendInfinite,13=SpendCapstoneCircle,14=SpendCapstoneSquare
+TraitNodeType: 0=Single,1=Tiered,2=Selection,3=SubTreeSelection
+TransformManipulatorEvent: 0=Start,1=Change,2=Complete,3=Cancel,4=Hover,5=MouseDown,6=MouseUp
+TransmogCollectionType: 0=None,1=Head,2=Shoulder,3=Back,4=Chest,5=Shirt,6=Tabard,7=Wrist,8=Hands,9=Waist,10=Legs,11=Feet,12=Wand,13=OneHAxe,14=OneHSword,15=OneHMace,16=Dagger,17=Fist,18=Shield,19=Holdable,20=TwoHAxe,21=TwoHSword,22=TwoHMace,23=Staff,24=Polearm,25=Bow,26=Gun,27=Crossbow,28=Warglaives,29=Paired
+TransmogOutfitDisplayType: 0=Unassigned,1=Assigned,2=Equipped,3=Hidden,4=Disabled
+TransmogOutfitSlot: 0=Head,1=ShoulderRight,2=ShoulderLeft,3=Back,4=Chest,5=Tabard,6=Body,7=Wrist,8=Hand,9=Waist,10=Legs,11=Feet,12=WeaponMainHand,13=WeaponOffHand,14=WeaponRanged
+TransmogOutfitSlotError: 0=Ok,1=NoItem,2=NotSoulbound,3=Legendary,4=InvalidItemType,5=InvalidDestination,6=Mismatch,7=SameItem,8=InvalidSource,9=InvalidSourceQuality,10=CannotUseItem,11=InvalidSlotForRace,12=NoIllusion,13=InvalidSlotForForm,14=IncompatibleWithMainHand
+TransmogOutfitSlotOption: 0=None,1=OneHandedWeapon,2=TwoHandedWeapon,3=RangedWeapon,4=OffHand,5=Shield,6=DeprecatedReuseMe,7=FuryTwoHandedWeapon,8=ArtifactSpecOne,9=ArtifactSpecTwo,10=ArtifactSpecThree,11=ArtifactSpecFour,12=ArmorCloth,13=ArmorLeather,14=ArmorMail,15=ArmorPlate
+TransmogOutfitSlotOptionSheatheCategory: 0=Default,1=Back,2=Side,3=Hide
+TransmogOutfitSlotPosition: 0=Left,1=Right,2=Bottom
+TransmogOutfitSlotWarning: 0=Ok,1=InvalidEquippedDestinationItem,2=WrongWeaponCategoryEquipped,3=WrongArmorTypeEquipped,4=EquippedItemLowLevel,5=PendingWeaponChanges,6=WeaponDoesNotSupportIllusions,7=NothingEquipped
+TransmogSearchType: 1=Items,2=BaseSets,3=UsableSets
+TransmogType: 0=Appearance,1=Illusion
+TransmogUseErrorType: 0=None,1=PlayerCondition,2=Skill,3=Ability,4=Reputation,5=Holiday,6=HotRecheckFailed,7=Class,8=Race,9=Faction,10=ItemProficiency
+TugOfWarMarkerArrowShownState: 0=Never,1=Always,2=FlashOnMove
+TugOfWarStyleValue: 0=DefaultYellow,1=ArchaeologyBrown
+TurnStrafeStyle: 0=Modern,1=Legacy,2=Custom
+UIActionType: 0=DefaultAction,1=UpdateMapSystem
+UICursorType: 0=Default,1=Item,2=Money,3=Spell,4=PetAction,5=Merchant,6=ActionBar,7=Macro,8=Ammo,9=Pet,10=GuildBank,11=GuildBankMoney,12=EquipmentSet,13=Currency,14=Flyout,15=VoidItem,16=BattlePet,17=Mount,18=Toy,19=ConduitCollectionItem,20=PerksProgramVendorItem,21=Outfit
+UIFrameType: 0=JailersTowerBuffs,1=InterruptTutorial
+UIItemInteractionFlags: 1=DisplayWithInset,2=ConfirmationHasDelay,4=ConversionMode,8=ClickShowsFlyout,16=AddCurrency,32=UsesCharges
+UIItemInteractionType: 0=None,1=CastSpell,2=CleanseCorruption,3=RunecarverScrapping,4=ItemConversion
+UIMapFlag: 1=NoHighlight,2=ShowOverlays,4=ShowTaxiNodes,8=GarrisonMap,16=FallbackToParentMap,32=NoHighlightTexture,64=ShowTaskObjectives,128=NoWorldPositions,256=HideArchaeologyDigs,512=DoNotTranslateBranches,1024=HideIcons,2048=HideVignettes,4096=ForceAllOverlayExplored,8192=FlightMapShowZoomOut,16384=FlightMapAutoZoom,32768=ForceOnNavbar,65536=AlwaysAllowUserWaypoints,131072=AlwaysAllowTaxiPathing,262144=ForceAllowMapLinks,524288=DoNotShowOnNavbar,1048576=IsCityMap,2097152=IgnoreInTranslationsToParent
+UIMapType: 0=Cosmic,1=World,2=Continent,3=Zone,4=Dungeon,5=Micro,6=Orphan
+UIWidgetBlendModeType: 0=Opaque,1=Additive
+UIWidgetButtonEnabledState: 0=Disabled,1=Enabled
+UIWidgetButtonIconType: 0=Exit,1=Speak,2=Undo,3=Checkmark,4=RedX
+UIWidgetFontType: 0=Normal,1=Shadow,2=Outline
+UIWidgetHorizontalDirection: 0=LeftToRight,1=RightToLeft
+UIWidgetLayoutDirection: 0=Default,1=Vertical,2=Horizontal,3=Overlap,4=HorizontalForceNewRow
+UIWidgetModelSceneLayer: 0=None,1=Front,2=Back
+UIWidgetMotionType: 0=Instant,1=Smooth
+UIWidgetOverrideState: 0=Inactive,1=Active
+UIWidgetScale: 0=OneHundred,1=Ninty,2=Eighty,3=Seventy,4=Sixty,5=Fifty,6=OneHundredTen,7=OneHundredTwenty,8=OneHundredThirty,9=OneHundredForty,10=OneHundredFifty,11=OneHundredSixty,12=OneHundredSeventy,13=OneHundredEighty,14=OneHundredNinety,15=TwoHundred
+UIWidgetSetLayoutDirection: 0=Vertical,1=Horizontal,2=Overlap
+UIWidgetSpellButtonCooldownType: 0=HideCooldown,1=ShowCooldown,2=ShowCooldownAndDisableOnCooldown
+UIWidgetTextFormatType: 0=None,1=TimeOneLevel,2=TimeTwoLevel,3=LeadingZeroesWithSixDigits
+UIWidgetTextSizeType: 0=Small12Pt,1=Medium16Pt,2=Large24Pt,3=Huge27Pt,4=Standard14Pt,5=Small10Pt,6=Small11Pt,7=Medium18Pt,8=Large20Pt
+UIWidgetTextureAndTextSizeType: 0=Small,1=Medium,2=Large,3=Huge,4=Standard,5=Medium2
+UIWidgetTooltipLocation: 0=Default,1=BottomLeft,2=Left,3=TopLeft,4=Top,5=TopRight,6=Right,7=BottomRight,8=Bottom
+UIWidgetUpdateAnimType: 0=None,1=Flash,2=FlashAndAnimateNumber
+UIWidgetVisualizationType: 0=IconAndText,1=CaptureBar,2=StatusBar,3=DoubleStatusBar,4=IconTextAndBackground,5=DoubleIconAndText,6=StackedResourceTracker,7=IconTextAndCurrencies,8=TextWithState,9=HorizontalCurrencies,10=BulletTextList,11=ScenarioHeaderCurrenciesAndBackground,12=TextureAndText,13=SpellDisplay,14=DoubleStateIconRow,15=TextureAndTextRow,16=ZoneControl,17=CaptureZone,18=TextureWithAnimation,19=DiscreteProgressSteps,20=ScenarioHeaderTimer,21=TextColumnRow,22=Spacer,23=UnitPowerBar,24=FillUpFrames,25=TextWithSubtext,26=MapPinAnimation,27=ItemDisplay,28=TugOfWar,29=ScenarioHeaderDelves,30=ButtonHeader,31=PreyHuntProgress
+UnitSex: 0=Male,1=Female,2=None,3=Both,4=Neutral
+UrlTextureResult: 1=Found,2=NotFound,3=Requested,4=NotAllowed
+VisualAlertType: 1=MarchingAnts,2=MarchingAntsCyan,3=MarchingAntsRed,4=MarchingAntsGreen,5=MarchingAntsBlue,6=Flash,7=FlashCyan,8=FlashRed,9=FlashGreen,10=FlashBlue
+VoiceChatStatusCode: 0=Success,1=OperationPending,2=TooManyRequests,3=LoginProhibited,4=ClientNotInitialized,5=ClientNotLoggedIn,6=ClientAlreadyLoggedIn,7=ChannelNameTooShort,8=ChannelNameTooLong,9=ChannelAlreadyExists,10=AlreadyInChannel,11=TargetNotFound,12=Failure,13=ServiceLost,14=UnableToLaunchProxy,15=ProxyConnectionTimeOut,16=ProxyConnectionUnableToConnect,17=ProxyConnectionUnexpectedDisconnect,18=Disabled,19=UnsupportedChatChannelType,20=InvalidCommunityStream,21=PlayerSilenced,22=PlayerVoiceChatParentalDisabled,23=InvalidInputDevice,24=InvalidOutputDevice,25=PlayerVoiceChatAgeVerificationRestricted
+VoiceProviderID: 0=Legacy,1=Discord
+VoiceTtsStatusCode: 0=Success,1=InvalidEngineType,2=EngineAllocationFailed,3=NotSupported,4=MaxCharactersExceeded,5=UtteranceBelowMinimumDuration,6=InputTextEnqueued,7=SdkNotInitialized,8=DestinationQueueFull,9=EnqueueNotNecessary,10=UtteranceNotFound,11=ManagerNotFound,12=InvalidArgument,13=InternalError
+WeatherType: 0=Clear,1=Rain,2=Snow,3=Sandstorm,4=Miscellaneous
+WidgetAnimationType: 0=None,1=Fade
+WidgetEnabledState: 0=Disabled,1=Yellow,2=Red,3=White,4=Green,5=Artifact,6=Black,7=BrightBlue
+WidgetGlowAnimType: 0=None,1=Pulse
+WidgetIconSizeType: 0=Small,1=Medium,2=Large,3=Standard
+WidgetIconSourceType: 0=Spell,1=Item
+WidgetOpacityType: 0=OneHundred,1=Ninety,2=Eighty,3=Seventy,4=Sixty,5=Fifty,6=Forty,7=Thirty,8=Twenty,9=Ten,10=Zero
+WidgetShowGlowState: 0=HideGlow,1=ShowGlow
+WidgetShownState: 0=Hidden,1=Shown
+WidgetTextHorizontalAlignmentType: 0=Left,1=Center,2=Right
+WidgetUnitPowerBarFlashMomentType: 0=FlashWhenMax,1=FlashWhenMin,2=NeverFlash
+WoWEntitlementType: 0=Item,1=Mount,2=Battlepet,3=Toy,4=Appearance,5=AppearanceSet,6=GameTime,7=Title,8=Illusion,9=Invalid
+WorldCursorAnchorType: 0=None,1=Default,2=Cursor,3=Nameplate
+WorldQuestQuality: 0=Common,1=Rare,2=Epic
+WorldTierDifficulty: 1=Normal,2=Heroic,3=Mythic
+ZoneControlActiveState: 0=Inactive,1=Active
+ZoneControlDangerFlashType: 0=ShowOnGoodStates,1=ShowOnBadStates,2=ShowOnBoth,3=ShowOnNeither
+ZoneControlFillType: 0=SingleFillClockwise,1=SingleFillCounterClockwise,2=DoubleFillClockwise,3=DoubleFillCounterClockwise
+ZoneControlLeadingEdgeType: 0=NoLeadingEdge,1=UseLeadingEdge
+ZoneControlMode: 0=BothStatesAreGood,1=State1IsGood,2=State2IsGood,3=NeitherStateIsGood
+ZoneControlState: 0=State1,1=State2
 ## Field meanings
 kind.field holds for that source only, field for all others.
 ability: Name of the ability from the combat log.
@@ -632,6 +1274,7 @@ facing: Which way you were facing, as an angle times 1000. 0 is north, counter-c
 faction: Faction: Horde or Alliance.
 family: Beast family, such as wolf or cat.
 ffa: Whether you were in an area where everyone may attack everyone.
+fight: Number of the fight. All rows of one fight share it.
 fishing: Whether the loot was fished.
 flag: Extra about the hit, such as critical or glancing.
 flags: Additional flags as the game's number.
@@ -691,6 +1334,8 @@ instanceName: Name of the continent, dungeon or battleground.
 instanceType: Kind of area: open world, dungeon, raid or battleground.
 interface: Version number of the game interface.
 interval: How many seconds lie between two time syncs.
+isPet: Whether a pet or minion did it.
+isPlayer: Whether it was a player.
 item: Which item is meant.
 item.action.enchant: Whether the action enchanted something.
 item.action.kind: What happened to the item: used, crafted, looted, destroyed or disenchanted.
@@ -789,6 +1434,7 @@ memoryUs: How long the memory check took, in millionths of a second.
 merchant: Name of the merchant.
 merchant.offer.price: Price at the merchant.
 message: Wording of the message.
+meterKind: What was measured: damage, healing, damage taken, interrupts and so on.
 method: How loot is shared in the group.
 minimap.tracking.name: What can be shown on the minimap.
 minute: Minute of the game clock.
@@ -1074,5 +1720,5 @@ yesterdayHonor: Your honor of yesterday.
 z: Your height in the world in hundredths of a yard.
 zone: Name of the zone.
 ## Remember
-First answer = only the visible draft, no JSON.
+First answer = only the visible draft, no JSON. After approval: return a valid import now, with a short note for any unsupported detail.
 ## My wish:

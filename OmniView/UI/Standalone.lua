@@ -212,11 +212,8 @@ local function tabMenu(tab,ws,index)
             return button
         end
         option("WS_RENAME",renamePopup)
-        option("WS_SHARE",function(w) S.ExportWorkspaceLayout(w) end)
-        option("WS_PACKAGE",function(w) S.ExportWorkspace(w) end)
+        -- R4-222: everything about passing on is in one window
         option("WS_SEND",function(w) S.ShareWorkspace(w) end)
-        option("WS_COLORS",function(w) S.ShareLook(w,"colors") end)
-        option("WS_LAYOUT",function(w) S.ShareLook(w,"layout") end)
         menu.duplicate=option("WS_DUP",function(w,i)
             local copy=ns.WorkspaceSpec.copy(w)
             local dest=S.addWorkspace(T("WS_COPY",S.workspaceName(w,i)))
@@ -654,7 +651,7 @@ end
 -- Language or colour change: rebuild the window with the new texts and colours.
 -- Menus, dialogs and the library are made once and hang on the window; the new window needs new ones
 -- (otherwise they would open on the hidden old window and stay invisible).
-S.WINDOW_CHILDREN={"boardMenu","noteEditor","itemMenu","importDialog","exportDialog","libraryPanel","builder","componentBuilder","hudOptions","whenDialog","filterDialog","behaviorDialog","routeDialog","mapEditor","shareDialog","rangeDialog","aiGuide","reportDialog"}
+S.WINDOW_CHILDREN={"boardMenu","noteEditor","itemMenu","importDialog","exportDialog","libraryPanel","builder","componentBuilder","hudOptions","whenDialog","filterDialog","behaviorDialog","routeDialog","mapEditor","shareDialog","receiveDialog","rangeDialog","aiGuide","reportDialog"}
 function S.ClosePopup()
     if S.activePopup then
         S.activePopup:Hide()

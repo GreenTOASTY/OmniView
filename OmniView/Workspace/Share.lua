@@ -38,6 +38,23 @@ function H.unescape(text)
     return out
 end
 
+-- R4-222: packed by the client where it can (DEFLATE), a workspace then needs about a fifth of the messages.
+-- "Z<length>:<base64>"; a definition itself always starts with "{", so both forms are told apart.
+function H.pack(text)
+    local C=ns.WorkspaceHistoryCodec
+    local packed=type(text)=="string" and #text>H.CHUNK and C and C.deflate and C.deflate(text)
+    packed=packed and "Z"..#text..":"..packed
+    return packed and #packed<#text and packed or text
+end
+function H.unpack(text)
+    local size,packed=tostring(text):match("^Z(%d+):(.+)$")
+    if not size then return text end
+    local C=ns.WorkspaceHistoryCodec
+    size=tonumber(size)
+    if not (C and C.inflate) or size>ns.WorkspaceJson.MAX_BYTES then return nil end
+    return C.inflate(packed,size)
+end
+
 -- Splits a definition text into fragments. id: 1-8 characters [A-Za-z0-9]. Returns list or nil, code.
 function H.fragment(text,id)
     if type(text)~="string" or text=="" then return nil,"empty" end

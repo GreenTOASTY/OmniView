@@ -104,10 +104,12 @@ local function text(view,x,y,w,h,value,size,r,g,b,align,fit)
     end
     return fs
 end
+-- R4-218: a press counts at once. A display is drawn anew every second and after every event; a click that waits for
+-- the mouse button to come up was lost whenever that happened in between.
 local function button(view,x,y,w,h,onClick)
     local bt=pool(view,"button",function()
         local f=CreateFrame("Button",nil,view.layer)
-        if f.RegisterForClicks then f:RegisterForClicks("LeftButtonUp","RightButtonUp") end
+        if f.RegisterForClicks then f:RegisterForClicks("LeftButtonDown","RightButtonUp") end
         f.icon=f:CreateTexture(nil,"OVERLAY")
         f.icon:SetAllPoints()
         return f
@@ -336,7 +338,12 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
     local S=ns.UI and ns.UI.Standalone
     local value=K.get(ctx.ws,p.var,ctx.def)
     local function redraw() if ctx.changed then ctx.changed() elseif ctx.redraw then ctx.redraw() end end
-    local function press(back) return function() if K.press(ctx.ws,p,ctx.def,back) then redraw() end end end
+    local function press(back) return function()
+        if not K.press(ctx.ws,p,ctx.def,back) then return end
+        redraw()
+        local idle=p.control=="now" and S and S.SetFooter and K.idle(rawget(self.card,"def") or ctx.def,ctx.ws)
+        if idle and idle.var==p.var then S.SetFooter(ns.Locale.get("CTRL_IDLE",p.label or p.var)) end
+    end end
     local function box(bx,by,bw,bh,label,onClick,align)
         polyline(v,roundOutline(bx,by,bw,bh,4*k),true,1.5,r,g,b)
         text(v,bx+4*k,by,math.max(1,bw-8*k),bh,label,size,r,g,b,align or "CENTER",true)
@@ -390,9 +397,9 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         end
         local function edit()
             if not (S and S.EditInline) then return end
-            S.EditInline(bt,value~=nil and tostring(value) or "",100,function(new) if K.type(ctx.ws,p,new) then redraw() end end)
+            S.EditInline(bt,value~=nil and tostring(value) or "",100,function(new) if K.type(ctx.ws,p,new) then redraw() end end,nil,p.control=="text")
         end
-        bt=box(fx+side,y,fw-2*side,h,value~=nil and tostring(value) or "…",edit,side==0 and "LEFT" or nil)
+        bt=box(fx+side,y,fw-2*side,h,value~=nil and value~="" and tostring(value) or "…",edit,side==0 and "LEFT" or nil)
     end
     self.drawn[#self.drawn+1]={index=index,control=p,button=bt,minus=minus,plus=plus}
 end
@@ -402,6 +409,39 @@ end
 -- player's own arrangement). Background shapes follow the canvas and share its opacity.
 -- A normal refresh supplies a new context. Geometry previews reuse only this card's
 -- current results, including empty tables, until the next refresh.
+-- R4-219: locked values of a running fight, in font strings of their own that are never measured
+local function liveText(v,size,r,g,b)
+    return function(x,y,w,h,align)
+        local fs=pool(v,"live",function()
+            local f=v.layer:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+            f:SetWordWrap(false)
+            return f
+        end)
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT",v.layer,"TOPLEFT",x,-y)
+        fs:SetSize(math.max(1,w),math.max(1,h))
+        if fs.SetFont and ns.WorkspaceChrome and ns.WorkspaceChrome.FONT_TEXT then fs:SetFont(ns.WorkspaceChrome.FONT_TEXT,size,"") end
+        fs:SetJustifyH(align); fs:SetJustifyV("MIDDLE")
+        fs:SetTextColor(r,g,b,1)
+        fs:Show()
+        return fs
+    end
+end
+-- The client is asked again a few times a second, only while the element is visible.
+local function liveTicker(self)
+    if not self.lives[1] then if self.liveFrame then self.liveFrame:Hide() end return end
+    if not self.liveFrame then
+        local f,acc=CreateFrame("Frame",nil,self.layer),0
+        f:SetScript("OnUpdate",function(_,dt)
+            acc=acc+(dt or 0)
+            if acc<ns.WorkspaceLive.INTERVAL then return end
+            acc=0
+            for _,fill in ipairs(self.lives) do fill() end
+        end)
+        self.liveFrame=f
+    end
+    self.liveFrame:Show()
+end
 function V:draw(canvas,ctx,W,H,parts)
     self.canvas,self.context=canvas,ctx
     ctx.results={}
@@ -435,10 +475,13 @@ function V:layout(parts,W,H)
         if slot.wheel then slot.wheel:Hide() end
     end
     self.drawn={}
+    self.lives={}
     -- where the rows of a list or table lie now: {first,rowH,top,cx} for editing the one under the cursor
     self.windows={}
     if self.wheelItem~=ctx.item then self.wheelItem,self.wheels=ctx.item,{} end
     local function again() ns.WorkspaceTurn.redraw(self.card,function() self:layout(parts,W,H) end) end
+    -- a tick belongs to the element: its copy on the screen shows it at once as well
+    local function everywhere() if ctx.changed then ctx.changed() elseif ctx.redraw then ctx.redraw() end end
     self.pieceText={}
     self.pieceBackground={}
     for _,f in pairs(self.figures or {}) do f.frame:Hide() end
@@ -547,11 +590,20 @@ function V:layout(parts,W,H)
             self.pieceText[index]=text(v,x,y,w,h,p.text,fsz(12),r,g,b,palign,true)
             -- a fixed display lets the mouse through, unless this text was released for it
             if ctx.editText and (p.editable or not ctx.locked) then textArea(v,x,y,w,h,ctx,index,nil,p.editable) end
+        elseif p.type=="live" then
+            local size=fsz(p.show=="attackers" and 12 or 24)
+            ns.WorkspaceLive.draw(self,v,p,{x=x,y=y,w=w,h=h,align=palign,size=size},liveText(v,size,r,g,b))
+            liveTicker(self)
         elseif p.type=="value" then
             local res=ctx.results[index] or Q.evaluate(p.formula,ctx.defs,ctx.range,ctx.scope)
             ctx.results[index]=res
             local unit=ns.WorkspaceChange.unit(p.formula,p.unit or res.unit)
             local value=ctx.valueText and ctx.valueText(unit,res) or ctx.format(unit,res.value)
+            if p.barMax and type(res.value)=="number" and res.value==res.value then
+                local fill=math.max(0,math.min(1,res.value/p.barMax))
+                tex(v,x,y,w,h,r,g,b,0.12)
+                if fill>0 then tex(v,x,y,w*fill,h,r,g,b,0.4) end
+            end
             self.pieceText[index]=text(v,x,y,w,h,value,fsz(res.value==nil and 14 or 24),r,g,b,palign or "CENTER",true)
         elseif p.type=="chart" and p.series then
             local res=ctx.results[index] or Cv.chartSeries(p,ctx.defs,ctx.range,ctx.scope)
@@ -608,7 +660,7 @@ function V:layout(parts,W,H)
                 local title=p.title or page.ChartTitle(p.query)
                 local head=title~="" and lh or 0
                 if title~="" then text(v,x,y,w,lh,title,size,cr,cg,cb,"LEFT",true) end
-                local function key(row) return ns.WorkspaceProvider.keyLabel(p.query.group,row.key,ns.Locale.lang()) end
+                local function key(row) return ns.WorkspaceProvider.keyLabel(p.query.group,row.key,ns.Locale.lang(),p.query.source) end
                 local px,pw=x+gutter,w-gutter
                 text(v,px,y+h-lh,pw/2,lh,key(rows[1]),size,cr,cg,cb,"LEFT",true)
                 if #rows>1 then text(v,px+pw/2,y+h-lh,pw/2,lh,key(rows[#rows]),size,cr,cg,cb,"RIGHT",true) end
@@ -662,7 +714,7 @@ function V:layout(parts,W,H)
                 local state=Cv.rowState(item,index,p,n)
                 local bt=button(v,x,ry+(rowH-side)/2,side,side,function()
                     Cv.cycleRow(item,index,p,n)
-                    if ctx.redraw then ctx.redraw() end
+                    everywhere()
                 end)
                 bt.state=state
                 -- an empty circle stays visible behind every symbol
@@ -728,7 +780,7 @@ function V:layout(parts,W,H)
                     if p.pivot then
                         if n==1 then title=title..ns.WorkspaceProvider.fieldLabel(p.pivot,ns.Locale.lang())
                         elseif c.total then title=ns.Locale.lang()=="de" and "Gesamt" or "Total"
-                        else title=ctx.label(p.pivot,c.key) end
+                        else title=ctx.label(p.pivot,c.key,p.query.source) end
                     end
                     if cx[n] then text(v,cx[n][1]+3,top,cx[n][2]-6,rowH,title,fsz(12),r,g,b,"LEFT") end
                 end
@@ -753,7 +805,7 @@ function V:layout(parts,W,H)
                             t:SetTexture(icon); t:SetVertexColor(1,1,1,1)
                         end
                     elseif c.show=="key" then
-                        text(v,cxn+3,ry,cw-6,rowH,ctx.label(p.query.group,row.key),fsz(12),r,g,b,"LEFT")
+                        text(v,cxn+3,ry,cw-6,rowH,ctx.label(p.query.group,row.key,p.query.source),fsz(12),r,g,b,"LEFT")
                     elseif c.show=="formula" then
                         local value=row.cells and row.cells[n]
                         text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,result.units[n]),value) or "–",fsz(12),r,g,b,"RIGHT")
@@ -763,7 +815,7 @@ function V:layout(parts,W,H)
                         local side=math.min(rowH-4,16)
                         local bt=button(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side,function()
                             Cv.toggleCheck(item,index,row.key)
-                            if ctx.redraw then ctx.redraw() end
+                            everywhere()
                         end)
                         polyline(v,{{cxn+(cw-side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH+side)/2},{cxn+(cw-side)/2,ry+(rowH+side)/2}},true,1,r,g,b)
                         if row.checked then bt.icon:SetTexture(V.SYMBOL_TEXTURES.check); bt.icon:Show() end
@@ -774,7 +826,7 @@ function V:layout(parts,W,H)
                         local bx,by=cxn+(cw-bw)/2,ry+3
                         local bt=button(v,bx,by,bw,bh,function()
                             Cv.nextToggle(item,index,p,row.key)
-                            if ctx.redraw then ctx.redraw() end
+                            everywhere()
                         end)
                         polyline(v,roundOutline(bx,by,bw,bh,4),true,1.5,r,g,b)
                         local label=p.toggle.labels and p.toggle.labels[row.toggle] or ""

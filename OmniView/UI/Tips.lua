@@ -20,10 +20,6 @@ Aussehen kopieren|Merkt sich Farben und Form dieses Elements.|Remembers the colo
 Aussehen einfügen|Gibt diesem Element das gemerkte Aussehen. Inhalt und Zeitraum bleiben.|Gives this element the remembered look. Contents and period stay.
 Auf alle Elemente der Seite|Alle Elemente dieser Seite sehen danach aus wie dieses.|All elements of this page then look like this one.
 Aussehen zurücksetzen|Entfernt eigene Farben, Form und Drehung.|Removes own colours, shape and turning.
-Nur Aussehen als Text|Zeigt nur Farben und Form als Text zum Kopieren.|Shows only colours and shape as text to copy.
-Nur Aussehen im Spiel teilen|Sendet nur Farben und Form, keine Komponente und keine Daten.|Sends only colours and shape, no component and no data.
-Nur Farben teilen|Text mit den Farben und Formen dieses Workspaces, ohne Komponenten und Daten.|Text with the colours and shapes of this workspace, without components and data.
-Nur Anordnung teilen|Text mit Plätzen, Größen und Formen, ohne Komponenten und Daten.|Text with places, sizes and shapes, without components and data.
 Achteck|Macht die Karte achteckig.|Makes the card an octagon.
 Dreieck|Macht die Karte dreieckig.|Makes the card a triangle.
 Fünfeck|Macht die Karte fünfeckig.|Makes the card a pentagon.
@@ -178,11 +174,9 @@ Achsen ausblenden|Zeigt nur die Linie oder die Säulen, ohne Beschriftung.|Shows
 Als Säulen zeigen|Zeichnet den Verlauf als Säulen statt als Linie.|Draws the course as columns instead of a line.
 Als Tabelle|Zeigt dieselben Daten als Tabelle.|Shows the same data as a table.
 Als Text öffnen|Zeigt den Inhalt als Text, den du mit Strg+C kopieren kannst.|Shows the content as text you can copy with Ctrl+C.
-An Spieler|Schickt die Bauanleitung an einen Spieler, den du nennst. Deine Daten bleiben bei dir.|Sends the blueprint to a player you name. Your data stays with you.
 Gruppe|Für deine Gruppe.|For your party.
 Schlachtzug|Für deinen Schlachtzug.|For your raid.
 Aus dem Chat holen|Holt eine Komponente, die jemand im Chat angeboten hat.|Fetches a component someone offered in chat.
-In den Chat einfügen|Setzt einen kurzen Hinweis in deine Chatzeile. Abschicken musst du selbst.|Puts a short note into your chat line. You send it yourself.
 An neue Form anpassen|Rückt alle Teile so, dass sie in die neue Form passen.|Moves all parts so they fit the new shape.
 Positionen beibehalten|Ändert nur die Form. Alle Teile bleiben, wo sie sind.|Changes only the shape. All parts stay where they are.
 Ansicht*=View: *|Wie die Liste geordnet wird: nach Themen oder als eine Tabelle.|How the list is arranged: by topic or as one table.
@@ -202,7 +196,7 @@ Inhalt und Daten|Was dieses Element zeigt: Filter, Zeitleiste, Regeln und Darste
 Teile und Ebenen|Alle Teile dieses Elements: auswählen, ordnen, einzeln bearbeiten oder wieder einblenden.|All parts of this element: pick, stack, edit one by one or show again.
 Schrift|Ausrichtung, Farbe und Größe der Schrift.|Alignment, colour and size of the writing.
 Sichtbarkeit|Wann, wo und für welchen Charakter die Anzeige zu sehen ist.|When, where and for which character the display is visible.
-Speichern und teilen|Als Text kopieren, im Spiel verschicken oder als eigene Komponente aufheben.|Copy as text, send in the game or keep as a component of your own.
+Speichern und teilen|Als Link in den Chat setzen, als Text kopieren oder als eigene Komponente aufheben.|Put a link into chat, copy as text or keep as a component of your own.
 Einzelne Teile|Jeder Text, Knopf und jede Spalte dieses Elements einzeln: umformulieren, verschieben, färben, ausblenden oder löschen.|Every text, button and column of this element by itself: reword, move, colour, hide or delete.
 Nur die Figur zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts, buttons and the background. "Default arrangement" brings everything back.
 Nur das Diagramm zeigen|Blendet alle Texte, Knöpfe und den Hintergrund aus. „Standardanordnung“ holt alles zurück.|Hides all texts, buttons and the background. "Default arrangement" brings everything back.
@@ -349,7 +343,6 @@ alle Klassen|Zeigt alle Datentypen, egal wie viel Platz sie brauchen.|Shows all 
 Zeigen*=Show: *|Filtert die Liste nach dem Platzbedarf.|Filters the list by the space needed.
 Komponente …*|Wähle eine vorhandene Komponente aus.|Choose an existing component.
 Komponenten exportieren|Zeigt die Komponenten dieser Seite als Text zum Weitergeben.|Shows the components of this page as text to pass on.
-Komponenten teilen|Zeigt die Komponenten dieser Seite als Text. Deine Daten sind nicht dabei.|Shows the components of this page as text. Your data is not included.
 Workspace teilen|Gibt diese Seite mit ihrem Aufbau weiter. Deine Daten sind nicht dabei.|Passes on this page with its layout. Your data is not included.
 Workspace teilen (mit Layout)|Gibt diese Seite mit ihrem Aufbau weiter. Deine Daten sind nicht dabei.|Passes on this page with its layout. Your data is not included.
 Workspace importieren|Fügt eine ganze Seite ein, die du bekommen hast.|Adds a whole page you received.
@@ -375,6 +368,20 @@ Minimap-Knopf*=Minimap button*|Zeigt oder versteckt den OmniView-Knopf an der Mi
 Name (für Filter und Formeln)|Unter diesem Namen findest du das Bedienelement bei Filtern und Formeln wieder.|You find the control under this name in filters and formulas.
 Nicht mehr fragen (Auswahl für diesen Charakter merken)=Do not ask again (remember the choice for this character)|Merkt sich deine Antwort für diesen Charakter. Unter „Optionen“ änderbar.|Remembers your answer for this character. Change it under "Options".
 Nicht starten=Do not start|Das Kampflog bleibt aus. Schaden und Heilung fehlen dann in der Auswertung.|The combat log stays off. Damage and healing are then missing from the evaluation.
+Als Text kopieren=Copy as text|Zeigt den Aufbau als Text zum Kopieren, zum Beispiel für Discord.|Shows the setup as text to copy, for example for Discord.
+Als neuen Workspace=As a new workspace|Legt den geteilten Workspace als eigenen Workspace an. Deine bleiben, wie sie sind.|Adds the shared workspace as one of its own. Yours stay as they are.
+In einen neuen Workspace=Into a new workspace|Legt einen neuen Workspace an und setzt das Element hinein.|Creates a new workspace and puts the element into it.
+Weitere …=More …|Zeigt die übrigen Workspaces.|Shows the other workspaces.
+Anflüstern=Whisper|Flüstert dem eingetragenen Spieler den Link. Abgeschickt wird mit Enter.|Whispers the link to the player entered. Press Enter to send it.
+Mein Ziel anflüstern=Whisper my target|Flüstert den Link an den Spieler, den du im Ziel hast. Abgeschickt wird mit Enter.|Whispers the link to the player you have targeted. Press Enter to send it.
+In die offene Chatzeile=Into the open chat line|Hängt den Link an das an, was du gerade im Chat schreibst.|Adds the link to what you are writing in chat.
+Nur Aussehen=Look only|Teilt Farben, Form und Schrift, nicht den Inhalt.|Shares colours, shape and text style, not the content.
+Nur Farben=Colours only|Teilt die Farben und Formen dieses Workspaces.|Shares the colours and shapes of this workspace.
+Nur Anordnung=Arrangement only|Teilt, wo auf den Seiten was steht.|Shares what stands where on the pages.
+Ohne Anordnung=Without arrangement|Teilt alle Elemente, der andere ordnet sie selbst an.|Shares all elements, the other player arranges them.
+Kampfmesser=Combat meter|Was das Schadensmesser des Spiels und das Kampflog je Kampf festhalten.|What the game's damage meter and the combat log keep for each fight.
+Verursachter Schaden=Damage done|Schaden, den du gemacht hast.|Damage you did.
+Übersicht=Overview|Der Name dieses Workspaces.|The name of this workspace.
 Starten=Start|Schaltet das Kampflog des Spiels ein. Der Companion liest es später aus.|Switches on the game's combat log. The Companion reads it later.
 Nur dann sichtbar=Visible only then|Das Teil erscheint nur, wenn die Bedingung stimmt.|The part appears only when the condition is true.
 Nur zeigen, wenn|Blendet das Teil abhängig von einem Bedienelement ein und aus.|Shows and hides the part depending on a control.
