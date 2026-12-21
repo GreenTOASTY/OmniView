@@ -1,6 +1,6 @@
 local _,ns=...
 -- R4-27: the add-on's version; release tools update this line together with both TOC files.
-ns.constants={VERSION="0.2.78"}
+ns.constants={VERSION="0.2.79"}
 -- R4-162 (owner 18.12.2026): "nicht wichtig dass exakt der gleiche build ... wichtig ist dass es sich um kompatible
 -- builds handelt". The interface level of what the Companion reads (journal format, export orders). It rises only
 -- with a real break; the Companion names the levels it supports. Same number as "## X-OmniView-Compat" in both TOCs.

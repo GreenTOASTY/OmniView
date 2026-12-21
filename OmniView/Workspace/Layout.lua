@@ -26,6 +26,7 @@ L.MAX_PX=4000
 L.ICONS={"star","circle","diamond","triangle","moon","square","cross","skull","coin","quest","flag","info"}
 local ICON={}
 for i,id in ipairs(L.ICONS) do ICON[id]=i end
+function L.isIcon(id) return ICON[id]~=nil end
 L.ALIGN_H={LEFT=true,CENTER=true,RIGHT=true}
 L.ALIGN_V={TOP=true,MIDDLE=true,BOTTOM=true}
 

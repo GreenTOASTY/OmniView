@@ -359,6 +359,7 @@ local FORMAT={
     copper=money,
     map=function(v) return type(v)=="number" and ns.WorkspaceProvider.keyLabel("map",v,L.lang and L.lang() or "de") or "–" end,
     ["copper/h"]=function(v) return v and money(v).." /h" or "–" end,
+    ["copper/min"]=function(v) return v and money(v).." /min" or "–" end,
     ["xp/h"]=function(v) return v and L.number(v).." "..T("XP_UNIT").."/h" or "–" end,
     seconds=function(v) return v and L.duration(v) or "–" end,
     -- R4-189: what is left, always in the two units that matter; points in time
@@ -376,6 +377,9 @@ local FORMAT={
     xp=function(v) return v and L.number(v).." "..T("XP_UNIT") or "–" end,
     ratio=function(v) return v and L.number(math.floor(v*1000+0.5)/10).." %" or "–" end,
     ["count/h"]=function(v) return v and L.number(math.floor(v*10+0.5)/10).." /h" or "–" end,
+    ["count/min"]=function(v) return v and L.number(math.floor(v*100+0.5)/100).." /min" or "–" end,
+    ["number/min"]=function(v) return v and L.number(math.floor(v*100+0.5)/100).." /min" or "–" end,
+    ["xp/min"]=function(v) return v and L.number(math.floor(v*100+0.5)/100).." "..T("XP_UNIT").."/min" or "–" end,
     ["copper/count"]=money,
     ["xp/count"]=function(v) return v and L.number(math.floor(v+0.5)).." "..T("XP_UNIT") or "–" end,
 }
@@ -402,8 +406,30 @@ function S.ScaledValue(unit,v,style,short)
     local tail=scale[3] or "|T"..COIN[COIN_OF[style.numbers]]..":0:0:2:0|t"
     return (short and ns.WorkspaceRoom.brief(n) or Change.decimal(n))..tail..(unit:find("/h",1,true) and "/h" or "")
 end
+local function rateNumber(value)
+    if type(value)~="number" then return "–" end
+    if value~=0 and math.abs(value)<0.01 then
+        local text=string.format("%.3g",value)
+        return L.lang()=="de" and (text:gsub("%.",",")) or text
+    end
+    return ns.WorkspaceChange.decimal(value)
+end
+
 local function format(unit,v,style)
     style=style or showing
+    if type(unit)=="string" and unit:sub(1,5)=="rate|" then
+        local base,seconds=unit:match("^rate|([^|]+)|(.+)$")
+        base=base or unit:sub(6)
+        local value
+        if base=="count" or base=="number" then value=rateNumber(v)
+        elseif base=="xp" and type(v)=="number" then value=rateNumber(v).." "..T("XP_UNIT")
+        else value=format(base,v,style) end
+        local span=tonumber(seconds)
+        if v==nil or not span then return value end
+        if span%3600==0 then return value.." / "..rateNumber(span/3600).." h" end
+        if span%60==0 then return value.." / "..rateNumber(span/60).." min" end
+        return value.." / "..rateNumber(span).." s"
+    end
     if v~=nil and type(unit)=="string" and unit:sub(1,5)=="name|" then return ns.WorkspaceProvider.unitLabel(unit,v,L.lang and L.lang() or "de") or tostring(v) end
     if type(v)=="string" then return FORMAT.text(v) end
     if style and type(v)=="number" and v==v and math.abs(v)<2^53 then
@@ -629,7 +655,7 @@ function S.evaluateItem(item,ws,definition,previous)
     end
     if def.view=="metric" then
         local r=Q.evaluate(def.formula,def.defs,range,scope)
-        return {def=def,kind="metric",values=values,range=range,scope=scope,value=r.value,unit=ns.WorkspaceChange.unit(def.formula,def.unit or r.unit),status=r.status,
+        return {def=def,kind="metric",values=values,range=range,scope=scope,value=r.value,unit=ns.WorkspaceChange.unit(def.formula,Q.displayUnit(r.unit,def.unit)),status=r.status,
             historyMissing=historyMissing or r.historyMissing,primaryHistoryMissing=r.historyMissing,recordingOff=r.recordingOff,log=r.log}
     end
     if def.view=="heatmap" then
@@ -2200,7 +2226,14 @@ local function adaptCard(card,w,h,previewItem)
     local hudClear=rawget(card,"hudClear")
     if hudClear~=nil then r.bgHidden=hudClear end
     -- R4-148 i: a folded surface shows only its arrow
-    if def and def.canvas and def.canvas.collapse and ns.WorkspaceCanvas.collapsed(item) then r.bgHidden=true end
+    -- R4-227: folded to a band ("keep"), the surface draws its paper only behind the band
+    local keep=def and def.canvas and ns.WorkspaceCanvas.keep(def.canvas)
+    card.canvasFullHeight=keep and h or nil
+    if keep then card:SetHeight(ns.WorkspaceCanvas.collapsed(item) and math.max(1,h*keep/1000) or h) end
+    if def and def.canvas and def.canvas.collapse and ns.WorkspaceCanvas.collapsed(item) then
+        r.foldedBg=not r.bgHidden and keep~=nil or nil
+        r.bgHidden=true
+    end
     local shape=P.shapeOf(item,def)
     -- QA-138: a map cut has no rectangle around it; its frame and mouse area follow the outline
     if card.kind=="map" and ns.WorkspaceMapView.cutOf(item) then shape="none" end
@@ -2409,7 +2442,7 @@ local function applyConditions(card,ws,r)
         card.ruleDef=def
         card.ruleSig=sig
         local a=rawget(card,"anchor")
-        local w,h=a and a.w or card:GetWidth(),a and a.h or card:GetHeight()
+        local w,h=a and a.w or card:GetWidth(),a and a.h or rawget(card,"canvasFullHeight") or card:GetHeight()
         if type(w)=="number" and type(h)=="number" and w>0 and h>0 then S.AdaptCard(card,w,h) end
     end
     local hidden=def.visible~=nil and not Cn.eval(def.visible,ctx) or style.hide==true
@@ -2563,6 +2596,9 @@ function fillCardBody(card,ws)
         local Prov=ns.WorkspaceProvider
         local board=S.views and S.views.workspace
         local interactive=rawget(card,"projection") or not (board and board.editing)
+        local keep=ns.WorkspaceCanvas.keep(r.def.canvas)
+        local full=rawget(card,"canvasFullHeight")
+        if keep and full then card:SetHeight(ns.WorkspaceCanvas.collapsed(card.item) and math.max(1,full*keep/1000) or full) end
         card.canvasView:draw(r.def.canvas,{item=card.item,range=r.range,scope=r.scope,defs=r.def.defs,format=function(unit,value) return format(unit,value,style) end,
             editText=interactive and function(index,anchor,row) S.EditPieceInline(card,index,anchor,row) end or nil,
             pieceMenu=interactive and function(index,anchor,row) S.OpenTextMenu(card,index,anchor,row) end or nil,

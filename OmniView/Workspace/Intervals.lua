@@ -34,11 +34,12 @@ function I.find(id)
     for _, it in ipairs(db().list) do if it.id == id then return it end end
 end
 -- The newest span of a stopwatch that is not stopped (one stopwatch runs one span at a time)
-function I.current(key)
+function I.current(key,own)
+    local who=own and actor()
     local list = db().list
     for i = #list, 1, -1 do
         local it = list[i]
-        if it.key == key and it.state ~= "stopped" then return it end
+        if it.key == key and it.state ~= "stopped" and (not own or it.actor==who) then return it end
     end
 end
 
@@ -56,13 +57,20 @@ function I.measure(it, at)
 end
 
 -- key: the stopwatch it belongs to (component id), name/category: free text, auto: optional rules
-function I.Start(key, name, category, auto, at)
+function I.Start(key, name, category, auto, at, own)
     at = at or now()
     local d = db()
-    local running = I.current(key)
+    local running = I.current(key,own)
     if running then return running end
     local it = {id = d.next, key = key, name = clean(name, I.MAX_NAME), category = clean(category, I.MAX_NAME),
         actor = actor(), start = at, segs = {{at}}, state = "running"}
+    if type(C_Map)=="table" and type(C_Map.GetBestMapForUnit)=="function" then
+        local ok,map=pcall(C_Map.GetBestMapForUnit,"player")
+        if ok and type(map)=="number" and type(C_Map.GetMapInfo)=="function" then
+            local known,info=pcall(C_Map.GetMapInfo,map)
+            if known and type(info)=="table" and type(info.name)=="string" then it.zone=clean(info.name,100) end
+        end
+    end
     if type(auto) == "table" then
         it.auto = {idle = auto.idle, resume = auto.resume, zone = auto.zone}
         if auto.zone and type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" then
@@ -118,12 +126,18 @@ function I.Delete(it)
     end
     return false
 end
+function I.deleteFinished(id)
+    local it=I.find(id)
+    return it and it.state=="stopped" and it.actor~=nil and it.actor==actor() and I.Delete(it) or false
+end
+
 -- finished spans of one stopwatch, newest first
-function I.history(key, limit)
+function I.history(key, limit, own)
+    local who=own and actor()
     local out, list = {}, db().list
     for i = #list, 1, -1 do
         local it = list[i]
-        if it.key == key and it.state == "stopped" then
+        if it.key == key and it.state == "stopped" and (not own or it.actor==who) then
             out[#out + 1] = it
             if limit and #out >= limit then break end
         end
@@ -143,7 +157,7 @@ function I.records()
         local segs = {}
         for i, seg in ipairs(it.segs or {}) do segs[i] = {seg[1], seg[2] or at} end
         list[#list + 1] = {t = it.stop or at, start = it.start, id = it.id, name = it.name ~= "" and it.name or nil,
-            category = it.category ~= "" and it.category or nil, seconds = active, paused = paused, total = total,
+            category = it.category ~= "" and it.category or nil, zone=it.zone, seconds = active, paused = paused, total = total,
             running = it.state ~= "stopped", state = it.state, actor = ns.WorkspaceProvider and ns.WorkspaceProvider.character(it.actor) or it.actor, segs = segs, seq = it.id}
     end
     table.sort(list, function(a, b) return a.start < b.start end)
@@ -164,7 +178,7 @@ function I.tick(at, lastActive, inCombat, map)
     at = at or now()
     for _, it in ipairs(db().list) do
         local auto = it.auto
-        if auto and it.state ~= "stopped" then
+        if auto and it.state ~= "stopped" and it.actor==actor() then
             if auto.zone and it.map and map and map ~= it.map then
                 I.Stop(it, at)
             elseif it.state == "running" and auto.idle and lastActive and at - lastActive >= auto.idle then

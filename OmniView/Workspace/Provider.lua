@@ -141,7 +141,7 @@ P.sources={
     -- E01/E02 (Paket 4): own time spans from the stopwatch (Workspace/Intervals.lua); t is the end, start the
     -- beginning, seconds the active time without pauses
     intervals={types={},own=true,label={"Eigene Zeitspannen","Own time spans"},unit="count",
-        fields={id={"int"},name={"text"},category={"text"},start={"int"},seconds={"int","seconds"},paused={"int","seconds"},
+        fields={id={"int"},name={"text"},category={"text"},zone={"text"},start={"int"},seconds={"int","seconds"},paused={"int","seconds"},
             total={"int","seconds"},running={"bool"},state={"text"},actor={"int"}}},
     -- E03: the length of a time set built with "span" (union, intersection, minus)
     span_time={types={},own=true,label={"Zeit in Zeitspannen","Time in time spans"},unit="seconds",fields={}},
@@ -1060,6 +1060,16 @@ local function rows(st)
     return view,math.min(covered,st.base),first
 end
 P.rows=rows
+
+-- Fetch the original link only when a display needs it. Keep the provider index light.
+function P.itemLink(item,variant)
+    local st=variant and store()
+    if not st then return nil end
+    local source=rows(st)
+    local row=source:Get(variant)
+    local f=row and row.type=="item.variant@1" and row.fields
+    if f and f.itemID==item and type(f.link)=="string" and f.link~="" then return f.link end
+end
 
 -- evidence: the session recorded loot money messages; signals: loot windows and kills per session
 local function evidence(session)

@@ -337,7 +337,7 @@ local function defParts(def) return type(def)=="table" and type(def.parts)=="tab
 P.PIECES={text=true,value=true,chart=true,checklist=true,table=true,sheet=true,control=true,model=true}
 function P.pieceIndex(id) return type(id)=="string" and tonumber(id:match("^p(%d+)$")) or nil end
 function P.editablePiece(piece)
-    return P.PIECES[piece.type] or piece.type=="shape" and piece.role=="shape"
+    return P.PIECES[piece.type] or piece.type=="shape" and (piece.role=="shape" or piece.role=="decoration")
 end
 local function ensurePieces(parts,def)
     local items=canvasItems(def)

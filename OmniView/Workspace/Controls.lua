@@ -13,11 +13,11 @@ local _,ns=...
 --   loot valuation {"var":NAME} with option values vendor|auction|farm|none
 -- References are replaced before anything is calculated, so queries, caches and charts only see plain values.
 -- The player's values are saved with the workspace and never shared; a shared component brings start values.
-local K={KINDS={"switch","cycle","number","text","now","stopwatch"},MAX_OPTIONS=12,MAX_CASES=12}
+local K={KINDS={"switch","cycle","number","text","now","stopwatch","fold"},MAX_OPTIONS=12,MAX_CASES=12}
 ns.WorkspaceControls=K
 local KIND={}
 for _,k in ipairs(K.KINDS) do KIND[k]=true end
-local SPANS={minutes=true,hours=true,days=true}
+local SPANS={seconds=true,minutes=true,hours=true,days=true}
 
 local function isNumber(v) return type(v)=="number" and v==v and math.abs(v)<=1e12 end
 local function plain(v,max)
@@ -31,6 +31,75 @@ function K.isVar(v)
 end
 function K.isValuation(v) return K.isVar(v) end
 
+-- R4-227 (owner 21.12.2026): buttons may look different: shape, colours, border, symbol, font and the look of their
+-- states (active, under the mouse, pressed, unavailable). One "style" for every button of a piece; canvas.buttons is the
+-- default of a whole surface. Symbols are drawn as vector figures, so they need no game texture.
+K.ICONS={"play","pause","stop","record","menu","plus","minus","check","cross","up","down","left","right","reset","trash","dot","star"}
+K.ICON={}
+for _,n in ipairs(K.ICONS) do K.ICON[n]=true end
+K.BUTTON_SHAPES={round=true,rect=true,pill=true,circle=true,none=true}
+K.FONTS={text=true,head=true}
+K.SHOW={text=true,icon=true,both=true}
+K.LOOKS={"active","hover","pressed","disabled"}
+-- what a piece may set as "display": how the control itself is laid out
+K.DISPLAYS={switch={check=true,button=true},cycle={button=true,tabs=true},stopwatch={text=true,icons=true}}
+local function hexColor(v) return ns.WorkspaceLayout and ns.WorkspaceLayout.hex(v) or (type(v)=="string" and v:match("^#%x%x%x%x%x%x$") and v:lower()) or nil end
+local function wholeIn(v,lo,hi) return type(v)=="number" and v==math.floor(v) and v>=lo and v<=hi end
+local function checkLook(look,where)
+    if type(look)~="table" then return nil,where end
+    local out={}
+    for k,v in pairs(look) do
+        if k=="fill" or k=="border" or k=="text" then
+            out[k]=hexColor(v)
+            if not out[k] then return nil,where.." "..k end
+        elseif k=="icon" then
+            if not K.ICON[v] then return nil,where.." icon" end
+            out.icon=v
+        else return nil,where.." "..tostring(k) end
+    end
+    return out
+end
+-- Returns the clean style or nil and a reason ("style fill" ...).
+function K.checkStyle(st)
+    if type(st)~="table" then return nil,"style" end
+    local out={}
+    for k,v in pairs(st) do
+        if k=="shape" then if not K.BUTTON_SHAPES[v] then return nil,"style shape" end out.shape=v
+        elseif k=="fill" or k=="border" or k=="text" then
+            out[k]=hexColor(v)
+            if not out[k] then return nil,"style "..k end
+        elseif k=="borderWidth" then if not wholeIn(v,0,6) then return nil,"style borderWidth" end out.borderWidth=v
+        elseif k=="radius" then if not wholeIn(v,0,24) then return nil,"style radius" end out.radius=v
+        elseif k=="size" then if not wholeIn(v,6,48) then return nil,"style size" end out.size=v
+        elseif k=="font" then if not K.FONTS[v] then return nil,"style font" end out.font=v
+        elseif k=="outline" then if type(v)~="boolean" then return nil,"style outline" end out.outline=v
+        elseif k=="icon" then if not K.ICON[v] then return nil,"style icon: "..table.concat(K.ICONS,"/") end out.icon=v
+        elseif k=="show" then if not K.SHOW[v] then return nil,"style show" end out.show=v
+        elseif k=="active" or k=="hover" or k=="pressed" or k=="disabled" then
+            local look,why=checkLook(v,"style "..k)
+            if not look then return nil,why end
+            out[k]=look
+        else return nil,"style "..tostring(k) end
+    end
+    return out
+end
+-- The look of one button in one state: base style, then the canvas default below it, then the state on top.
+function K.look(style,fallback,state)
+    local base={}
+    for _,src in ipairs({fallback or {},style or {}}) do
+        for k,v in pairs(src) do
+            if type(v)~="table" then base[k]=v end
+        end
+    end
+    for _,name in ipairs(K.LOOKS) do
+        if state and state[name] then
+            for k,v in pairs(fallback and fallback[name] or {}) do base[k]=v end
+            for k,v in pairs(style and style[name] or {}) do base[k]=v end
+        end
+    end
+    return base
+end
+
 -- Copies the checked keys of a control piece into c; err(why) for each fault.
 function K.check(p,c,err)
     c.control=KIND[p.control] and p.control or nil
@@ -41,6 +110,13 @@ function K.check(p,c,err)
     if p.options~=nil and p.control~="cycle" then err("options") end
     if (p.min~=nil or p.max~=nil or p.step~=nil) and p.control~="number" then err("min/max/step") end
     if (p.category~=nil or p.auto~=nil) and p.control~="stopwatch" then err("category/auto") end
+    if p.style~=nil then
+        local st,why=K.checkStyle(p.style)
+        if st then c.style=st else err(why) end
+    end
+    if p.display~=nil then
+        if not (K.DISPLAYS[p.control] and K.DISPLAYS[p.control][p.display]) then err("display") else c.display=p.display end
+    end
     if p.control=="switch" then
         if p.value~=nil and type(p.value)~="boolean" then err("value") end
         c.value=p.value==true
@@ -52,9 +128,12 @@ function K.check(p,c,err)
                 local label=type(o)=="table" and plain(o.label,40)
                 local v=type(o)=="table" and o.value
                 local known=v==nil or isNumber(v) or type(v)=="boolean" or plain(v,100)~=nil
-                if not label or label=="" or not known or seen[tostring(v)] then err("option "..i) else
+                local icon=type(o)=="table" and o.icon
+                local extra=false
+                for k in pairs(type(o)=="table" and o or {}) do if k~="label" and k~="value" and k~="icon" then extra=true end end
+                if not label or label=="" or not known or seen[tostring(v)] or extra or (icon~=nil and not K.ICON[icon]) then err("option "..i) else
                     seen[tostring(v)]=true
-                    c.options[i]={label=label,value=v}
+                    c.options[i]={label=label,value=v,icon=icon}
                 end
             end
             if p.value~=nil and not seen[tostring(p.value)] then err("value") end
@@ -75,6 +154,9 @@ function K.check(p,c,err)
         if p.value~=nil then err("value") end
         local t,why=ns.WorkspaceSpec.timer({category=p.category,auto=p.auto})
         if not t then err(why or "auto") else c.category,c.auto=t.category,t.auto end
+    elseif p.control=="fold" then
+        -- R4-227: folds its own surface (canvas.collapse) down to the band of pieces that stay
+        if p.value~=nil then err("value") end
     elseif p.value~=nil then err("value") end
 end
 
@@ -130,14 +212,20 @@ function K.watchKey(p) return "sw:"..(p.category or p.label or p.var or "") end
 function K.watchCategory(p) return p.category or p.label or p.var end
 function K.watchRun(p)
     local I=ns.WorkspaceIntervals
-    return I and I.current(K.watchKey(p))
+    return I and I.current(K.watchKey(p),true)
+end
+-- R4-227: the run a farm display shows: the one not stopped yet, else the last finished one. Nil before the first start.
+function K.lastRun(p)
+    local I=ns.WorkspaceIntervals
+    if not I then return nil end
+    return K.watchRun(p) or I.history(K.watchKey(p),1,true)[1]
 end
 -- which: "start" | "pause" | "resume" | "stop"
 function K.watch(p,which)
     local I=ns.WorkspaceIntervals
     if not I then return false end
     local run=K.watchRun(p)
-    if which=="start" then return run==nil and I.Start(K.watchKey(p),p.label,K.watchCategory(p),p.auto)~=nil end
+    if which=="start" then return run==nil and I.Start(K.watchKey(p),p.label,K.watchCategory(p),p.auto,nil,true)~=nil end
     if which=="pause" then return I.Pause(run) end
     if which=="resume" then return I.Resume(run) end
     if which=="stop" then return I.Stop(run) end
@@ -211,7 +299,7 @@ function K.needs(def)
         local name
         if n.type~="control" then
             name=type(n.var)=="string" and n.var or type(n.switch)=="string" and type(n.cases)=="table" and n.switch
-                or type(n.since)=="string" and n.since
+                or type(n.since)=="string" and n.since or type(n.run)=="string" and n.run
         end
         if name and not names[name] then names[name]=true; any=true end
         for _,v in pairs(n) do if type(v)=="table" then walk(v,depth+1) end end
@@ -252,6 +340,21 @@ local function substitute(n,value,key)
         local at=number(value(n.since,true))
         return at and {from=math.floor(at)} or {last="all"}
     end
+    -- R4-227: {"run":NAME} = the current or last run of a stopwatch. As a period its start to its end (now while it is
+    -- not stopped); as a span set and on per_hour only its running parts, pauses left out. No run yet: nothing at all.
+    if type(n.run)=="string" then
+        local run=value(n.run,"run")
+        local set={source="intervals",where={{"id","eq",run and run.id or -1}}}
+        if ns.WorkspaceQuery.isRate(n.op) then
+            local out={}
+            for k,v in pairs(n) do if k~="run" then out[k]=type(v)=="table" and substitute(v,value,k) or v end end
+            out.span={of={set}}
+            return out
+        end
+        if key~="range" then return set end
+        if not run then return {from=2,to=1} end
+        return {from=run.start,to=run.stop or (run.state=="paused" and run.segs[#run.segs][2]) or nil}
+    end
     if type(n.var)=="string" then return {const=number(value(n.var)) or 0,unit=n.unit} end
     if type(n.switch)=="string" and type(n.cases)=="table" then
         local v=value(n.switch)
@@ -280,17 +383,28 @@ function K.resolve(def,ws)
     local names=K.needs(def)
     if not names then return def end
     local values,sig={},{}
+    local runs={}
     for i,name in ipairs(names) do
         local v=K.get(ws,name,def)
         values[name]=v
         sig[i]=type(v)..":"..tostring(v)
+        -- R4-227: a stopwatch's run changes with start, pause, resume and stop
+        local p=K.find(K.owner(ws),name,def)
+        if p and p.control=="stopwatch" then
+            local run=K.lastRun(p)
+            runs[name]=run
+            sig[i]=sig[i]..":"..(run and run.id..run.state..#(run.segs or {}) or "-")
+        end
     end
     sig=table.concat(sig,"\1")
     local cache=ready[def]
     if not cache or cache.count>=24 then cache={count=0}; ready[def]=cache end
     local out=cache[sig]
     if not out then
-        out=substitute(def,function(name,since) return since and startOf(ws,def,name,values[name]) or values[name] end)
+        out=substitute(def,function(name,since)
+            if since=="run" then return runs[name] end
+            return since and startOf(ws,def,name,values[name]) or values[name]
+        end)
         cache[sig]=out
         cache.count=cache.count+1
     end
@@ -379,6 +493,8 @@ function K.describe()
 - number: value:10, min, max, step (minus, value, plus; click to type)
 - text: value (note, search word)
 - now: label:"Reset" (a click starts a new count; works ONLY on queries with "range":{"since":NAME}, so give that range to every query it resets)
-- stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same category = same run). Value = start of the unstopped run: {"since":NAME} = this run; active time only: "span":{"of":[{"source":"intervals","where":[["category","eq",C],["running","eq",true]]}]}.
-Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, per_hour or component {"since":NAME} (from the stored time; all before the first click) or {"minutes":{"var":NAME}} (hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with that condition = a collapsible section.]=]
+- stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same character and category = same run). {"run":NAME} = its current run, after Stop the last one (frozen), before the first start nothing: "range":{"run":NAME} (start to now, pause or stop), "span":{"of":[{"run":NAME}]} (running parts only, pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]} (per pace seconds of running time). Use run for session trackers.
+- fold: folds its own surface (needs canvas "collapse"; with "keep" the bar stays). Default icon menu.
+"display": switch "button" (toggle button, active when on), cycle "tabs" (every option a tab, chosen one active; option "icon"), stopwatch "icons" ([play/pause] clock [stop]). "style":{STYLE} on any control (see canvas "buttons").
+Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}} (minutes, hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with that condition = a collapsible section.]=]
 end

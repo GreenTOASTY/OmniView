@@ -2659,7 +2659,7 @@ function S.OpenCanvasContents(card)
     for i,piece in ipairs(card.def.canvas.items) do
         if piece.type=="shape" then
             local title=T("PIECE_shape",i).." ("..T("SHAPE_KIND_"..piece.shape)..")"
-            if piece.role=="shape" then
+            if piece.role=="shape" or piece.role=="decoration" then
                 list[#list+1]={title,function() S.OpenPartMenu(card,"p"..i,card) end}
             else
                 list[#list+1]={title,sub=S.ShapeEntries(card,i)}

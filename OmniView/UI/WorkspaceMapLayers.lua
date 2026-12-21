@@ -38,7 +38,7 @@ end
 -- c: {width,height} of the whole map in pixels, {vw,vh,left,top} the visible part, keep(x,y) inside a cut
 function D.create(map,viewport,root,t,format)
     local draw={}
-    local strokes,dots,labels,tiles={},{},{},{}
+    local strokes,dots,labels,tiles,icons={},{},{},{},{}
     local round,used=0,0
     local byPlace={}
     local styles={}
@@ -221,7 +221,7 @@ function D.create(map,viewport,root,t,format)
         return count
     end
 
-    local function points(layer,c,nextDot,nextLabel)
+    local function points(layer,c,nextDot,nextLabel,nextIcon)
         local size=layer.layer.size or DOT
         local list=layer.points
         local each=layer.layer.display=="each" and #list<=ns.WorkspaceRoute.MAX_LINES
@@ -243,10 +243,21 @@ function D.create(map,viewport,root,t,format)
                     turn(dot,math.pi/4)
                     show(dot)
                 end
+                if layer.layer.icon then
+                    local icon=nextIcon()
+                    if icon.symbol~=layer.layer.icon then
+                        ns.UI.Standalone.SetPartIcon(icon,layer.layer.icon)
+                        icon.symbol=layer.layer.icon
+                    end
+                    place(icon,"CENTER",map,x,y,big,big)
+                    icon:SetAlpha(layer.alpha)
+                    show(icon)
+                end
                 if not each and p.n>1 then
                     local text=nextLabel()
-                    place(text,"CENTER",map,x,y)
-                    text.mapX,text.mapY=x,y
+                    local labelY=layer.layer.icon and y+big/2+7 or y
+                    place(text,"CENTER",map,x,labelY)
+                    text.mapX,text.mapY=x,labelY
                     say(text,ns.Locale.number(p.n))
                     show(text)
                 end
@@ -291,6 +302,7 @@ function D.create(map,viewport,root,t,format)
         single=single and ways==1
         local nextTile,endTiles=pool(tiles,function() return map:CreateTexture(nil,"ARTWORK",nil,2) end)
         local nextDot,endDots=pool(dots,function() return map:CreateTexture(nil,"OVERLAY",nil,7) end)
+        local nextIcon,endIcons=pool(icons,function() return map:CreateTexture(nil,"OVERLAY",nil,7) end)
         local drawn={}
         local takeLabel,endLabels=pool(labels,function()
             local text=ns.WorkspaceChrome.text(map,"meta","text")
@@ -303,9 +315,9 @@ function D.create(map,viewport,root,t,format)
             if layer.paths then paths(layer,c,i,single) end
             if layer.heat then cells(layer,c,nextTile,nextLabel) end
             if layer.paths then layer.gaps=gaps(layer,c,nextDot) end
-            if layer.points then points(layer,c,nextDot,nextLabel) end
+            if layer.points then points(layer,c,nextDot,nextLabel,nextIcon) end
         end end
-        endTiles(); endStrokes(); endDots(); endLabels()
+        endTiles(); endStrokes(); endDots(); endIcons(); endLabels()
         -- R4-190: numbers on the map are the part "mapTexts"
         if rawget(root,"ink") then for _,text in ipairs(drawn) do
             local inked=rawget(text,"partInked")

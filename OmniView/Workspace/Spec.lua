@@ -20,7 +20,7 @@ S.VIEWS={metric=true,list=true,bar=true,line=true,table=true,timeline=true,map=t
 -- M5: card kind of a view (UI/WorkspacePages.lua builds one frame type per kind)
 S.CARD_KINDS={metric="metric",list="rows",bar="bars",line="line",table="table",timeline="timeline",map="map",heatmap="map",histogram="bars",scatter="line",boxplot="line",sankey="line",network="line",pie="pie",canvas="canvas",timer="timer",model="model"}
 function S.cardKind(def) return def and S.CARD_KINDS[def.view] or "metric" end
-S.UNITS={count=true,number=true,ratio=true,map=true,copper=true,["copper/h"]=true,["copper/count"]=true,xp=true,["xp/count"]=true,["xp/h"]=true,seconds=true,["count/h"]=true,
+S.UNITS={count=true,number=true,ratio=true,map=true,copper=true,["copper/h"]=true,["copper/count"]=true,xp=true,["xp/count"]=true,["xp/h"]=true,seconds=true,["count/h"]=true,["count/min"]=true,["copper/min"]=true,["xp/min"]=true,["number/min"]=true,
     -- R4-189: a running time with days, hours, minutes and seconds; a point in time as clock time or with its day
     countdown=true,time=true,datetime=true,
     -- a word as it was recorded, or the name behind a number of the game
@@ -696,9 +696,17 @@ local function workspaceState()
     if N then return N() end
     return S.savedState()
 end
+local upgradedLibraries=setmetatable({},{__mode="k"})
 function S.library()
     local n=workspaceState()
     n.library=type(n.library)=="table" and n.library or {}
+    local W=ns.WorkspaceShowcase
+    if W and not upgradedLibraries[n.library] then
+        for _,entry in pairs(n.library) do
+            if type(entry)=="table" then W.upgradeFarmImport(entry.def) end
+        end
+        upgradedLibraries[n.library]=true
+    end
     return n.library
 end
 -- QA-035: one timeline per scalar journal field. Group is the label of each original row;
@@ -782,6 +790,7 @@ function S.store(def,origin)
     if count>=S.MAX_LIBRARY then return nil,{{code="library-full"}} end
     clean.id=S.freeId(clean.id)
     clean.builtin,clean.titles=nil,nil
+    if ns.WorkspaceShowcase then ns.WorkspaceShowcase.upgradeFarmImport(clean) end
     lib[clean.id]={def=clean,origin=origin or "own",at=type(time)=="function" and time() or 0}
     return clean.id
 end
@@ -882,7 +891,11 @@ function S.setCollapse(item,on)
     local def=S.get(item.ref)
     if not (def and def.canvas) then return nil end
     local draft=S.export(def)
-    draft.canvas.collapse=on and true or nil
+    if on then draft.canvas.collapse=draft.canvas.collapse or true
+    else
+        if ns.WorkspaceCanvas.ownFold(draft.canvas) then return nil end
+        draft.canvas.collapse=nil
+    end
     return storeCanvas(item,draft)
 end
 -- Removes a building block; the player's places and click states of the later blocks move up one index.
@@ -1243,12 +1256,12 @@ local SW={
     now={"jetzt","now"},lowest={"die %d kleinsten","the lowest %d"},lowestAll={"kleinster Wert zuerst","lowest value first"},
     top={"die %d größten","the top %d"},firstKeys={"die ersten %d nach Schlüssel","the first %d by key"},topAll={"sortiert nach Wert","sorted by value"},
     keys={"sortiert nach Schlüssel","sorted by key"},period={"im Zeitraum %s","over %s"},
-    per_hour={"%s pro aktiver Spielstunde","%s per active play hour"},div={"%s geteilt durch %s","%s divided by %s"},mul={"%s mal %s","%s times %s"},
+    per_hour={"%s pro aktiver Spielstunde","%s per active play hour"},per_minute={"%s pro aktiver Spielminute","%s per active play minute"},div={"%s geteilt durch %s","%s divided by %s"},mul={"%s mal %s","%s times %s"},
     add={"%s plus %s","%s plus %s"},sub={"%s minus %s","%s minus %s"},minOf={"den kleineren Wert von %s und %s","the lower of %s and %s"},
     maxOf={"den größeren Wert von %s und %s","the higher of %s and %s"},neg={"minus %s","minus %s"},abs={"den Betrag von %s","the absolute value of %s"},
     round={"%s gerundet","%s rounded"},ref={"Wert „%s“","value \"%s\""},
     session={"letzte Sitzung","the last session"},today={"heute","today"},all={"gesamte Zeit","all time"},
-    minutes={"letzte %d Minuten","the last %d minutes"},hours={"letzte %d Stunden","the last %d hours"},days={"letzte %d Tage","the last %d days"},
+    seconds={"letzte %d Sekunden","the last %d seconds"},minutes={"letzte %d Minuten","the last %d minutes"},hours={"letzte %d Stunden","the last %d hours"},days={"letzte %d Tage","the last %d days"},
     fromTo={"%s bis %s","%s to %s"},since={"seit %s","since %s"},untilT={"bis %s","until %s"},wsRange={"Zeitraum des Workspace","the workspace period"},
     day={"Tag","day"},hour={"Stunde","hour"},minute={"Minute","minute"},weekday={"Wochentag","weekday"},sessionG={"Sitzung","session"},
     metric={"als Zahl","as a number"},list={"als Liste","as a list"},bar={"als Balken","as bars"},line={"als Linie","as a line"},
@@ -1285,6 +1298,7 @@ local function sentenceRangeBase(r,i)
     end
     if r.last=="session" or r.last=="today" or r.last=="all" or r.last=="yesterday" or r.last=="week"
         or r.last=="lastweek" or r.last=="month" or r.last=="lastmonth" then return sw(r.last,i) end
+    if type(r.seconds)=="number" then return sw("seconds",i,r.seconds) end
     if type(r.minutes)=="number" then return sw("minutes",i,r.minutes) end
     if type(r.hours)=="number" then return sw("hours",i,r.hours) end
     if type(r.days)=="number" then return sw("days",i,r.days) end
@@ -1439,8 +1453,11 @@ local function sentenceFormula(node,i,depth)
     if node.const~=nil then return tostring(node.const)..(node.unit and node.unit~="number" and node.unit~="count" and " "..tostring(node.unit) or "") end
     if node.ref then return sw("ref",i,tostring(node.ref)) end
     local a=type(node.args)=="table" and node.args or {}
-    if node.op=="per_hour" then
-        local t=sw("per_hour",i,inner(a[1]))
+    if node.op=="rate" then
+        return inner(a[1])..(i==2 and " per " or " je ")..inner(a[2])..(i==2 and " seconds" or " Sekunden")
+    end
+    if node.op=="per_hour" or node.op=="per_minute" then
+        local t=sw(node.op,i,inner(a[1]))
         local r=sentenceRange(node.range,i)
         return r and t.." ("..sw("period",i,r)..")" or t
     end
@@ -1610,7 +1627,7 @@ Use direct observations and recorded links. If a fact is missing, return the sup
 - Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
 - Latest word: hearthstone {"source":"raw:player.bind","range":{"last":"all"},"measure":{"agg":"latest","field":"location"}}.
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
-- Per hour of play: {"op":"per_hour","args":[F]}. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
+- Variable pace: {"op":"rate","args":[F,{"var":"pace"}]}; pace is a numeric control in seconds. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".]=])
     add([=[## Output
 Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null.
@@ -1622,7 +1639,7 @@ Filter loot.item by item ID; sum quantity for received items. Join loot.killSeq 
 Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query..
 pie = 6 largest groups plus "other". line = values over time. table = key, value, count, share. timeline = single events on a time axis, group optional (names the event), limit = page size 1..500; wheel pages.
 map = places of kills (query source kills; where, range) or a static "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Or omit query and route and use "liveMap":{"path":true,"combat":true,"gold":true} (current character and area) or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend).
-LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where}. points: query (source with map,x,y), display each/cluster, size 4..24, show (tooltip field). cells: query, cells 5..60, numbers:true.
+LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where}. points: positional query, display each/cluster, size, icon (same names as parts.labels), show (tooltip field). cells: query, cells 5..60, numbers:true.
 Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep map and outline when editing. Marks: "layer":{"version":1,"map":UIMAPID,"pins":[{"x":10000,"y":25000,"shape":"diamond","color":"amber","label":"Start"}],"edges":[{"from":1,"to":2,"arrow":true}]}; 0..100000; square/diamond/cross; amber/cyan/rose/white; max 60 pins, 100 edges.
 ## STYLE
 accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card). Colours #rrggbb.
@@ -1654,14 +1671,14 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
 "clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds, ticks by itself; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.]=])
     add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Empty minutes count 0.')
-    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
+    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
     add('Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max '..Q.MAX_JOINS..'; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.')
     add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. within includes the limit: for replies in under 10 whole seconds use within:9, with reversed sender/target keys. For earlier casts use {"source":"raw:player.cast","time":"before","within":5}. "unique":F drops mirrored pairs.]=])
     if full then add([=[Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=]) end
     add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":"intervals/combat_intervals/dungeon_visits/activity","where":[...]}. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
     add([=[Derived spans (\u007c = separator): "spans\u007cnext\u007cSOURCE\u007cBY" (a state lasts until the next row of the same BY), "spans\u007cpair\u007cSOURCE\u007cBY\u007cFIELD\u007cSTART\u007cSTOP", "spans\u007cgap\u007cSOURCE\u007cBY\u007cN" (rows at most N s apart); fields of the first row plus start, seconds, count, open.
 ## FORMULA
-{"query":QUERY without group}, {"const":N}, {"now":true} (seconds since 1970, like t), {"ref":"name"}, {"op":"add/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"per_hour","args":[A]} (per active hour; own "range" possible). add/sub/min/max need equal units, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
+{"query":QUERY without group}, {"const":N}, {"now":true} (seconds since 1970, like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} scales A to any positive number of seconds. Active time by default; time:"elapsed" uses the wall-clock range. Accepts range, span or run. Legacy per_hour and per_minute remain valid. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
     add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number.")
     local ids,lists,raws={},{},{}
     if P.syncRaw then P.syncRaw() end
@@ -1679,15 +1696,15 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
         add(id..(common and "*" or "")..": "..fieldList(f,common))
     end
     add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/early/unknown.
-loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
+loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
 dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
-gather: own collection, herb/ore/skin/open; node = name. crafts: own outputs. craft_materials: itemID output, item unique ingredient, quantity recipe requirement; use required=true and optionCount=1, never treat it as proven consumption or origin. ammo: spent, inCombat. bag_value: value per bagPlace carried/bank/warband after each change. bag_items: contents now. intervals: my stopwatch spans. wallet: gold of each character after each change. activity: active play time. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
+gather: own collection, herb/ore/skin/open; node = name. crafts: own outputs. craft_materials: itemID output, item unique ingredient, quantity recipe requirement; use required=true and optionCount=1, never treat it as proven consumption or origin. ammo: spent, inCombat. bag_value: value per bagPlace carried/bank/warband after each change. bag_items: contents now. intervals: stopwatch spans; zone = starting zone when known. wallet: gold of each character after each change. activity: active play time. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
 ## Combat intent
 - Live or immediately after each fight: canvas item {"type":"live","show":"spells","x":0,"y":0,"w":1000,"h":1000} = my damage by ability from the WoW meter. Use live done/taken/healing for totals. No time filters or calculations on live values.
 - Recorded meter fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (participants), attackers (who hit me). current=true selects the latest recorded fight.
 - Historic log totals/trends/hits over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines; SWING_DAMAGE_LANDED is separate). For both intents use separate pieces.
 farm_values: looted lots with value then and later proceeds.
-## Lists (all *+)]=])
+]=])
     -- lists with the same fields share a line
     local at,shared={},{}
     for _,id in ipairs(lists) do
@@ -1695,12 +1712,23 @@ farm_values: looted lots with value then and later proceeds.
         if at[fields] then shared[at[fields]].ids=shared[at[fields]].ids..", "..id
         else shared[#shared+1]={ids=id,fields=fields}; at[fields]=#shared end
     end
-    for _,line in ipairs(shared) do add(line.ids..": "..line.fields) end
+    if full then
+        add("## Lists (all *+)")
+        for _,line in ipairs(shared) do add(line.ids..": "..line.fields) end
+    end
     add([=[## RAW SOURCES
 raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestState), raw:ev.EVENT (every client event); their lists: list:st.FUNCTION, list:ev.EVENT. All are * sources. Fields below and in the reference; of client queries and events in ]=]..S.AI_CLIENT..[=[ and in the in-game library.]=])
     -- R4-47: the free surface (notepad, checklists, tables with switches), then the controls on it
     add(Canvas.describe())
     if ns.WorkspaceControls then add(ns.WorkspaceControls.describe()) end
+    add([=[Session dashboard: scope "character"; bind earnings to both range.run and span.of.run. Use the same loot valuation in all views; group minute for the trend, and join intervals with time "during" and group link1.id for past runs. Bag slots now: raw:item.bagspace, latest free and total, range last all.]=])
+    if full and ns.WorkspaceShowcase then
+        local farm=S.get("show-farmer")
+        if farm then
+            add("## Worked example: an editable session dashboard")
+            add(S.encode(S.export(farm,lang)))
+        end
+    end
     local units={}
     for u in pairs(S.UNITS) do units[#units+1]=u end
     table.sort(units)
@@ -1730,6 +1758,17 @@ raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestS
         end
     end
     for _,kind in ipairs(OFTEN) do raw("raw:"..kind) end
+    if not full then
+        local heading="## Lists (all *+)"
+        local first=true
+        for _,entry in ipairs(shared) do
+            local line=entry.ids..": "..entry.fields
+            if bytes+#line+1+(first and #heading+1 or 0)<=S.PROMPT_BYTES then
+                if first then add(heading); bytes=bytes+#heading+1; first=false end
+                add(line); bytes=bytes+#line+1
+            end
+        end
+    end
     for _,id in ipairs(raws) do if not technical(id) then raw(id) end end
     if full then for _,id in ipairs(raws) do raw(id) end end
     if full then

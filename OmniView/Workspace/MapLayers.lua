@@ -11,7 +11,7 @@ local L={MAX=6,MAX_POINTS=20000,KINDS={path=true,points=true,cells=true},DISPLAY
 ns.WorkspaceMapLayers=L
 
 local KEYS={kind=true,label=true,color=true,alpha=true,hidden=true,range=true,query=true,display=true,size=true,cells=true,
-    numbers=true,value=true,show=true}
+    numbers=true,value=true,show=true,icon=true}
 local VALUE_KEYS={source=true,field=true,mode=true,where=true,within=true}
 
 local function int(v,a,b) return type(v)=="number" and v%1==0 and v>=a and v<=b end
@@ -32,6 +32,7 @@ function L.validate(list)
         if v.hidden~=nil and type(v.hidden)~="boolean" then return nil,where.."hidden" end
         if v.size~=nil and not int(v.size,1,24) then return nil,where.."size" end
         if v.range~=nil and not Q.checkQuery({source="movement",range=v.range}) then return nil,where.."range" end
+        if v.icon~=nil and (v.kind~="points" or not ns.WorkspaceLayout.isIcon(v.icon)) then return nil,where.."icon" end
         if v.kind=="path" then
             if v.query~=nil or v.display~=nil or v.cells~=nil or v.numbers~=nil or v.show~=nil then return nil,where.."path" end
             local c=v.value

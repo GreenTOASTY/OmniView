@@ -1694,8 +1694,12 @@ function S.refused(fn)
     if S.refusals>=S.FUSE then S.fused=true end
     return names
 end
+E.on("ADDON_ACTION_BLOCKED",function(addon,fn)
+    if addon=="OmniView" and ns.Diag and ns.Diag.protectedCall then ns.Diag.protectedCall("ADDON_ACTION_BLOCKED",fn) end
+end)
 E.on("ADDON_ACTION_FORBIDDEN",function(addon,fn)
     if addon~="OmniView" then return end
+    if ns.Diag and ns.Diag.protectedCall then ns.Diag.protectedCall("ADDON_ACTION_FORBIDDEN",fn) end
     if not S.inCall and ns.EventStream then ns.EventStream.refuse() end
     local halt=S.refused(fn)
     if not ns.Diag then return end

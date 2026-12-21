@@ -36,7 +36,7 @@ M.TIME_GROUPS={}
 for group in M.TIME_GROUP_NAMES:gmatch("%a+") do M.TIME_GROUPS[group]=true end
 -- symbol sets of a checklist, in click order
 M.SYMBOLS={check={"empty","check"},status={"empty","check","cross","warn"}}
-M.COLUMNS={formula=true,key=true,value=true,check=true,toggle=true,icon=true}
+M.COLUMNS={delete_interval=true,formula=true,key=true,value=true,check=true,toggle=true,icon=true}
 
 local function int(v) return type(v)=="number" and v==v and v==math.floor(v) and v or nil end
 local function within(v,lo,hi) v=int(v); return v and v>=lo and v<=hi and v or nil end
@@ -78,6 +78,7 @@ function M.valuationIds()
     local out={}
     for _,v in ipairs(ns.WorkspaceSimple and ns.WorkspaceSimple.VALUATIONS or {}) do out[v.id]=v end
     out.none={id="none",rule={default="none"}}
+    out["auction-only"]={id="auction-only",rule={default="auction-only"}}
     return out
 end
 
@@ -87,12 +88,23 @@ function M.validate(canvas,defs)
     local errors={}
     local function err(where,why) errors[#errors+1]=where..(why and (": "..why) or "") end
     if type(canvas)~="table" then return nil,{"canvas"} end
-    for k in pairs(canvas) do if k~="background" and k~="items" and k~="collapse" then err("canvas",tostring(k)) end end
+    for k in pairs(canvas) do if k~="background" and k~="items" and k~="collapse" and k~="buttons" then err("canvas",tostring(k)) end end
     local out={items={}}
     -- R4-148 i: a small arrow folds the whole surface up and opens it again
+    -- R4-227: {"keep":N} folds it down to the band from the top to N per mille; pieces inside the band stay usable
     if canvas.collapse~=nil then
-        if type(canvas.collapse)~="boolean" then err("canvas","collapse") end
-        out.collapse=canvas.collapse==true or nil
+        local c=canvas.collapse
+        if type(c)=="table" then
+            local ok=within(c.keep,20,900)~=nil
+            for k in pairs(c) do if k~="keep" then ok=false end end
+            if ok then out.collapse={keep=c.keep} else err("canvas","collapse keep 20-900") end
+        elseif type(c)~="boolean" then err("canvas","collapse")
+        else out.collapse=c==true or nil end
+    end
+    -- R4-227: the look of every button on the surface; a piece's own "style" goes on top
+    if canvas.buttons~=nil then
+        local st,why=ns.WorkspaceControls.checkStyle(canvas.buttons)
+        if st then out.buttons=st else err("canvas","buttons "..tostring(why)) end
     end
     local figures=0
     local bg=canvas.background
@@ -120,7 +132,7 @@ function M.validate(canvas,defs)
         points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,barMax=true,query=true,symbols=true,rows=true,
         columns=true,toggle=true,header=true,series=true,bars=true,axis=true,title=true,pivot=true,
         visible=true,reset=true,control=true,var=true,label=true,value=true,options=true,min=true,max=true,step=true,
-        category=true,auto=true,model=true,show=true}
+        category=true,auto=true,model=true,show=true,style=true,display=true,empty=true,sortable=true}
     local names={}
     for i,p in ipairs(items) do
         local where="items "..i
@@ -128,18 +140,20 @@ function M.validate(canvas,defs)
             for k in pairs(p) do if not ALLOWED[k] then err(where,tostring(k)) end end
             local c={type=p.type}
             if p.title~=nil and p.type~="chart" then err(where,"title") end
-            if p.barMax~=nil and (p.type~="value" or type(p.barMax)~="number"
-                or p.barMax~=p.barMax or p.barMax<=0 or p.barMax>1e15) then err(where,"barMax") end
+            if p.empty~=nil and p.type~="value" then err(where,"empty") end
+            if p.sortable~=nil and (p.type~="table" or type(p.sortable)~="boolean") then err(where,"sortable") end
+            if p.barMax~=nil and p.type~="value" then err(where,"barMax") end
             if p.type~="control" then
-                for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto"}) do if p[k]~=nil then err(where,k) end end
+                for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto","display"}) do if p[k]~=nil then err(where,k) end end
             end
+            if p.style~=nil and p.type~="control" and p.type~="table" then err(where,"style (controls and tables)") end
             if p.reset~=nil and p.type~="checklist" then err(where,"reset") end
             if p.editable~=nil and (p.type~="text" or type(p.editable)~="boolean") then err(where,"editable") end
             if p.visible~=nil then
                 local ok,why=ns.WorkspaceConditions.check(p.visible,defs)
                 if ok then c.visible=ns.WorkspaceSpec.copy(p.visible) else err(where,"visible "..tostring(why)) end
             end
-            if p.role~=nil and (p.type~="shape" or p.role~="shape" and p.role~="background") then err(where,"role") end
+            if p.role~=nil and (p.type~="shape" or p.role~="shape" and p.role~="background" and p.role~="decoration") then err(where,"role") end
             if p.pivot~=nil and p.type~="table" then err(where,"pivot") end
             if p.series~=nil and p.type~="chart" then err(where,"series") end
             if p.model~=nil and p.type~="model" then err(where,"model") end
@@ -184,14 +198,40 @@ function M.validate(canvas,defs)
                 local u,why=Q.check(p.formula,defs)
                 if not u then err(where,"formula "..tostring(why)) end
                 if p.unit~=nil and not (ns.WorkspaceSpec.UNITS[p.unit]) then err(where,"unit") end
-                c.formula=ns.WorkspaceSpec.copy(p.formula); c.unit=p.unit or (u and ns.WorkspaceSpec.UNITS[u] and u) or "number"
-                c.barMax=p.barMax
+                c.formula=ns.WorkspaceSpec.copy(p.formula)
+                local base=type(u)=="string" and (u:match("^rate|([^|]+)|") or u)
+                c.unit=p.unit or (base and ns.WorkspaceSpec.UNITS[base] and base) or "number"
+                if type(p.barMax)=="table" then
+                    local target=Q.check(p.barMax,defs)
+                    if target and target~="text" and (target=="number" or target==u) then
+                        c.barMax=ns.WorkspaceSpec.copy(p.barMax)
+                    else err(where,"barMax formula unit") end
+                elseif p.barMax~=nil then
+                    if type(p.barMax)=="number" and p.barMax>0 and p.barMax<=1e15 then c.barMax=p.barMax
+                    else err(where,"barMax") end
+                end
+                if p.empty~=nil then
+                    c.empty=text(p.empty,40)
+                    if not c.empty then err(where,"empty") end
+                end
             elseif p.type=="chart" then
                 local u,why=Q.checkQuery(p.query)
                 if not u then err(where,"query "..tostring(why))
                 elseif not M.TIME_GROUPS[p.query.group] then err(where,"group: "..M.TIME_GROUP_NAMES.."; use a table for categories") end
                 if p.width~=nil then c.width=within(p.width,1,6); if not c.width then err(where,"width") end end
                 c.query=ns.WorkspaceSpec.copy(p.query)
+                if p.formula~=nil then
+                    local plan,reason
+                    if u then plan,reason=Q.groupPlan(p.formula,defs,p.query.group) end
+                    if not plan then err(where,"formula "..tostring(reason or "query"))
+                    elseif p.series then err(where,"formula with series")
+                    else
+                        for _,leaf in pairs(plan.queries) do
+                            if leaf.group~=p.query.group then err(where,"formula group must match chart") end
+                        end
+                        c.formula=ns.WorkspaceSpec.copy(p.formula)
+                    end
+                end
                 -- R4-83: the same values as columns instead of a line (one query only)
                 if p.bars~=nil then
                     if type(p.bars)~="boolean" or (p.bars and p.series~=nil) then err(where,"bars") else c.bars=p.bars or nil end
@@ -228,6 +268,9 @@ function M.validate(canvas,defs)
                 c.show=p.show
             elseif p.type=="control" then
                 ns.WorkspaceControls.check(p,c,function(why) err(where,why) end)
+                if c.control=="fold" and (not M.inBand(c,M.keep(out)) or p.visible) then
+                    err(where,"fold needs an always visible position inside canvas.collapse.keep")
+                end
                 if c.var and names[c.var] then err(where,"var twice") end
                 names[c.var or ""]=true
             elseif p.type=="checklist" then
@@ -282,6 +325,7 @@ function M.validate(canvas,defs)
                         or p.query.source=="span_time" or p.toggle then err(where,"pivot")
                     else c.pivot=p.pivot end
                 end
+                c.sortable=p.sortable or nil
                 c.columns={}
                 local toggles=0
                 if not isList(p.columns) or #p.columns==0 or #p.columns>M.MAX_COLUMNS then err(where,"columns") else
@@ -293,6 +337,17 @@ function M.validate(canvas,defs)
                             local width=col.width~=nil and within(col.width,1,1000) or nil
                             if col.width~=nil and not width then err(where,"column "..n.." width") end
                             c.columns[n]={show=show,title=title,width=width}
+                            if col.unit~=nil then
+                                if show~="formula" or not ns.WorkspaceSpec.UNITS[col.unit] then err(where,"column "..n.." unit")
+                                else c.columns[n].unit=col.unit end
+                            end
+                            if col.format~=nil then
+                                if show~="formula" or col.format~="start" then err(where,"column "..n.." format")
+                                else c.columns[n].format=col.format end
+                            end
+                            if show=="delete_interval" and (not u or p.query.source~="intervals" or p.query.group~="id") then
+                                err(where,"delete_interval needs intervals grouped by id")
+                            end
                             if show=="formula" then
                                 local plan,reason=Q.groupPlan(col.formula,defs,type(p.query)=="table" and p.query.group)
                                 if not plan then err(where,"column "..n.." "..tostring(reason))
@@ -322,6 +377,10 @@ function M.validate(canvas,defs)
                 end
                 if p.header~=nil and type(p.header)~="boolean" then err(where,"header") end
                 c.header=p.header~=false
+                if p.style~=nil then
+                    local st,why=ns.WorkspaceControls.checkStyle(p.style)
+                    if st then c.style=st else err(where,why) end
+                end
             else
                 err(where,"type")
             end
@@ -367,6 +426,21 @@ end
 local function period(piece)
     if piece.reset=="daily" then return (date or os.date)("%Y-%m-%d") end
     if piece.reset=="session" then return tostring(ns.WorkspaceProvider.sessionStart() or 0) end
+end
+-- R4-227: the band that stays when folded (per mille from the top), nil = only the arrow
+function M.keep(canvas)
+    return type(canvas)=="table" and type(canvas.collapse)=="table" and canvas.collapse.keep or nil
+end
+-- a piece stays on a folded surface when it lies inside the band
+function M.inBand(piece,keep)
+    if not keep then return false end
+    local r=M.pieceRect(piece)
+    return r.y+r.h<=keep
+end
+-- the surface has its own fold button, so the corner arrow is left out
+function M.ownFold(canvas)
+    for _,p in ipairs(type(canvas)=="table" and canvas.items or {}) do if p.type=="control" and p.control=="fold" then return true end end
+    return false
 end
 -- folded up with the small arrow (canvas.collapse)
 function M.collapsed(item)
@@ -486,7 +560,7 @@ function M.tableRows(piece,item,index,range,scope,defs)
     local byState={}
     local vals=M.valuationIds()
     for n,r in ipairs(base.rows or {}) do
-        local row={key=r.key,value=r.value}
+        local row={key=r.key,value=r.value,variantRef=r.variantRef}
         if piece.toggle then
             row.toggle=M.toggleIndex(item,index,piece,r.key)
         end
@@ -522,6 +596,49 @@ function M.tableRows(piece,item,index,range,scope,defs)
         end
     end
     return rows,base,units
+end
+
+function M.sortedRows(rows,column,index,descending)
+    local sorted,order={},{}
+    for i,row in ipairs(rows) do sorted[i],order[row]=row,i end
+    local function cell(row)
+        if column.show=="key" then return row.key end
+        if column.show=="value" then return row.value end
+        return row.cells and row.cells[index]
+    end
+    table.sort(sorted,function(a,b)
+        local av,bv=cell(a),cell(b)
+        if av==bv then return order[a]<order[b] end
+        if av==nil then return false elseif bv==nil then return true end
+        if type(av)~=type(bv) or type(av)=="boolean" then av,bv=tostring(av),tostring(bv) end
+        if descending then return av>bv end
+        return av<bv
+    end)
+    return sorted
+end
+
+-- A formula chart combines queried values on a common time axis.
+function M.chart(piece,defs,range,scope)
+    local Q=ns.WorkspaceQuery
+    if not piece.formula then return Q.run(piece.query,range,scope) end
+    local plan=Q.groupPlan(piece.formula,defs,piece.query.group)
+    if not plan then return {rows={}} end
+    local cache,rows,keys={},{},{}
+    for _,map in pairs(Q.groupValues(plan,nil,range,scope,cache,true)) do
+        for key in pairs(map.values) do
+            if not keys[key] then rows[#rows+1]={key=key}; keys[key]=true end
+        end
+    end
+    table.sort(rows,function(a,b) return a.key<b.key end)
+    local limit=math.min(piece.query.limit or M.MAX_POINTS,M.MAX_POINTS)
+    local tail={}
+    for i=math.max(1,#rows-limit+1),#rows do tail[#tail+1]=rows[i] end
+    local values=Q.groupValues(plan,tail,range,scope,cache,true)
+    local result={unit=plan.unit,rows={}}
+    for i,row in ipairs(tail) do
+        if values[i]~=nil then result.rows[#result.rows+1]={key=row.key,value=values[i]} end
+    end
+    return result
 end
 
 -- E27. Keep gaps, use the union of keys, and normalize separately with labelled extrema.
@@ -578,16 +695,17 @@ function M.describe()
 One element of freely placed pieces: no top-level query or formula, instead "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
 Base colour and border go in canvas.background, only the paper itself as shapes with role "background"; every other shape gets role "shape" = movable and deletable on its own. Never draw text into the background: every text, value, chart, list, table and control is a piece with its own box.
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
-- {type:"shape", role: background/shape, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width (paper clip, ring)
+- {type:"shape", role: background/shape/decoration (decoration is movable and follows the canvas background setting), shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width (paper clip, ring)
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
-- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive fixed target in formula units (optional progress bar)}
-- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading, "" = none), axis:false (hides heading, value lines, first/last entry)}. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
+- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive number or numeric formula (e.g. {"var":"goal"}); missing or nonpositive target hides bar, empty:"—" (optional replacement for a missing value)}
+- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; check = empty/check, status = empty/check/cross/warn (green tick, red cross, yellow !); a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction, farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle).
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, unit, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. "sortable":true makes value headers clickable. Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay.
 - {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts", as for view model.
 - {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers/spells, size, color, align} = WoW combat meter display. spells is my damage by ability for the active or last ended fight; attackers shows who hit me. Protected numbers are display-only. A "now" control clears the previous fight from the canvas.
-- "collapse":true beside "items" = arrow top right folds the element to just the arrow.
+- "collapse":true beside "items" = arrow top right folds the element to just the arrow. "collapse":{"keep":120} folds it to the band y+h<=120 (a bar: its pieces stay usable, the paper ends below it); a control "fold" in the bar replaces the arrow.
+- "buttons":{STYLE} beside "items" = look of every button on the surface; a piece's "style" goes on top. STYLE: shape round/rect/pill/circle/none, fill, border, text (colours), borderWidth 0-6, radius 0-24, size 6-48, font text/head, outline, icon ]=]..table.concat(ns.WorkspaceControls and ns.WorkspaceControls.ICONS or {},"/")..[=[, show text/icon/both (icon alone: label = tooltip), and states "active" (on, chosen tab, running), "hover", "pressed", "disabled": {fill,border,text,icon}.
 Build ONE element: stopwatch, figure and fold arrow go on the surface with the numbers they drive.]=]
 end
 

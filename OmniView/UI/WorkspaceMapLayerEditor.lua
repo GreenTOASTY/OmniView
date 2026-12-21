@@ -4,11 +4,11 @@ local _,ns=...
 local S,L,Spec,Layers=ns.UI.Standalone,ns.Locale,ns.WorkspaceSpec,ns.WorkspaceMapLayers
 local locale={
     de={MAPL_TITLE="Kartenebenen",MAPL_HINT="Jede Zeile ist eine Ebene. Klicke auf ein Feld, um es zu ändern. Weiter unten liegende Ebenen sind vorne.",
-        MAPL_ADD="+ Ebene",MAPL_SAVE="Übernehmen",MAPL_PAGE="wie Seite",MAPL_CUSTOM="Eigene Auswahl",MAPL_FULL="Mehr als %d Ebenen gehen nicht.",
+        MAPL_ICON="Symbol",MAPL_ICON_DEFAULT="Standard",MAPL_ADD="+ Ebene",MAPL_SAVE="Übernehmen",MAPL_PAGE="wie Seite",MAPL_CUSTOM="Eigene Auswahl",MAPL_FULL="Mehr als %d Ebenen gehen nicht.",
         MAPL_RANGE_session="Sitzung",MAPL_RANGE_today="Heute",MAPL_RANGE_yesterday="Gestern",MAPL_RANGE_week="7 Tage",MAPL_RANGE_days30="30 Tage",MAPL_RANGE_all="Alles",
         TIP_MAP_LAYERS="Mehrere eigene Wege, Markierungen und Raster übereinander, jede Ebene mit eigenem Zeitraum und eigener Farbe."},
     en={MAPL_TITLE="Map layers",MAPL_HINT="Each row is a layer. Click a field to change it. Lower layers lie in front.",
-        MAPL_ADD="+ Layer",MAPL_SAVE="Apply",MAPL_PAGE="as page",MAPL_CUSTOM="Own selection",MAPL_FULL="No more than %d layers are possible.",
+        MAPL_ICON="Symbol",MAPL_ICON_DEFAULT="Default",MAPL_ADD="+ Layer",MAPL_SAVE="Apply",MAPL_PAGE="as page",MAPL_CUSTOM="Own selection",MAPL_FULL="No more than %d layers are possible.",
         MAPL_RANGE_session="Session",MAPL_RANGE_today="Today",MAPL_RANGE_yesterday="Yesterday",MAPL_RANGE_week="7 days",MAPL_RANGE_days30="30 days",MAPL_RANGE_all="All",
         TIP_MAP_LAYERS="Several trails, markers and grids on top of each other, each layer with its own period and colour."},
 }
@@ -32,7 +32,7 @@ Layers.CHOICES={
 local RANGES={false,"session","today","yesterday","week","days30","all"}
 local ALPHAS={1,0.75,0.5,0.25}
 
-local LOOK={label=true,color=true,alpha=true,hidden=true,range=true}
+local LOOK={label=true,color=true,alpha=true,hidden=true,range=true,icon=true}
 local function content(layer)
     local out={}
     for k,v in pairs(layer) do if not LOOK[k] then out[k]=v end end
@@ -56,7 +56,7 @@ end
 local dialog
 local function create()
     local Theme=ns.Theme
-    local d=S.Dialog(T("MAPL_TITLE"),560,272)
+    local d=S.Dialog(T("MAPL_TITLE"),644,272)
     local hint=Theme.CreateText(d,"GameFontHighlightSmall","muted")
     hint:SetPoint("TOPLEFT",14,-38); hint:SetPoint("RIGHT",-14,0)
     hint:SetJustifyH("LEFT"); hint:SetText(T("MAPL_HINT"))
@@ -77,6 +77,7 @@ local function create()
                 entries[#entries+1]={L.lang()=="en" and c.en or c.de,function()
                     local made=Spec.copy(c.make)
                     made.color,made.alpha,made.range=layer.color,layer.alpha,layer.range
+                    if made.kind=="points" then made.icon=layer.icon end
                     d.layers[i]=made
                     redraw()
                 end}
@@ -94,11 +95,19 @@ local function create()
         row.swatch=row.color:CreateTexture(nil,"OVERLAY")
         row.swatch:SetPoint("CENTER"); row.swatch:SetSize(44,10)
         row.alpha=button(402,60,function(layer) layer.alpha=after(ALPHAS,layer.alpha or 1) end)
-        row.up=button(468,36,function(layer)
+        row.icon=button(468,78,function(layer,self)
+            local entries={{T("MAPL_ICON_DEFAULT"),function() layer.icon=nil; redraw() end}}
+            for _,name in ipairs(ns.WorkspaceLayout.ICONS) do
+                entries[#entries+1]={T("ICON_"..name),function() layer.icon=name; redraw() end}
+            end
+            S.BoardPopup(self,entries)
+        end)
+        Theme.SetTip(row.icon,T("MAPL_ICON"))
+        row.up=button(552,36,function(layer)
             if i>1 then d.layers[i],d.layers[i-1]=d.layers[i-1],layer end
         end)
         row.up:SetLabel("^")
-        row.remove=button(510,36,function() if #d.layers>1 then table.remove(d.layers,i) end end)
+        row.remove=button(594,36,function() if #d.layers>1 then table.remove(d.layers,i) end end)
         row.remove:SetLabel("x")
         d.rows[i]=row
     end
@@ -133,6 +142,8 @@ local function create()
                 local rgb=Layers.color(layer,i)
                 row.swatch:SetColorTexture(rgb[1],rgb[2],rgb[3],1)
                 row.alpha:SetLabel(string.format("%d %%",math.floor((layer.alpha or 1)*100+0.5)))
+                row.icon:SetEnabled(layer.kind=="points")
+                row.icon:SetLabel(layer.kind=="points" and (layer.icon and T("ICON_"..layer.icon) or T("MAPL_ICON")) or "–")
                 row.up:SetEnabled(i>1)
                 row.remove:SetEnabled(#self.layers>1)
             end

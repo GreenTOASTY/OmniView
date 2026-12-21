@@ -26,29 +26,130 @@ local function path(points,stroke,width,closed) return {type="shape",role="backg
 local LOOT={{"cause","in",{"loot","loot-model"}}}
 local DONE={{"state","eq","turned-in"}}
 
+-- R4-227 follow-up: the dev1 QA import made its movable metric panels independent shapes.
+-- Recognize those panels by their imported id and original artwork. Their positions stay editable.
+function W.upgradeFarmImport(def)
+    local id=type(def)=="table" and def.id
+    if type(id)~="string" or not (id=="farmer-run-tracker-v2" or id:match("^farmer%-run%-tracker%-v2%-%d+$")) then return end
+    for _,piece in ipairs(def.canvas and def.canvas.items or {}) do
+        if piece.type=="shape" and piece.role=="shape" and piece.shape=="round" and piece.fill=="#20252d" and piece.radius==8 then
+            piece.role="decoration"
+        end
+    end
+end
+
 -- Each entry: id, titles and a function(t) -> canvas; t(german,english) picks the text.
 W.LEADS={
-    -- a sheet of paper on a wooden board
-    {id="show-farmer",de="Farmzettel",en="Farming sheet",canvas=function(t)
-        local ink,soft="#2b2116","#7a6548"
-        return {background={shape="round",color="#5a4024",border="#3a2815",borderWidth=3,radius=14},collapse=true,items={
-            box("rect",50,40,900,920,"#f4e8cc","#cbb58a",2),
-            box("circle",470,15,60,50,"#b8322a","#7d1d18",2),
-            text(100,85,800,70,t("Was bringt die Runde?","What does the round pay?"),18,ink),
-            line(100,165,900,165,soft,2),
-            text(100,185,380,45,t("Beutegold je Stunde","Loot gold per hour"),11,soft),
-            value(100,228,380,85,rate(q("money","sum","income",LOOT)),18,ink),
-            text(520,185,380,45,t("Beutewert je Stunde","Loot value per hour"),11,soft),
-            value(520,228,380,85,rate(q("loot","sum","value")),18,"#2f6b2f"),
-            text(100,330,800,45,t("Wertvollste Funde","Most valuable finds"),11,soft),
-            {type="table",x=100,y=375,w=800,h=285,query=grouped(q("loot","sum","value"),"item","value",6),color=ink,
-                columns={{show="icon",width=100},{show="key",width=560},{show="value",width=340}}},
-            line(100,680,900,680,soft,1),
-            {type="control",control="stopwatch",var="farm-run",label=t("Farmrunde","Farm run"),category=t("Farmen","Farming"),
-                x=100,y=700,w=800,h=75},
-            {type="checklist",x=100,y=790,w=800,h=150,symbols="check",color=ink,rows={
-                {text=t("Taschen leeren","Empty the bags")},{text=t("Ausrüstung reparieren","Repair gear")},{text=t("Munition auffüllen","Restock ammunition")}}},
-        }}
+    {id="show-farmer",scope="character",de="Farm-Tracker",en="Farm tracker",canvas=function(t)
+        local gold,soft,light="#e5c478","#aeb8c6","#f0f3f6"
+        local run={run="farm_run"}
+        local span={of={run}}
+        local function during(source,agg,field,where)
+            local query=q(source,agg,field,where)
+            query.range,query.span=run,span
+            return query
+        end
+        local money=during("money","sum","income",LOOT)
+        local loot=during("loot","sum","value")
+        local quantity=during("loot","sum","quantity")
+        local kills=during("kills")
+        local xp=during("xp","sum","amount")
+        local function calc(op,a,b) return {op=op,args={a,b}} end
+        local revenue=calc("add",one(money),one(loot))
+        local function hourly(f) return {op="per_hour",run=run.run,args={f}} end
+        local function perMinute(query)
+            return {op="per_minute",run=run.run,args={one(query)}}
+        end
+        local function tab(v) return {variable="farm_view",equals=v} end
+        local items={
+            {type="control",control="stopwatch",display="icons",var=run.run,category="Farm",x=24,y=19,w=505,h=78,size=19,color=light},
+            value(548,19,341,78,hourly(revenue),20,gold,"CENTER"),
+            {type="control",control="fold",var="farm_fold",x=902,y=19,w=74,h=78,style={shape="rect"}},
+            {type="control",control="cycle",display="tabs",var="farm_view",value="loot",x=24,y=379,w=952,h=65,
+                options={{label=t("Beute","Loot"),value="loot"},{label=t("Verlauf","History"),value="chart"},
+                    {label=t("Statistik","Statistics"),value="stats"},{label=t("Runden","Runs"),value="runs"}}}
+        }
+        local function put(piece,section)
+            if piece.type=="value" then piece.empty="—" end
+            if section then piece.visible=tab(section) end
+            items[#items+1]=piece
+        end
+        items[2].empty="—"
+        local function metric(x,y,w,h,label,formula,color,section)
+            local card=box("round",x,y,w,h,"#20252d",nil,nil,8)
+            card.role="decoration"
+            put(card,section)
+            put(text(x+8,y+7,w-16,38,label,12,soft,"CENTER"),section)
+            put(value(x+8,y+48,w-16,h-53,formula,23,color or light,"CENTER"),section)
+        end
+        metric(24,117,308,140,t("Gesamtertrag","Total value"),revenue,gold)
+        metric(346,117,308,140,t("XP pro Stunde","XP per hour"),hourly(one(xp)))
+        local function bags(field)
+            local query=q("raw:item.bagspace","latest",field)
+            query.range={last="all"}
+            return one(query)
+        end
+        local green="#9bcba8"
+        local card=box("round",668,117,308,140,"#20252d",nil,nil,8)
+        card.role="decoration"
+        put(card)
+        put(text(676,124,292,38,t("Taschen frei / gesamt","Bag slots free / total"),12,soft,"CENTER"))
+        put(value(697,165,102,87,bags("free"),23,green,"RIGHT"))
+        put(text(799,165,35,87,"/",19,soft,"CENTER"))
+        put(value(835,165,113,87,bags("total"),23,green,"LEFT"))
+        local function small(x,label,formula,color)
+            put(value(x,268,306,52,formula,18,color or light,"CENTER"))
+            put(text(x,319,306,42,label,12,soft,"CENTER"))
+        end
+        small(24,t("Besiegte Gegner","Kills"),one(kills))
+        small(346,t("Beutestücke","Items looted"),one(quantity))
+        small(668,t("Beutegold","Loot coins"),one(money),gold)
+        put({type="table",x=24,y=474,w=952,h=500,size=12,color=light,header=true,
+            query=grouped(S.copy(loot),"item","value",500),
+            columns={{show="icon",width=58},{show="key",title=t("Gegenstand","Item"),width=360},
+                {show="formula",title=t("Menge","Qty"),width=110,formula=one(quantity)},
+                {show="formula",title=t("Stück","Each"),width=155,formula=calc("div",one(loot),one(quantity))},
+                {show="value",title=t("Wert","Value"),width=180},{show="toggle",title=t("Modus","Mode"),width=137}},
+            toggle={states={"vendor","auction-only","none"},labels={t("NPC","NPC"),"AH","—"}}},"loot")
+        local minuteLoot=grouped(S.copy(loot),"minute","key",30)
+        local minuteMoney=grouped(S.copy(money),"minute","key",30)
+        put({type="chart",x=24,y=474,w=952,h=500,color=gold,bars=true,query=minuteLoot,
+            title=t("Ertrag je Minute · letzte 30","Value per minute · last 30"),
+            formula=calc("add",one(minuteLoot),one(minuteMoney))},"chart")
+        metric(24,474,465,170,t("Kills pro Minute","Kills per minute"),perMinute(kills),nil,"stats")
+        metric(511,474,465,170,t("Ertrag pro Kill","Value per kill"),calc("div",revenue,one(kills)),gold,"stats")
+        metric(24,662,465,170,t("Beutestücke pro Minute","Items per minute"),perMinute(quantity),nil,"stats")
+        metric(511,662,465,170,t("XP gesamt","Total XP"),one(xp),nil,"stats")
+        put(text(24,854,952,50,t("AH ohne Preis: Wert fehlt.","No auction price: value is missing."),12,soft),"stats")
+
+        local finished={{"category","eq","Farm"},{"state","eq","stopped"}}
+        local function history(agg,field)
+            local query=grouped(q("intervals",agg,field,finished),"id")
+            query.range={last="all"}
+            return one(query)
+        end
+        local function joined(query)
+            query=S.copy(query)
+            query.range,query.span={last="all"},nil
+            query.joins={{source="intervals",time="during"}}
+            query.group="link1.id"
+            return one(query)
+        end
+        local historical=calc("add_available",joined(money),joined(loot))
+        local duration=history("max","seconds")
+        local order=history("max","start").query
+        order.limit,order.sort=500,"value"
+        put({type="table",x=24,y=474,w=952,h=500,size=12,color=light,query=order,sortable=true,
+            columns={{show="formula",title=t("Datum","Date"),width=224,format="start",formula=history("max","start")},
+                {show="formula",title=t("Startgebiet","Start zone"),width=208,formula=history("latest","zone")},
+                {show="formula",title=t("Dauer","Duration"),width=145,formula=duration},
+                {show="formula",title=t("Ertrag","Value"),width=175,formula=historical},
+                {show="formula",title=t("Gold/h","Gold/h"),width=175,unit="copper/h",formula=calc("div",calc("mul",historical,{const=3600}),duration)},
+                {show="delete_interval",width=73}}},"runs")
+        return {background={shape="round",color="#15191f",border="#5c5036",borderWidth=2,radius=14},
+            buttons={shape="round",radius=5,fill="#242830",border="#514d42",text=gold,borderWidth=1,size=13,
+                active={fill="#514329"},hover={border=gold},pressed={fill="#3a3020"},disabled={text="#74777c"}},
+            collapse={keep=109},items=items}
     end},
     -- an account book: two columns, a total and the course
     {id="show-trader",de="Kontobuch",en="Account book",canvas=function(t)
@@ -142,7 +243,7 @@ W.LEADS={
 for _,lead in ipairs(W.LEADS) do
     local byLang={}
     for _,lang in ipairs({"de","en"}) do
-        byLang[lang]={omniview=S.FORMAT2,id=lead.id,title=lead[lang],view="canvas",builtin=true,
+        byLang[lang]={omniview=S.FORMAT2,id=lead.id,title=lead[lang],view="canvas",builtin=true,scope=lead.scope,
             titles={de=lead.de,en=lead.en},canvas=lead.canvas(function(de,en) return lang=="en" and en or de end)}
     end
     S.addLocalized(byLang)
@@ -178,42 +279,29 @@ for _,extra in ipairs(W.EXTRAS) do
 end
 
 -- Prepared workspaces: {library id, x, y, w, h, look?} on the 24 column grid. Owner 16.12.2026: they show the
--- range of tools: the live row is followed by longer histories and larger displays.
-local function look(shape,background,accent,area) return {shape=shape,area=area,paint=(background or accent) and {background=background,border=accent,accent=accent} or nil} end
+-- range of tools. R4-230 (owner 21.12.2026: "die hässlichen und nicht nützlichen Schaltflächen aus den Templates
+-- entfernen"): no more row of small single numbers in special shapes; the large displays fill the page.
 local AREA={area=true}
-local function starter(id,de,en,range,colors,live,items)
-    for _,place in ipairs(items) do place[3]=place[3]+7 end
-    for i,ref in ipairs(live) do
-        local shape=({"rect","octagon","round","shield"})[i]
-        local style=look(shape,colors[1],colors[2])
-        style.range="session"
-        items[#items+1]={ref,(i-1)*6,0,6,7,style}
-    end
+local function starter(id,de,en,range,items)
     return {id=id,de=de,en=en,range=range,items=items}
 end
 S.STARTERS={
-    starter("farmer","Farmer","Farmer","week",{"#3a2c10","#e0b64a"},{"active-time","loot-pieces","distance","kills"},{
-        {"show-farmer",0,0,9,20},{"pre-loot-type",9,0,8,10},{"pre-gold-hour",17,0,7,8,look("round","#3a2c10","#e0b64a")},
-        {"pre-loot-heat",9,10,8,10},{"pre-top-mobs",17,8,7,12},{"pre-map-loot",0,20,13,14,AREA},{"pre-gather-node",13,20,11,8},
-        {"active-time",13,28,6,6,look("octagon","#15303a","#5ec4d6")},{"kills",19,28,5,6,look("hexagon","#3a1518","#e2686d")}}),
-    starter("trader","Händler","Trader","week",{"#102b21","#7ddc93"},{"active-time","income","expense","net-gold"},{
+    starter("farmer","Farmer","Farmer","week",{
+        {"show-farmer",0,0,9,20},{"pre-loot-type",9,0,8,10},{"pre-top-mobs",17,0,7,20},
+        {"pre-loot-heat",9,10,8,10},{"pre-map-loot",0,20,13,14,AREA},{"pre-gather-node",13,20,11,14}}),
+    starter("trader","Händler","Trader","week",{
         {"show-trader",0,0,9,20},{"show-flow",9,0,15,10},{"pre-income-pie",9,10,8,10},{"pre-gold-day",17,10,7,10},
-        {"pre-wealth",0,20,7,8,look("octagon","#12301f","#c9a24a")},{"auction-net",7,20,6,8,look("round","#10231a","#7ddc93")},
-        {"vendor-gold",13,20,5,8},{"crafted-sales",18,20,6,8,look("hexagon","#1e2440","#8fa8ff")},{"pre-bag-items",0,28,14,10},{"show-notes",14,28,10,10}}),
-    starter("pve","PvE und Leveln","PvE and levelling","week",{"#4a1620","#ffd66b"},{"active-time","xp","kills","quests-done"},{
+        {"pre-bag-items",0,20,14,10},{"show-notes",14,20,10,10}}),
+    starter("pve","PvE und Leveln","PvE and levelling","week",{
         {"show-pve",0,0,14,10},{"pre-top-mobs",14,0,10,10},{"pre-damage-time",0,10,14,9},{"pre-damage-ability",14,10,10,9},
-        {"pre-map-kills",0,19,12,14,AREA},{"pre-xp-day",12,19,12,7},{"kills-above",12,26,6,7,look("shield","#4a1620","#d6a545")},
-        {"active-time",18,26,6,7,look("round","#15303a","#5ec4d6")}}),
-    starter("traveller","Reisender","Traveller","week",{"#12324a","#8ed6ff"},{"active-time","distance","zone-changes","current-zone"},{
-        {"show-traveller",0,0,14,12},{"current-zone",14,0,10,4},{"jumps",14,4,5,8,look("round","#12324a","#5db8e8")},
-        {"glide-time",19,4,5,8,look("octagon","#1d3b33","#79d8b4")},{"pre-map-routes",0,12,12,14},{"pre-map-speed",12,12,12,14,AREA},
-        {"zone-changes",0,26,8,10},{"pre-loot-heat",8,26,8,10},{"show-notes",16,26,8,10}}),
-    starter("collector","Sammler","Collector","week",{"#332253","#d3b9ff"},{"active-time","loot-pieces","achievements","collection-unlocks"},{
-        {"show-collector",0,0,13,14},{"pre-loot-type",13,0,11,10},{"fishing-catches",13,10,5,7,look("round","#22456b","#a9d5ff")},
-        {"achievement-points",18,10,6,7,look("shield","#5a4716","#ffdf85")},{"pre-look-latest",0,14,8,14},{"pre-gather-map",8,17,16,11,AREA},
+        {"pre-map-kills",0,19,12,14,AREA},{"pre-xp-day",12,19,12,14}}),
+    starter("traveller","Reisender","Traveller","week",{
+        {"show-traveller",0,0,14,12},{"current-zone",14,0,10,4},{"zone-changes",14,4,10,8},
+        {"pre-map-routes",0,12,12,14},{"pre-map-speed",12,12,12,14,AREA},{"pre-loot-heat",0,26,12,10},{"show-notes",12,26,12,10}}),
+    starter("collector","Sammler","Collector","week",{
+        {"show-collector",0,0,13,14},{"pre-loot-type",13,0,11,14},{"pre-look-latest",0,14,8,14},{"pre-gather-map",8,14,16,14,AREA},
         {"pre-gather-node",0,28,13,10},{"show-notes",13,28,11,10}}),
-    starter("pvp","Spieler gegen Spieler","Player versus player","week",{"#2d1f24","#ff8482"},{"active-time","players-distinct","honor-kills","deaths"},{
-        {"show-pvp",0,0,13,12},{"pre-look-target",13,0,11,12},{"pre-map-encounters",0,12,14,14,AREA},{"pvp-match-honor",14,12,10,6},
-        {"honor-kills",14,18,5,8,look("shield","#3a1518","#ff5d5d")},{"deaths",19,18,5,8,look("hexagon","#1a1d26","#a9b0bd")},
+    starter("pvp","Spieler gegen Spieler","Player versus player","week",{
+        {"show-pvp",0,0,13,12},{"pre-look-target",13,0,11,12},{"pre-map-encounters",0,12,14,14,AREA},{"pvp-match-honor",14,12,10,14},
         {"pre-death-killer",0,26,13,9},{"pre-damage-time",13,26,11,9}}),
 }

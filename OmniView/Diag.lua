@@ -79,6 +79,22 @@ function D.attach()
     while #d.entries>D.MAX do table.remove(d.entries,1) end
 end
 
+-- Keep only add-on-relative file names and line numbers. This also captures calls made by another add-on.
+function D.protectedCall(event,fn)
+    local sites={}
+    if type(debugstack)=="function" then
+        local ok,trace=pcall(debugstack,3,18,0)
+        if ok and type(trace)=="string" then
+            for file,line in trace:gmatch("AddOns[/\\]([%w_%. /\\%-]+%.lua)[^:\r\n]*:(%d+)") do
+                sites[#sites+1]=file:gsub("\\","/")..":"..line
+                if #sites==6 then break end
+            end
+        end
+    end
+    local suffix=#sites>0 and (" | "..table.concat(sites," < ")) or ""
+    D.warn("protected", "%s: %s%s",event,tostring(fn),suffix)
+end
+
 -- Lua errors -----------------------------------------------------------------------------------------
 local function ours(text) return type(text)=="string" and (text:find("AddOns[/\\]"..addonName.."[/\\]") or text:find("^"..addonName.."[/\\]")) end
 function D.capture(message)

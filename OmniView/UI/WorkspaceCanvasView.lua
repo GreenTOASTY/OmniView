@@ -27,8 +27,11 @@ local function pool(view,kind,make)
     return obj
 end
 local function resetPools(view)
-    for _,p in pairs(view.pools) do
-        for i=1,#p.list do local o=p.list[i]; if o.Hide then o:Hide() end end
+    for kind,p in pairs(view.pools) do
+        -- Retain hovered cells across refreshes. Unused cells are hidden after layout.
+        if kind~="itemTip" then
+            for i=1,#p.list do local o=p.list[i]; if o.Hide then o:Hide() end end
+        end
         p.used=0
     end
 end
@@ -63,6 +66,7 @@ local function tex(view,x,y,w,h,r,g,b,a,round)
     t:SetSize(math.max(1,w),math.max(1,h))
     t:SetVertexColor(r or 1,g or 1,b or 1,(a or 1)*(view.shade or 1))
     t:Show()
+    if view.capture then view.capture[#view.capture+1]=t end
     return t
 end
 local function line(view,x1,y1,x2,y2,width,r,g,b)
@@ -73,9 +77,10 @@ local function line(view,x1,y1,x2,y2,width,r,g,b)
     l:SetStartPoint("TOPLEFT",view.layer,x1,-y1)
     l:SetEndPoint("TOPLEFT",view.layer,x2,-y2)
     l:Show()
+    if view.capture then view.capture[#view.capture+1]=l end
     return l
 end
-local function text(view,x,y,w,h,value,size,r,g,b,align,fit)
+local function text(view,x,y,w,h,value,size,r,g,b,align,fit,font,outline)
     local fs=pool(view,"text",function()
         local f=view.layer:CreateFontString(nil,"OVERLAY","GameFontHighlight")
         f:SetWordWrap(true)
@@ -84,7 +89,9 @@ local function text(view,x,y,w,h,value,size,r,g,b,align,fit)
     fs:ClearAllPoints()
     fs:SetPoint("TOPLEFT",view.layer,"TOPLEFT",x,-y)
     fs:SetSize(math.max(1,w),math.max(1,h))
-    if fs.SetFont and ns.WorkspaceChrome and ns.WorkspaceChrome.FONT_TEXT then fs:SetFont(ns.WorkspaceChrome.FONT_TEXT,size or 12,"") end
+    if fs.SetFont and ns.WorkspaceChrome and ns.WorkspaceChrome.FONT_TEXT then
+        fs:SetFont(font=="head" and ns.WorkspaceChrome.FONT_HEAD or ns.WorkspaceChrome.FONT_TEXT,size or 12,outline and "OUTLINE" or "")
+    end
     fs:SetJustifyH(align or "LEFT"); fs:SetJustifyV("MIDDLE")
     fs:SetTextColor(r,g,b,1)
     if fs.SetTextScale and rawget(fs,"canvasScaled") then
@@ -112,8 +119,16 @@ local function button(view,x,y,w,h,onClick)
         if f.RegisterForClicks then f:RegisterForClicks("LeftButtonDown","RightButtonUp") end
         f.icon=f:CreateTexture(nil,"OVERLAY")
         f.icon:SetAllPoints()
+        -- R4-227: a styled button changes its look under the mouse and while pressed, without a redraw
+        if f.HookScript then
+            for _,event in ipairs({"OnEnter","OnLeave","OnMouseDown","OnMouseUp"}) do
+                f:HookScript(event,function(self) local paint=rawget(self,"ovPaint"); if paint then paint(event) end end)
+            end
+        end
         return f
     end)
+    bt.ovPaint=nil
+    bt.ovTip=nil
     bt:ClearAllPoints()
     bt:SetPoint("TOPLEFT",view.layer,"TOPLEFT",x,-y)
     bt:SetSize(math.max(1,w),math.max(1,h))
@@ -127,6 +142,61 @@ local function button(view,x,y,w,h,onClick)
     bt.icon:Hide()
     bt:Show()
     return bt
+end
+
+local function hideItemTip(frame)
+    local tip=GameTooltip
+    if tip and tip.GetOwner and tip:GetOwner()==frame then tip:Hide() end
+end
+
+local function showItemTip(frame)
+    local tip=GameTooltip
+    if not (tip and tip.SetOwner and tip.SetHyperlink) then return end
+    local link=ns.WorkspaceProvider.itemLink(frame.itemID,frame.variantRef)
+    ns.Theme.AnchorTooltip(frame)
+    local base="item:"..frame.itemID
+    if (link and pcall(tip.SetHyperlink,tip,link)) or pcall(tip.SetHyperlink,tip,base) then
+        tip:Show()
+    else
+        tip:Hide()
+    end
+end
+
+-- Item cells always use native mouseover. Keep hit frames separate from clickable table controls.
+local function itemTip(view,x,y,w,h,id,variant)
+    local frame=pool(view,"itemTip",function()
+        local f=CreateFrame("Frame",nil,view.layer)
+        f:EnableMouse(true)
+        if f.SetMouseClickEnabled then f:SetMouseClickEnabled(false) end
+        f:SetScript("OnEnter",showItemTip)
+        f:SetScript("OnLeave",hideItemTip)
+        f:SetScript("OnHide",hideItemTip)
+        f:SetScript("OnMouseWheel",function(_,delta)
+            local wheel=view.wheel
+            local handler=wheel and wheel:GetScript("OnMouseWheel")
+            if handler then handler(wheel,delta) end
+        end)
+        return f
+    end)
+    local changed=rawget(frame,"itemID")~=id or rawget(frame,"variantRef")~=variant
+    frame.itemID,frame.variantRef=id,variant
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT",view.layer,"TOPLEFT",x,-y)
+    frame:SetSize(w,h)
+    if frame.EnableMouseWheel then frame:EnableMouseWheel(view.wheel and view.wheel:IsShown() or false) end
+    frame:Show()
+    if GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner()==frame then
+        if not frame:IsMouseOver() then hideItemTip(frame)
+        elseif changed then showItemTip(frame) end
+    end
+end
+
+local function finishSlots(slots)
+    for _,slot in pairs(slots) do
+        if not slot.placed then slot.layer:Hide() end
+        local tips=slot.pools.itemTip
+        if tips then for i=tips.used+1,#tips.list do tips.list[i]:Hide() end end
+    end
 end
 
 -- QA-132 (owner 17.12.2026): a text, a line of a checklist or a free table is changed right where it stands, on the
@@ -204,18 +274,184 @@ local function polyline(view,pts,closed,width,r,g,b)
     if closed and #pts>2 then line(view,pts[#pts][1],pts[#pts][2],pts[1][1],pts[1][2],width,r,g,b) end
 end
 -- Non-overlapping strips keep transparent corners at the same opacity as the centre.
-local function roundFill(view,x,y,w,h,radius,r,g,b)
+local function roundFill(view,x,y,w,h,radius,r,g,b,a)
     local rr=math.min(radius,w/2,(h-1)/2)
-    if rr<1 then return tex(view,x,y,w,h,r,g,b) end
-    if h-2*rr>=1 then tex(view,x,y+rr,w,h-2*rr,r,g,b) end
+    if rr<1 then return tex(view,x,y,w,h,r,g,b,a) end
+    if h-2*rr>=1 then tex(view,x,y+rr,w,h-2*rr,r,g,b,a) end
     local count=math.min(10,math.floor(rr))
     local band=rr/count
     for i=0,count-1 do
         local dy=rr-(i+0.5)*band
         local inset=rr-math.sqrt(rr*rr-dy*dy)
-        tex(view,x+inset,y+i*band,w-2*inset,band,r,g,b)
-        tex(view,x+inset,y+h-(i+1)*band,w-2*inset,band,r,g,b)
+        tex(view,x+inset,y+i*band,w-2*inset,band,r,g,b,a)
+        tex(view,x+inset,y+h-(i+1)*band,w-2*inset,band,r,g,b,a)
     end
+end
+
+-- R4-227 (owner 21.12.2026): buttons with their own look. Symbols are vector figures in 0..1 of a square.
+local ICON_POLY={
+    play={0.2,0.1, 0.9,0.5, 0.2,0.9},
+    up={0.1,0.75, 0.5,0.25, 0.9,0.75},
+    down={0.1,0.25, 0.9,0.25, 0.5,0.75},
+    left={0.75,0.1, 0.75,0.9, 0.25,0.5},
+    right={0.25,0.1, 0.75,0.5, 0.25,0.9},
+}
+local ICON_BARS={
+    pause={{0.18,0.12,0.24,0.76},{0.58,0.12,0.24,0.76}},
+    stop={{0.15,0.15,0.7,0.7}},
+    menu={{0.1,0.18,0.8,0.12},{0.1,0.44,0.8,0.12},{0.1,0.7,0.8,0.12}},
+    plus={{0.1,0.44,0.8,0.12},{0.44,0.1,0.12,0.8}},
+    minus={{0.1,0.44,0.8,0.12}},
+}
+local function fillPoly(view,flat,x,y,w,h,r,g,b,a)
+    local F=ns.WorkspaceFreeform
+    if not (F and F.spans) then return end
+    for _,span in ipairs(F.spans(flat,math.max(4,math.min(24,math.floor(h))))) do
+        tex(view,x+span.l*w,y+span.t*h,(span.r-span.l)*w,(span.b-span.t)*h+0.5,r,g,b,a)
+    end
+end
+V.ICON_NAMES={}
+function V.icon(view,name,x,y,side,r,g,b)
+    local lw=math.max(1,side/8)
+    if ICON_POLY[name] then fillPoly(view,ICON_POLY[name],x,y,side,side,r,g,b)
+    elseif ICON_BARS[name] then
+        for _,bar in ipairs(ICON_BARS[name]) do tex(view,x+bar[1]*side,y+bar[2]*side,bar[3]*side,bar[4]*side,r,g,b) end
+    elseif name=="record" or name=="dot" then
+        local d=name=="dot" and side*0.4 or side*0.7
+        tex(view,x+(side-d)/2,y+(side-d)/2,d,d,r,g,b,1,true)
+    elseif name=="check" then
+        line(view,x+side*0.12,y+side*0.55,x+side*0.4,y+side*0.82,lw*1.4,r,g,b)
+        line(view,x+side*0.4,y+side*0.82,x+side*0.9,y+side*0.18,lw*1.4,r,g,b)
+    elseif name=="cross" then
+        line(view,x+side*0.18,y+side*0.18,x+side*0.82,y+side*0.82,lw*1.4,r,g,b)
+        line(view,x+side*0.82,y+side*0.18,x+side*0.18,y+side*0.82,lw*1.4,r,g,b)
+    elseif name=="reset" then
+        local pts={}
+        for s=0,10 do
+            local a=math.rad(-60+s*30)
+            pts[#pts+1]={x+side/2+math.cos(a)*side*0.36,y+side/2+math.sin(a)*side*0.36}
+        end
+        polyline(view,pts,false,lw,r,g,b)
+        local tip=pts[#pts]
+        fillPoly(view,{0,0, 1,0.5, 0,1},tip[1]-side*0.06,tip[2]-side*0.26,side*0.26,side*0.26,r,g,b)
+    elseif name=="trash" then
+        polyline(view,{{x+side*0.25,y+side*0.3},{x+side*0.75,y+side*0.3},{x+side*0.7,y+side*0.9},{x+side*0.3,y+side*0.9}},true,lw,r,g,b)
+        tex(view,x+side*0.15,y+side*0.18,side*0.7,lw,r,g,b)
+        tex(view,x+side*0.4,y+side*0.08,side*0.2,side*0.1,r,g,b)
+    elseif name=="star" then
+        fillPoly(view,ns.WorkspaceParts.POLYGONS.star,x,y,side,side,r,g,b)
+    end
+end
+local function dim(r,g,b) return r*0.45+0.12,g*0.45+0.12,b*0.45+0.12 end
+-- One button. o: {style, fallback (canvas.buttons), active, disabled, label, icon, size, k, r,g,b, align, onClick}.
+-- Without any style it looks as before: an outlined rounded box with its text.
+function V.styledButton(view,x,y,w,h,o)
+    local K=ns.WorkspaceControls
+    local style,fallback=o.style,o.fallback
+    local k=o.k or 1
+    local function lookOf(hover,down)
+        return K.look(style,fallback,{active=o.active,disabled=o.disabled,hover=hover,pressed=down and hover})
+    end
+    local look=lookOf(false,false)
+    -- does any state bring a fill? then the fill is laid down once and only its colour changes
+    local anyFill=look.fill~=nil
+    for _,name in ipairs(K.LOOKS) do
+        local own,base=style and style[name],fallback and fallback[name]
+        if (own and own.fill) or (base and base.fill) then anyFill=true end
+    end
+    if o.active and not anyFill and not ((style and style.active) or (fallback and fallback.active)) then anyFill=true end
+    local shapeName=look.shape or "round"
+    local radius=shapeName=="pill" and h/2 or (look.radius or 4)*k
+    local bw=look.borderWidth and look.borderWidth*k or 1.5
+    local fills,borders,marks={},{},{}
+    local saved=view.capture
+    if anyFill and shapeName~="none" then
+        view.capture=fills
+        if shapeName=="circle" then tex(view,x,y,w,h,1,1,1,1,true)
+        elseif shapeName=="rect" then tex(view,x,y,w,h,1,1,1)
+        else roundFill(view,x,y,w,h,radius,1,1,1) end
+    end
+    if bw>0 and shapeName~="none" then
+        view.capture=borders
+        local pts=shapeName=="circle" and ellipse(x,y,w,h) or shapeName=="rect" and {{x,y},{x+w,y},{x+w,y+h},{x,y+h}} or roundOutline(x,y,w,h,radius)
+        polyline(view,pts,true,math.max(1,bw),1,1,1)
+    end
+    local label=o.label or ""
+    local icon=look.icon or o.icon
+    local show=look.show or o.show or (icon and (label~="" and "both" or "icon")) or "text"
+    if not icon and not look.show then show="text" end
+    local size=look.size and math.max(6,math.floor(look.size*k+0.5)) or o.size or 12
+    local fs
+    if show~="text" then
+        local side=math.max(4,math.min(h*0.6,w*0.6,size*1.25))
+        local ix=show=="icon" and x+(w-side)/2 or x+math.max(4*k,(h-side)/2)
+        local function collect(name)
+            if name and not marks[name] then
+                marks[name]={}
+                view.capture=marks[name]
+                V.icon(view,name,ix,y+(h-side)/2,side,1,1,1)
+            end
+        end
+        collect(icon)
+        for _,state in ipairs(K.LOOKS) do
+            collect(style and style[state] and style[state].icon)
+            collect(fallback and fallback[state] and fallback[state].icon)
+        end
+        view.capture=saved
+        if show=="both" then
+            local tx=ix+side+4*k
+            fs=text(view,tx,y,math.max(1,x+w-tx-4*k),h,label,size,1,1,1,o.align or "LEFT",true,look.font,look.outline)
+        end
+    else
+        fs=text(view,x+4*k,y,math.max(1,w-8*k),h,label,size,1,1,1,o.align or "CENTER",true,look.font,look.outline)
+    end
+    view.capture=saved
+    local bt=button(view,x,y,w,h,o.disabled and function() end or o.onClick)
+    -- a symbol without text explains itself by its label
+    if show=="icon" and label~="" and ns.Theme and ns.Theme.SetTip then ns.Theme.SetTip(bt,label) end
+    local function paint(l)
+        local tr,tg,tb=o.r or 1,o.g or 1,o.b or 1
+        if l.text then tr,tg,tb=rgb(l.text) end
+        local br,bgc,bb=tr,tg,tb
+        if l.border then br,bgc,bb=rgb(l.border) end
+        local fr,fg,fb,fa=tr,tg,tb,0
+        if l.fill then fr,fg,fb=rgb(l.fill); fa=1
+        elseif o.active and not ((style and style.active) or (fallback and fallback.active)) then fa=0.22 end
+        if o.disabled and not ((style and style.disabled) or (fallback and fallback.disabled)) then
+            tr,tg,tb=dim(tr,tg,tb); br,bgc,bb=dim(br,bgc,bb); fr,fg,fb=dim(fr,fg,fb)
+        end
+        for _,t in ipairs(fills) do t:SetVertexColor(fr,fg,fb,fa) end
+        for _,l2 in ipairs(borders) do l2:SetColorTexture(br,bgc,bb,1) end
+        local shown=l.icon or o.icon
+        for name,all in pairs(marks) do
+            for _,m in ipairs(all) do
+                if name~=shown then m:Hide()
+                else
+                    if m.SetStartPoint then m:SetColorTexture(tr,tg,tb,1)
+                    else m:SetVertexColor(tr,tg,tb,1) end
+                    m:Show()
+                end
+            end
+        end
+        bt.iconName=show~="text" and shown or nil
+        if fs then fs:SetTextColor(tr,tg,tb,1) end
+    end
+    local hover=bt.IsMouseOver and bt:IsMouseOver() or false
+    local down=false
+    paint(lookOf(hover,false))
+    local live=false
+    for _,name in ipairs({"hover","pressed"}) do
+        if (style and style[name]) or (fallback and fallback[name]) then live=true end
+    end
+    if live then
+        bt.ovPaint=function(event)
+            if event=="OnEnter" then hover=true elseif event=="OnLeave" then hover,down=false,false
+            elseif event=="OnMouseDown" then down=true elseif event=="OnMouseUp" then down=false end
+            paint(lookOf(hover,down))
+        end
+    end
+    bt.look,bt.label,bt.active,bt.disabled=look,label,o.active or nil,o.disabled or nil
+    return bt
 end
 
 -- R4-67 (owner 14.12.2026): text, corners and lines scale with the element, so shrinking the whole
@@ -333,6 +569,8 @@ function V.figure(self,index,p,x,y,w,h,ctx)
 end
 
 -- R4-35: a control: tick box, stepping button, number with minus and plus, text field, "now" button
+-- R4-227: every button follows the piece's "style" over the surface's "buttons"; "display" lays a control out
+-- differently (switch as a button, cycle as tabs, stopwatch with symbols); "fold" folds the surface.
 function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
     local ctx,K=self.context,ns.WorkspaceControls
     local S=ns.UI and ns.UI.Standalone
@@ -344,14 +582,18 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         local idle=p.control=="now" and S and S.SetFooter and K.idle(rawget(self.card,"def") or ctx.def,ctx.ws)
         if idle and idle.var==p.var then S.SetFooter(ns.Locale.get("CTRL_IDLE",p.label or p.var)) end
     end end
-    local function box(bx,by,bw,bh,label,onClick,align)
-        polyline(v,roundOutline(bx,by,bw,bh,4*k),true,1.5,r,g,b)
-        text(v,bx+4*k,by,math.max(1,bw-8*k),bh,label,size,r,g,b,align or "CENTER",true)
-        return button(v,bx,by,bw,bh,onClick)
+    local fallback=self.canvas and self.canvas.buttons
+    local function box(bx,by,bw,bh,label,onClick,align,more)
+        local o={style=p.style,fallback=fallback,label=label,onClick=onClick,align=align,size=size,k=k,r=r,g=g,b=b}
+        for key,val in pairs(more or {}) do o[key]=val end
+        return V.styledButton(v,bx,by,bw,bh,o)
     end
+    local de=ns.Locale.lang()=="de"
     local label=p.label or ""
-    local bt,minus,plus
-    if p.control=="switch" then
+    local bt,minus,plus,tabs
+    if p.control=="switch" and p.display=="button" then
+        bt=box(x,y,w,h,label,press(),p.align,{active=value==true})
+    elseif p.control=="switch" then
         local side=math.max(6,math.min(h-2,size+4))
         local by=y+(h-side)/2
         polyline(v,{{x,by},{x+side,by},{x+side,by+side},{x,by+side}},true,1.5,r,g,b)
@@ -361,31 +603,68 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         end
         text(v,x+side+6*k,y,w-side-6*k,h,label,size,r,g,b,"LEFT",true)
         bt=button(v,x,y,w,h,press())
+    elseif p.control=="cycle" and p.display=="tabs" then
+        -- all options side by side; the chosen one is marked
+        local n=#p.options
+        local gap=math.min(4*k,w/(n*8))
+        local tw=(w-gap*(n-1))/n
+        tabs={}
+        for i,o in ipairs(p.options) do
+            local chosen=o.value==value
+            tabs[i]=box(x+(i-1)*(tw+gap),y,tw,h,o.label,function()
+                if K.set(ctx.ws,p,o.value)~=nil or o.value==nil then redraw() end
+            end,"CENTER",{active=chosen,icon=o.icon})
+        end
+        bt=tabs[1]
     elseif p.control=="cycle" then
         local name=K.optionLabel(p,value)
-        bt=box(x,y,w,h,label~="" and label..": "..name or name,press(),p.align)
+        local icon
+        for _,o in ipairs(p.options) do if o.value==value then icon=o.icon end end
+        bt=box(x,y,w,h,label~="" and label..": "..name or name,press(),p.align,{icon=icon})
     elseif p.control=="now" then
-        local at=value and (date or os.date)(ns.Locale.lang()=="de" and "%d.%m. %H:%M" or "%m/%d %H:%M",value)
+        local at=value and (date or os.date)(de and "%d.%m. %H:%M" or "%m/%d %H:%M",value)
         bt=box(x,y,w,h,at and label.." · "..at or label,press(),p.align)
+    elseif p.control=="fold" then
+        local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
+        local tip=label~="" and label or (de and (folded and "Aufklappen" or "Einklappen") or (folded and "Open" or "Fold up"))
+        local more={active=not folded}
+        more.icon,more.show="menu","icon"
+        bt=box(x,y,w,h,tip,function()
+            ns.WorkspaceCanvas.setCollapsed(ctx.item,not ns.WorkspaceCanvas.collapsed(ctx.item))
+            redraw()
+        end,p.align,more)
+        if label=="" and not (p.style and p.style.icon) then bt.label=tip end
     elseif p.control=="stopwatch" then
         -- R4-148 i: running time, then Start or Pause/Resume, then Stop, all on the surface
         local I=ns.WorkspaceIntervals
         local run=K.watchRun(p)
-        local de=ns.Locale.lang()=="de"
         local secs=run and I and I.measure(run) or 0
         local clock=string.format("%d:%02d:%02d",math.floor(secs/3600),math.floor(secs/60)%60,math.floor(secs)%60)
         if run and run.state=="paused" then clock=clock..(de and " (Pause)" or " (paused)") end
         local function act(which) return function() if K.watch(p,which) then redraw() end end end
-        local tw=w*0.45
-        text(v,x,y,tw-4*k,h,label~="" and label.." "..clock or clock,size,r,g,b,"LEFT",true)
-        local bw=(w-tw-4*k)/2
         local first,which
         if not run then first,which=de and "Start" or "Start","start"
         elseif run.state=="running" then first,which=de and "Pause" or "Pause","pause"
         else first,which=de and "Weiter" or "Resume","resume" end
-        bt=box(x+tw,y,bw,h,first,act(which))
-        plus=box(x+tw+bw+4*k,y,bw,h,de and "Stopp" or "Stop",act("stop"))
-        if run and run.state=="running" then self.ticking=true end
+        local running=run and run.state=="running" or false
+        if p.display=="icons" then
+            -- R4-227: [play/pause] clock [stop], the bar of a farm tracker
+            local side=math.min(h,w*0.22)
+            bt=box(x,y+(h-side)/2,side,side,first,act(which),nil,{icon=running and "pause" or "play",active=running,show="icon"})
+            plus=box(x+w-side,y+(h-side)/2,side,side,de and "Stopp" or "Stop",act("stop"),nil,{icon="stop",disabled=not run,show="icon"})
+            local tx=x+side+6*k
+            local look=K.look(p.style,fallback,{})
+            local tr,tg,tb=r,g,b
+            if look.text then tr,tg,tb=rgb(look.text) end
+            text(v,tx,y,math.max(1,x+w-side-6*k-tx),h,label~="" and label.." "..clock or clock,size,tr,tg,tb,p.align or "LEFT",true,look.font,look.outline)
+        else
+            local tw=w*0.45
+            text(v,x,y,tw-4*k,h,label~="" and label.." "..clock or clock,size,r,g,b,"LEFT",true)
+            local bw=(w-tw-4*k)/2
+            bt=box(x+tw,y,bw,h,first,act(which),nil,{active=running})
+            plus=box(x+tw+bw+4*k,y,bw,h,de and "Stopp" or "Stop",act("stop"),nil,{disabled=not run})
+        end
+        if running then self.ticking=true end
     else
         local fw=label~="" and w*0.55 or w
         if label~="" then text(v,x,y,w-fw-4*k,h,label,size,r,g,b,"LEFT",true) end
@@ -401,7 +680,7 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         end
         bt=box(fx+side,y,fw-2*side,h,value~=nil and value~="" and tostring(value) or "…",edit,side==0 and "LEFT" or nil)
     end
-    self.drawn[#self.drawn+1]={index=index,control=p,button=bt,minus=minus,plus=plus}
+    self.drawn[#self.drawn+1]={index=index,control=p,button=bt,minus=minus,plus=plus,tabs=tabs}
 end
 
 -- one draw of the whole surface. ctx: {item, range, scope, defs, format(unit,v), label(field,key), redraw(),
@@ -471,7 +750,7 @@ function V:layout(parts,W,H)
     resetPools(self)
     for _,slot in pairs(self.slots) do
         resetPools(slot)
-        slot.layer:Hide()
+        slot.placed=false
         if slot.wheel then slot.wheel:Hide() end
     end
     self.drawn={}
@@ -486,9 +765,16 @@ function V:layout(parts,W,H)
     self.pieceBackground={}
     for _,f in pairs(self.figures or {}) do f.frame:Hide() end
     if self.fold then self.fold:Hide() end
-    if type(canvas)~="table" then return end
+    self.band=nil
+    if type(canvas)~="table" then finishSlots(self.slots); return end
     -- R4-148 i: folded up, only the small arrow stays
+    -- R4-227: with "keep" the band at the top stays, with its pieces; a fold button of its own replaces the arrow
     if canvas.collapse then
+        local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
+        local keep=ns.WorkspaceCanvas.keep(canvas)
+        self.band=folded and keep or nil
+    end
+    if canvas.collapse and not ns.WorkspaceCanvas.ownFold(canvas) then
         local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
         if not self.fold then
             local f=CreateFrame("Button",nil,self.parent)
@@ -513,8 +799,8 @@ function V:layout(parts,W,H)
             ns.Theme.SetTip(f,ns.Locale.lang()=="de" and (folded and "Aufklappen" or "Einklappen") or (folded and "Open" or "Fold up"))
         end
         f:Show()
-        if folded then return end
     end
+    if canvas.collapse and ns.WorkspaceCanvas.collapsed(ctx.item) and not self.band then finishSlots(self.slots); return end
     local Cv,Q=ns.WorkspaceCanvas,ns.WorkspaceQuery
     W,H=math.max(1,W or 1),math.max(1,H or 1)
     local sx,sy=W/1000,H/1000
@@ -524,13 +810,16 @@ function V:layout(parts,W,H)
     local ranks=parts and (parts.ranks or P.ranks(parts,P.ids("canvas",parts))) or {chart=0}
     self.layer:SetFrameLevel(P.level(self.card,ranks,"chart"))
     local bg=canvas.background
-    local hideBackground=(parts and parts.bgHidden) or (area and area.hide)
+    local band=self.band
+    local hideBackground=(parts and parts.bgHidden and not (band and parts.foldedBg)) or (area and area.hide)
+    -- folded to a band: the paper ends below the band
+    local BH=band and math.max(1,H*band/1000) or H
     if bg and bg.shape~="none" and not hideBackground then
         local r,g,b=rgb(bg.color,"card")
-        if bg.shape=="round" then roundFill(self,0,0,W,H,(bg.radius or 16)*k,r,g,b) else tex(self,0,0,W,H,r,g,b) end
+        if bg.shape=="round" then roundFill(self,0,0,W,BH,(bg.radius or 16)*k,r,g,b) else tex(self,0,0,W,BH,r,g,b) end
         if bg.border and (bg.borderWidth or 1)>0 then
             local br,bgc,bb=rgb(bg.border)
-            local pts=bg.shape=="round" and roundOutline(0,0,W,H,(bg.radius or 16)*k) or {{0,0},{W,0},{W,H},{0,H}}
+            local pts=bg.shape=="round" and roundOutline(0,0,W,BH,(bg.radius or 16)*k) or {{0,0},{W,0},{W,BH},{0,BH}}
             polyline(self,pts,true,math.max(1,(bg.borderWidth or 1)*k),br,bgc,bb)
         end
     end
@@ -538,7 +827,7 @@ function V:layout(parts,W,H)
     -- background first, then the building blocks on top (opaque)
     if not hideBackground then
         for _,p in ipairs(canvas.items or {}) do
-            if p.type=="shape" and p.role~="shape" then shape(self,p,W,H) end
+            if p.type=="shape" and not P.editablePiece(p) and (not band or Cv.inBand(p,band)) then shape(self,p,W,H) end
         end
     end
     self.shade=1
@@ -547,10 +836,11 @@ function V:layout(parts,W,H)
         local own=parts and parts.pieces and parts.pieces[index]
         local wheel=self.wheels[index] or {}
         self.wheels[index]=wheel
-        local separate=p.type~="shape" or p.role=="shape"
+        local separate=(p.type~="shape" or P.editablePiece(p)) and not (hideBackground and p.role=="decoration")
         -- R4-35: shown only while its condition holds (collapsible sections, modes)
         if p.visible and not ns.WorkspaceConditions.eval(p.visible,{defs=ctx.defs,range=ctx.range,scope=ctx.scope,
             workspace=ns.WorkspaceControls.owner(ctx.ws),def=ctx.def}) then separate=false end
+        if band and not Cv.inBand(p,band) then separate=false end
         if separate and not (own and own.hide) then
             if not v then
                 v={card=self.card,pools={},layer=CreateFrame("Frame",nil,self.parent)}
@@ -561,12 +851,13 @@ function V:layout(parts,W,H)
             if v.layer:GetParent()~=container then v.layer:SetParent(container) end
             v.layer:SetFrameLevel(P.level(self.card,ranks,"p"..index)+(ranks["p"..index] and 0 or 2*index))
             v.layer:Show()
+            v.placed=true
         end
         local x,y,w,h=(p.x or 0)*sx,(p.y or 0)*sy,(p.w or 0)*sx,(p.h or 0)*sy
         if own then x,y,w,h=own.x-ox,own.y-oy,math.max(1,own.w),math.max(1,own.h) end
         local r,g,b=rgb(own and own.color or p.color,"text")
         local background
-        if own and not own.hide and own.bg and not own.bgHidden and p.type~="shape" then
+        if separate and not hideBackground and own and not own.hide and own.bg and not own.bgHidden and p.type~="shape" then
             local br,bgc,bb=rgb(own.bg)
             background=tex(v,x,y,w,h,br,bgc,bb)
             self.pieceBackground[index]={texture=background,layer=v.layer}
@@ -597,10 +888,17 @@ function V:layout(parts,W,H)
         elseif p.type=="value" then
             local res=ctx.results[index] or Q.evaluate(p.formula,ctx.defs,ctx.range,ctx.scope)
             ctx.results[index]=res
-            local unit=ns.WorkspaceChange.unit(p.formula,p.unit or res.unit)
-            local value=ctx.valueText and ctx.valueText(unit,res) or ctx.format(unit,res.value)
-            if p.barMax and type(res.value)=="number" and res.value==res.value then
-                local fill=math.max(0,math.min(1,res.value/p.barMax))
+            local unit=ns.WorkspaceChange.unit(p.formula,Q.displayUnit(res.unit,p.unit))
+            local value=res.value==nil and res.status~="indexing" and p.empty or (ctx.valueText and ctx.valueText(unit,res) or ctx.format(unit,res.value))
+            local target=p.barMax
+            if type(target)=="table" then
+                local key="barMax:"..index
+                local goal=ctx.results[key] or Q.evaluate(target,ctx.defs,ctx.range,ctx.scope)
+                ctx.results[key]=goal
+                target=goal.value
+            end
+            if type(target)=="number" and target>0 and target<=1e15 and type(res.value)=="number" and res.value==res.value then
+                local fill=math.max(0,math.min(1,res.value/target))
                 tex(v,x,y,w,h,r,g,b,0.12)
                 if fill>0 then tex(v,x,y,w*fill,h,r,g,b,0.4) end
             end
@@ -634,7 +932,7 @@ function V:layout(parts,W,H)
                 if #rows>1 then text(v,x+w/2,bottom,w/2,lh,tostring(rows[#rows].key),fsz(10),r,g,b,"RIGHT") end
             end
         elseif p.type=="chart" then
-            local res=ctx.results[index] or Q.run(p.query,ctx.range,ctx.scope)
+            local res=ctx.results[index] or Cv.chart(p,ctx.defs,ctx.range,ctx.scope)
             ctx.results[index]=res
             local rows=res.rows or {}
             local lo,hi
@@ -684,6 +982,10 @@ function V:layout(parts,W,H)
                 local zero=y+4+(h-8)*top/span
                 for i,row in ipairs(rows) do
                     local height=(h-8)*math.abs(tonumber(row.value) or 0)/span
+                    if p.formula and row.value~=nil and slot>0 and ns.Theme and ns.Theme.SetTip then
+                        local tip=ctx.label(p.query.group,row.key,p.query.source).." · "..ctx.format(res.unit,row.value)
+                        ns.Theme.SetTip(button(v,x+4+(i-1)*slot,y,slot,h,function() end),tip)
+                    end
                     if height>0 then
                         local below=(tonumber(row.value) or 0)<0
                         tex(v,x+4+(i-1)*slot+gap/2,below and zero or zero-height,math.max(slot-gap,1),math.max(height,1),cr,cg,cb,1)
@@ -764,6 +1066,9 @@ function V:layout(parts,W,H)
             end
             local rows=result.rows
             local cols=result.columns or p.columns
+            if p.sortable and wheel.sort and cols[wheel.sort] then
+                rows=Cv.sortedRows(rows,cols[wheel.sort],wheel.sort,wheel.descending)
+            end
             local head=(p.header or p.pivot) and 1 or 0
             local rowH,fit=rowPitch(h,#rows+head,fsz(12)+1,fsz(13)+4)
             rowH=math.min(rowH,fsz(13)+10)
@@ -782,7 +1087,18 @@ function V:layout(parts,W,H)
                         elseif c.total then title=ns.Locale.lang()=="de" and "Gesamt" or "Total"
                         else title=ctx.label(p.pivot,c.key,p.query.source) end
                     end
-                    if cx[n] then text(v,cx[n][1]+3,top,cx[n][2]-6,rowH,title,fsz(12),r,g,b,"LEFT") end
+                    if cx[n] then
+                        if p.sortable and title~="" and (c.show=="key" or c.show=="value" or c.show=="formula") then
+                            local active=wheel.sort==n
+                            local label=title..(active and (wheel.descending and " ↓" or " ↑") or "")
+                            V.styledButton(v,cx[n][1],top,cx[n][2],rowH,{style=p.style,fallback=canvas.buttons,label=label,
+                                size=fsz(12),k=k,r=r,g=g,b=b,active=active,align="LEFT",onClick=function()
+                                    wheel.descending=not active or not wheel.descending
+                                    wheel.sort,wheel.offset=n,0
+                                    again()
+                                end})
+                        else text(v,cx[n][1]+3,top,cx[n][2]-6,rowH,title,fsz(12),r,g,b,"LEFT",true) end
+                    end
                 end
                 top=top+rowH
                 line(v,x,top,x+w,top,1.5,r,g,b)
@@ -790,6 +1106,15 @@ function V:layout(parts,W,H)
             for n=2,#cols do if cx[n] then line(v,cx[n][1],y,cx[n][1],top+shown*rowH,1,r,g,b) end end
             for i=offset+1,offset+shown do
                 local row=rows[i]
+                local group=p.query.group
+                local itemID,variantRef
+                if group=="item" or group=="itemID" then itemID,variantRef=row.key,row.variantRef
+                elseif group=="variantRef" then
+                    variantRef=row.key
+                    local variant=ns.WorkspaceProvider.state.variants[variantRef]
+                    itemID=variant and variant.item
+                end
+                if type(itemID)~="number" or itemID<=0 then itemID=nil end
                 local ry=top+(i-1-offset)*rowH
                 for n,c in ipairs(cols) do
                     local cxn,cw=0,0
@@ -799,16 +1124,39 @@ function V:layout(parts,W,H)
                         -- item icon of the row (group item), like the sketch's bag icons
                         local side=math.min(rowH-4,cw-4)
                         local ask=C_Item and rawget(C_Item,"GetItemIconByID") or GetItemIcon
-                        local icon=type(ask)=="function" and type(row.key)=="number" and ask(row.key) or nil
+                        local icon=type(ask)=="function" and itemID and ask(itemID) or nil
                         if icon and side>4 then
                             local t=tex(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side)
                             t:SetTexture(icon); t:SetVertexColor(1,1,1,1)
+                            itemTip(v,cxn,ry,cw,rowH,itemID,variantRef)
                         end
                     elseif c.show=="key" then
-                        text(v,cxn+3,ry,cw-6,rowH,ctx.label(p.query.group,row.key,p.query.source),fsz(12),r,g,b,"LEFT")
+                        local label=ctx.label(p.query.group,row.key,p.query.source)
+                        text(v,cxn+3,ry,cw-6,rowH,label,fsz(12),r,g,b,"LEFT")
+                        if itemID then itemTip(v,cxn,ry,cw,rowH,itemID,variantRef) end
                     elseif c.show=="formula" then
                         local value=row.cells and row.cells[n]
-                        text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,result.units[n]),value) or "–",fsz(12),r,g,b,"RIGHT")
+                        if c.format=="start" and type(value)=="number" then
+                            local de=ns.Locale.lang()=="de"
+                            text(v,cxn+3,ry,cw-6,rowH,(date or os.date)(de and "%d.%m. %H:%M" or "%m/%d %H:%M",value),fsz(12),r,g,b,"LEFT",true)
+                            ns.Theme.SetTip(button(v,cxn,ry,cw,rowH,function() end),ctx.label("start",value))
+                        else
+                            text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,c.unit or result.units[n]),value) or "–",fsz(12),r,g,b,"RIGHT",true)
+                        end
+                    elseif c.show=="delete_interval" then
+                        local de=ns.Locale.lang()=="de"
+                        local label=de and "Runde löschen" or "Delete run"
+                        V.styledButton(v,cxn+3,ry+2,math.max(1,cw-6),rowH-4,{style=p.style,fallback=canvas.buttons,
+                            label=label,icon="trash",show="icon",size=fsz(11),k=k,r=r,g=g,b=b,onClick=function()
+                                if type(StaticPopup_Show)~="function" or type(StaticPopupDialogs)~="table" then return end
+                                local id=row.key
+                                StaticPopupDialogs.OMNIVIEW_CANVAS_DELETE_INTERVAL={
+                                    text=de and "Diese Runde löschen?" or "Delete this run?",button1=label,
+                                    button2=CANCEL or (de and "Abbrechen" or "Cancel"),timeout=0,whileDead=true,hideOnEscape=true,
+                                    OnAccept=function() if ns.WorkspaceIntervals.deleteFinished(id) then everywhere() end end,
+                                }
+                                StaticPopup_Show("OMNIVIEW_CANVAS_DELETE_INTERVAL")
+                            end})
                     elseif c.show=="value" then
                         text(v,cxn+3,ry,cw-6,rowH,ctx.format(ns.WorkspaceChange.unit(p,Q.checkQuery(p.query) or "number"),row.value),fsz(12),r,g,b,"RIGHT")
                     elseif c.show=="check" then
@@ -824,13 +1172,13 @@ function V:layout(parts,W,H)
                     elseif c.show=="toggle" and p.toggle then
                         local bw,bh=math.min(cw-6,40),math.max(8,rowH-6)
                         local bx,by=cxn+(cw-bw)/2,ry+3
-                        local bt=button(v,bx,by,bw,bh,function()
-                            Cv.nextToggle(item,index,p,row.key)
-                            everywhere()
-                        end)
-                        polyline(v,roundOutline(bx,by,bw,bh,4),true,1.5,r,g,b)
                         local label=p.toggle.labels and p.toggle.labels[row.toggle] or ""
-                        text(v,bx,by,bw,bh,label,math.max(8,fsz(12)-1),r,g,b,"CENTER")
+                        -- R4-227: the switch is a button like any other, with the table's style
+                        local bt=V.styledButton(v,bx,by,bw,bh,{style=p.style,fallback=canvas.buttons,label=label,size=math.max(8,fsz(12)-1),k=k,r=r,g=g,b=b,
+                            onClick=function()
+                                Cv.nextToggle(item,index,p,row.key)
+                                everywhere()
+                            end})
                         bt.toggle=row.toggle
                         self.drawn[#self.drawn+1]={index=index,key=row.key,toggle=bt}
                     end
@@ -838,6 +1186,7 @@ function V:layout(parts,W,H)
             end
         end
     end
+    finishSlots(self.slots)
     local standalone=ns.UI and ns.UI.Standalone
     if standalone and standalone.FitTextRect and parts then
         for index,bg in pairs(self.pieceBackground) do

@@ -37,14 +37,23 @@ Q.MAX_GROUP_PARTS=3
 Q.MAX_BINS=24
 local OPS={eq=true,ne=true,lt=true,le=true,gt=true,ge=true,["in"]=true,contains=true}
 local TIME_GROUPS={day=true,hour=true,minute=true,weekday=true,session=true}
-local BINARY={add=true,sub=true,mul=true,div=true,min=true,max=true}
-local UNARY={neg=true,abs=true,round=true,per_hour=true}
+local BINARY={add=true,add_available=true,sub=true,mul=true,div=true,min=true,max=true}
+local UNARY={neg=true,abs=true,round=true}
+local RATE={per_hour=3600,per_minute=60,rate=true}
+function Q.isRate(op) return RATE[op]~=nil end
+function Q.displayUnit(unit,override)
+    if type(unit)=="string" then
+        local base,seconds=unit:match("^rate|([^|]+)|([^|]+)$")
+        if base then return "rate|"..(override or base).."|"..seconds end
+    end
+    return override or unit
+end
 local QUERY_KEYS={source=true,range=true,where=true,group=true,measure=true,sort=true,limit=true,valuation=true,joins=true,span=true,missingGroup=true}
 
 -- Valuation of loot (field "value"): which price counts, per quality and per item, like a farming
 -- tracker. vendor = vendor price; auction = auction price, else vendor; max = the higher; none = 0.
 -- {default=MODE, quality={["0"]=MODE..}, items={["2449"]=MODE..}, auctionCut=0..20 (%), boundVendor=bool}
-Q.VALUE_MODES={vendor=true,auction=true,max=true,none=true}
+Q.VALUE_MODES={vendor=true,auction=true,["auction-only"]=true,max=true,none=true}
 Q.DEFAULT_VALUATION={default="auction"}
 function Q.checkValuation(v)
     if v==nil then return true end
@@ -103,12 +112,13 @@ function Q.valueOf(rec,v,localChoice)
     local each=rec.auctionEach
     if each and v and v.auctionCut then each=math.floor(each*(100-v.auctionCut)/100) end
     local auction=each and each*qty or nil
+    if mode=="auction-only" then return not rec.bound and auction or nil end
     if mode=="auction" then return auction or vendor end
     if auction and vendor then return math.max(auction,vendor) end
     return auction or vendor
 end
 -- R4-35: minutes for short comparisons ("last 10 minutes"), also per sub-formula
-local RANGE_KEYS={last=true,minutes=true,hours=true,days=true,from=true,to=true,shift=true,since=true}
+local RANGE_KEYS={last=true,seconds=true,minutes=true,hours=true,days=true,from=true,to=true,shift=true,since=true,run=true}
 local LAST={session=true,today=true,all=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true}
 
 function Q.defaultMeasure(source)
@@ -133,13 +143,18 @@ local function checkRange(r)
         for k in pairs(r) do if k~="since" then return nil,"range since" end end
         return K and K.validName(r.since) and true or nil,"range since"
     end
-    for _,k in ipairs({"minutes","hours","days"}) do
+    -- R4-227: the current or last run of a stopwatch
+    if r.run~=nil then
+        for k in pairs(r) do if k~="run" then return nil,"range run" end end
+        return K and K.validName(r.run) and true or nil,"range run"
+    end
+    for _,k in ipairs({"seconds","minutes","hours","days"}) do
         if K and K.isVar(r[k]) then
             for other in pairs(r) do if other~=k then return nil,"range "..k end end
             return true
         end
     end
-    for _,k in ipairs({"minutes","hours","days","from","to"}) do
+    for _,k in ipairs({"seconds","minutes","hours","days","from","to"}) do
         if r[k]~=nil and not (isInt(r[k]) and r[k]>=0) then return nil,"range "..k end
     end
     if r.shift~=nil and not (isInt(r.shift) and r.shift>=0 and r.shift<=520) then return nil,"range shift" end
@@ -327,6 +342,11 @@ local function checkWhereList(list,fields)
 end
 local function checkSpanSet(set)
     if type(set)~="table" then return nil,"span set" end
+    -- R4-227: {"run":NAME} = the running parts of a stopwatch's current or last run
+    if set.run~=nil then
+        for k in pairs(set) do if k~="run" then return nil,"span set run" end end
+        return ns.WorkspaceControls and ns.WorkspaceControls.validName(set.run) and true or nil,"span set run"
+    end
     for k in pairs(set) do if k~="source" and k~="where" then return nil,"span set key "..tostring(k) end end
     if set.source~="activity" and not Q.isIntervalSource(set.source) then return nil,"span source" end
     if set.source=="activity" and set.where~=nil then return nil,"span where" end
@@ -470,7 +490,7 @@ local NAMED={class=true,race=true,sex=true}
 local function combine(op,a,b)
     if NAMED[a] or a:sub(1,5)=="name|" then a="number" end
     if NAMED[b] or b:sub(1,5)=="name|" then b="number" end
-    if op=="add" or op=="sub" or op=="min" or op=="max" then
+    if op=="add" or op=="add_available" or op=="sub" or op=="min" or op=="max" then
         if a~=b then return nil,"unit "..a.." vs "..b end
         return a
     elseif op=="mul" then
@@ -534,15 +554,30 @@ function Q.check(node,defs)
             local b,e2=walk(n.args[2],depth+1); if not b then return nil,e2 end
             if a=="text" or b=="text" then return nil,"text in a calculation" end
             return combine(n.op,a,b)
-        elseif UNARY[n.op] then
-            if type(n.args)~="table" or #n.args~=1 then return nil,"args" end
+        elseif UNARY[n.op] or RATE[n.op] then
+            local custom=n.op=="rate"
+            if type(n.args)~="table" or #n.args~=(custom and 2 or 1) then return nil,"args" end
             local a,e=walk(n.args[1],depth+1); if not a then return nil,e end
             if a=="text" then return nil,"text in a calculation" end
-            if n.op=="per_hour" then
-                if n.time~=nil and n.time~="active" then return nil,"time" end
+            if RATE[n.op] then
+                if n.time~=nil and n.time~="active" and not (custom and n.time=="elapsed" and not n.span and not n.run) then return nil,"time" end
+                if custom then
+                    local base,why=walk(n.args[2],depth+1)
+                    if base~="number" and base~="seconds" then return nil,why or "rate base unit" end
+                    local amount=n.args[2].const
+                    if amount~=nil and amount<=0 then return nil,"rate base positive" end
+                end
                 -- R4-35: its own period, e.g. the pace of the last 10 minutes next to the whole run
                 if n.range~=nil and not checkRange(n.range) then return nil,"range" end
-                return a.."/h"
+                -- R4-227: per hour of the running time of a stopwatch run, or of a span set
+                if n.run~=nil and not (ns.WorkspaceControls and ns.WorkspaceControls.validName(n.run)) then return nil,"run" end
+                if n.span~=nil and (n.run~=nil or not Q.checkSpan(n.span)) then return nil,"span" end
+                if custom then
+                    if type(a)~="string" or a:find("|",1,true) then return nil,"rate numerator unit" end
+                    local base=n.args[2]
+                    return "rate|"..a.."|"..(base.const and tostring(base.const) or Q.serialize({base,defs or {}}))
+                end
+                return a..(n.op=="per_minute" and "/min" or "/h")
             end
             return a
         end
@@ -589,7 +624,9 @@ local function window(r,t)
         return monthStart(t,back),monthStart(t,back-1)-1
     end
     local from,to
-    if r.minutes then from,to=t-r.minutes*60,t
+    if r.run then return 1,0 end
+    if r.seconds then from,to=t-r.seconds,t
+    elseif r.minutes then from,to=t-r.minutes*60,t
     elseif r.hours then from,to=t-r.hours*3600,t
     elseif r.days then from,to=t-r.days*86400,t
     elseif r.from or r.to then from,to=r.from or 0,r.to or t
@@ -969,6 +1006,7 @@ end
 Q.spanOps={normalize=normalize,intersect=intersect,subtract=subtract}
 local function setSpans(set,actor)
     local list={}
+    if set.run then return list end
     if set.source=="activity" then
         for _,sp in ipairs(P.state.spans or {}) do
             if actor==nil or sp.actor==actor then list[#list+1]={sp.start,sp.stop} end
@@ -1269,6 +1307,7 @@ function Q.run(q,parentRange,scope,pivot)
     P.ensure()
     local actor=type(scope)=="table" and scope.actor or nil
     local from,to=Q.resolveRange(q.range,parentRange)
+    if from>to then return {unit=unit,coverage={status="empty"},from=from,to=to,rows=q.group and {} or nil} end
     local cov=queryCoverage(q,from,to,actor)
     local more=extraWhere(P.sources[q.source],scope)
     local u=q.source=="loot" and userItems()
@@ -1348,6 +1387,7 @@ function Q.run(q,parentRange,scope,pivot)
     -- A private key keeps the unknown bucket separate from a real group spelled like its display label.
     local missing=q.missingGroup and {}
     local pivotIndex={}
+    local itemGroup=q.group=="item" or q.group=="itemID"
     if pivot then result.columns={} end
     local complete=eachMatch(q,actor,from,to,more,quest,questActor,function(rec,related)
         if open and (not result.earliest or rec.t<result.earliest) then result.earliest=rec.t end
@@ -1357,7 +1397,13 @@ function Q.run(q,parentRange,scope,pivot)
             if k==nil then k=missing end
             if k~=nil then
                 local acc=groups[k]
-                if not acc then acc={n=0,sum=0,set={},ord=o,now=clockNow}; groups[k]=acc end
+                if not acc then
+                    acc={n=0,sum=0,set={},ord=o,now=clockNow,variantRef=itemGroup and rec.variantRef or nil}
+                    groups[k]=acc
+                elseif itemGroup and acc.variantRef~=rec.variantRef then
+                    -- A row combining variant references must use the tooltip for the base item.
+                    acc.variantRef=nil
+                end
                 aggregate(acc,m,rec,quest,questActor,related)
                 if pivot then
                     local col=keyOf(rec,pivot,quest,questActor,related)
@@ -1391,7 +1437,7 @@ function Q.run(q,parentRange,scope,pivot)
         local rows={}
         for k,acc in pairs(groups) do
             local unknown=k==missing
-            local row={key=unknown and q.missingGroup or k,value=final(acc,m),n=acc.n,ord=acc.ord,missing=unknown or nil}
+            local row={key=unknown and q.missingGroup or k,value=final(acc,m),n=acc.n,ord=acc.ord,missing=unknown or nil,variantRef=acc.variantRef}
             if acc.cells then
                 row.cells={}
                 if m.clock then row.counts={} end
@@ -2027,9 +2073,10 @@ function Q.flow(flow,parentRange,scope)
     return scheduledChart("sankey",flowEdges,flow.query,unit,parentRange,scope,flow)
 end
 
-local function evaluate(node,defs,range,scope,unit,lookup)
+local function evaluate(node,defs,range,scope,unit,lookup,addAvailable)
     local worst="ok"
     local historyMissing,recordingOff,log
+    local scale
     local function note(coverage)
         if not coverage then return end
         local s=coverage.status
@@ -2039,12 +2086,12 @@ local function evaluate(node,defs,range,scope,unit,lookup)
         -- the query without log data explains the missing value
         if coverage.log and (not log or not coverage.log.covered) then log=coverage.log end
     end
-    local function eval(n)
+    local function eval(n,top)
         if n.const~=nil then return n.const end
         if n.now then return now() end
         -- references are replaced before (WorkspaceControls.resolve); outside a workspace the defaults apply
         if n.var then return 0 end
-        if n.switch then return eval(n.default) end
+        if n.switch then return eval(n.default,top) end
         if n.query then
             if lookup then
                 local value,coverage=lookup(n.query)
@@ -2055,14 +2102,25 @@ local function evaluate(node,defs,range,scope,unit,lookup)
             note(r.coverage)
             return r.value
         end
-        if n.ref then return eval(defs[n.ref]) end
+        if n.ref then return eval(defs[n.ref],top) end
         local a=eval(n.args[1])
-        if n.op=="per_hour" then
+        if RATE[n.op] then
+            local base=RATE[n.op]
+            if n.op=="rate" then base=eval(n.args[2]) end
+            if not (base and base>0 and base<=1e15) then return nil end
+            if top and unit:match("^rate|") and n.op=="rate" then scale=base end
             local from,to=Q.resolveRange(n.range,range)
-            note(P.coverage("activity",from,to))
-            local seconds=P.activeSeconds(from,to,type(scope)=="table" and scope.actor or nil)
+            local seconds
+            if n.time=="elapsed" then seconds=to-from
+            elseif n.span or n.run then
+                -- R4-227: running time of the given spans (a stopwatch run without its pauses)
+                seconds=n.span and Q.spanSeconds(Q.spanSet(n.span,type(scope)=="table" and scope.actor or nil),from,to) or 0
+            else
+                note(P.coverage("activity",from,to))
+                seconds=P.activeSeconds(from,to,type(scope)=="table" and scope.actor or nil)
+            end
             if a==nil or seconds<=0 then return nil end
-            return a*3600/seconds
+            return a*(base/seconds)
         end
         if UNARY[n.op] then
             if a==nil then return nil end
@@ -2072,18 +2130,18 @@ local function evaluate(node,defs,range,scope,unit,lookup)
         local b=eval(n.args[2])
         -- a sum of parts: an empty part counts as 0 as long as another part has a value
         -- (coin loot + item value while the creatures drop no coins, R1-01)
-        if not lookup and n.op=="add" and (a==nil)~=(b==nil) then return a or b end
+        if (n.op=="add_available" or (not lookup or addAvailable) and n.op=="add") and (a==nil)~=(b==nil) then return a or b end
         if a==nil or b==nil then return nil end
-        if n.op=="add" then return a+b elseif n.op=="sub" then return a-b elseif n.op=="mul" then return a*b
+        if n.op=="add" or n.op=="add_available" then return a+b elseif n.op=="sub" then return a-b elseif n.op=="mul" then return a*b
         elseif n.op=="min" then return math.min(a,b) elseif n.op=="max" then return math.max(a,b) end
         if b==0 then return nil end
         return a/b
     end
-    local value=eval(node)
+    local value=eval(node,true)
     if worst=="join-limit" or (value~=nil and (value~=value or value==math.huge or value==-math.huge)) then value=nil end
     local status=worst
     if value==nil and status=="ok" then status="no-data" end
-    return {value=value,unit=unit,status=status,historyMissing=historyMissing,recordingOff=recordingOff,log=log}
+    return {value=value,unit=scale and (unit:match("^rate|[^|]+|")..tostring(scale)) or unit,status=status,historyMissing=historyMissing,recordingOff=recordingOff,log=log}
 end
 
 function Q.evaluate(node,defs,range,scope)
@@ -2132,18 +2190,19 @@ function Q.groupPlan(node,defs,group)
     return {unit=unit,queries=queries,node=node,defs=defs}
 end
 
-function Q.groupValues(plan,rows,range,scope,cache)
+function Q.groupValues(plan,rows,range,scope,cache,chart)
     local maps,values={},{}
     cache=cache or {}
     if rows and #rows==0 then return values end
     for original,query in pairs(plan.queries) do
         local id=Q.serialize(query)
+        if chart then id="chart:"..id end
         local map=cache[id]
         if not map then
             local result=Q.run(query,range,scope)
             map={values={},coverage=result.coverage}
             for _,r in ipairs(result.rows or {}) do
-                if r.n~=0 then map.values[r.key]=r.value end
+                if chart or r.n~=0 then map.values[r.key]=r.value end
             end
             cache[id]=map
         end
@@ -2157,7 +2216,7 @@ function Q.groupValues(plan,rows,range,scope,cache)
     end
     for i,row in ipairs(rows) do
         key=row.key
-        values[i]=evaluate(plan.node,plan.defs,range,scope,plan.unit,lookup).value
+        values[i]=evaluate(plan.node,plan.defs,range,scope,plan.unit,lookup,chart).value
     end
     return values
 end
