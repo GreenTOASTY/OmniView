@@ -144,6 +144,10 @@ P.sources={
         fields={id={"int"},name={"text"},category={"text"},zone={"text"},start={"int"},seconds={"int","seconds"},paused={"int","seconds"},
             total={"int","seconds"},running={"bool"},state={"text"},actor={"int"}}},
     -- E03: the length of a time set built with "span" (union, intersection, minus)
+    -- R4-230 Block 39: the player's own entries (Workspace/OwnEntries.lua); value stays as it was at the click
+    own_entries={types={},own=true,label={"Eigene Einträge","Own entries"},unit="count",
+        tip={"Einträge, die du selbst per Knopf anlegst: Aufgaben, Notizen, festgehaltene Werte.","Entries you add yourself with buttons: tasks, notes, values kept at a moment."},
+        fields={id={"int"},list={"text"},text={"text"},value={"number"},done={"bool"},changed={"int","datetime"},actor={"int"}}},
     span_time={types={},own=true,label={"Zeit in Zeitspannen","Time in time spans"},unit="seconds",fields={}},
     -- Grundfunktion Zuordnung: every looted item with the creature it came from and the place
     loot={types={"item.action@1","item.lootsource@1","item.variant@1","item.detail@1","price.external@1"},label={"Beute","Loot"},unit="count",
@@ -992,7 +996,7 @@ local function touch(s) s.version,s.common=s.version+1,s.common+1 end
 -- kinds whose reader only appends to these sources (or keeps names for display) and never changes a row
 local ISOLATED={["combat.unit@1"]={},["combat.player@1"]={},["combat.player@2"]={},["combat.presence@1"]={"players"},["player.cast@1"]={"key_use","gather"},["player.cast@2"]={"key_use","gather"},
     ["player.aura@1"]={"auras"},["movement.block@1"]={"movement"},["movement.block@2"]={"movement"}}
-local COMPUTED={bag_items=true,activity=true,combat_time=true,span_time=true,intervals=true,dungeon_visits=true}
+local COMPUTED={bag_items=true,activity=true,combat_time=true,span_time=true,intervals=true,dungeon_visits=true,own_entries=true}
 -- A value that changes whenever the result of a query on this source can change; nil if only the overall
 -- version says so (raw rows, time spans, computed durations, links to other sources).
 function P.stamp(q)
@@ -3150,7 +3154,7 @@ function P.coverage(id,from,to)
         return out
     end
     -- own spans do not depend on the journal history
-    if id=="intervals" then out.status=#P.records(id)>0 and "ok" or "empty"; return out end
+    if id=="intervals" or id=="own_entries" then out.status=#P.records(id)>0 and "ok" or "empty"; return out end
     -- derived spans: as complete as their base source
     if src.derived then
         local base=P.coverage(src.derived.base,from,to)
@@ -3462,6 +3466,7 @@ function P.records(id,from,to)
         return out
     end
     if id=="intervals" then return ns.WorkspaceIntervals and ns.WorkspaceIntervals.records() or {} end
+    if id=="own_entries" then return ns.WorkspaceOwnEntries and ns.WorkspaceOwnEntries.records() or {} end
     if P.isSpans(id) then
         local src=P.defineSpans(id)
         return src and buildSpans(id,src.derived) or {}
@@ -3955,6 +3960,11 @@ function P.keyLabel(field,key,lang,source)
     if key==nil then return "" end
     if type(key)=="boolean" then return key and (i==2 and "Yes" or "Ja") or (i==2 and "No" or "Nein") end
     if key=="true" or key=="false" then return P.keyLabel(field,key=="true",lang) end
+    -- R4-230: an own entry is named by its text
+    if source=="own_entries" and field=="id" and type(key)=="number" and ns.WorkspaceOwnEntries then
+        local text=ns.WorkspaceOwnEntries.text(key)
+        if text and text~="" then return text end
+    end
     local n=type(key)=="number" and key or nil
     -- R4-221: fixed choices and numbers of the client by name, in every source
     local src=source and P.sources[source]

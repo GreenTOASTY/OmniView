@@ -2217,6 +2217,13 @@ function S.PlaceInner(card,id)
     b:SetFrameLevel(P.MULTI[id] and (card:GetFrameLevel() or 1)+2 or P.level(card,card.resolvedParts.ranks or {},id))
     drawInner(card,id,e,styleOf(rawget(card,"def"),rawget(card,"item")))
 end
+-- R4-227/R4-230 Block 38: a folded surface shrinks to its window; with "edge":"right" it keeps its width (the
+-- window is drawn at the right edge), otherwise the left edge stays and the width shrinks as well.
+function S.FoldSize(card,item,band,w,h)
+    local folded=ns.WorkspaceCanvas.collapsed(item)
+    card:SetHeight(folded and math.max(1,h*band.h/1000) or h)
+    if w then card:SetWidth(folded and band.edge~="right" and math.max(1,w*band.w/1000) or w) end
+end
 -- Places the elements of a card for its size w x h (default or the player's own arrangement).
 local function adaptCard(card,w,h,previewItem)
     local P,C=ns.WorkspaceParts,ns.WorkspaceChrome
@@ -2227,9 +2234,10 @@ local function adaptCard(card,w,h,previewItem)
     if hudClear~=nil then r.bgHidden=hudClear end
     -- R4-148 i: a folded surface shows only its arrow
     -- R4-227: folded to a band ("keep"), the surface draws its paper only behind the band
-    local keep=def and def.canvas and ns.WorkspaceCanvas.keep(def.canvas)
+    local keep=def and def.canvas and ns.WorkspaceCanvas.band(def.canvas)
     card.canvasFullHeight=keep and h or nil
-    if keep then card:SetHeight(ns.WorkspaceCanvas.collapsed(item) and math.max(1,h*keep/1000) or h) end
+    card.canvasFullWidth=keep and w or nil
+    if keep then S.FoldSize(card,item,keep,w,h) end
     if def and def.canvas and def.canvas.collapse and ns.WorkspaceCanvas.collapsed(item) then
         r.foldedBg=not r.bgHidden and keep~=nil or nil
         r.bgHidden=true
@@ -2439,6 +2447,15 @@ local function applyConditions(card,ws,r)
     if def.rules then style,sig=Cn.apply(def.rules,ctx) end
     ruleStyles[item]=next(style) and style or nil
     if rawget(card,"ruleDef")~=def or sig~=(rawget(card,"ruleSig") or "") then
+        -- R4-230 Block 40: a warning that just started may sound once (not on the first look and not after an edit)
+        if rawget(card,"ruleDef")==def and not rawget(card,"projectionPreview") then
+            for _,name in ipairs(Cn.newSounds(def.rules,rawget(card,"ruleSig"),sig)) do Cn.play(name) end
+            -- R4-230 Block 41: what a rule does when it starts (an own entry, a value, a stopwatch)
+            local K=ns.WorkspaceControls
+            for _,rule in ipairs(Cn.started(def.rules,rawget(card,"ruleSig"),sig)) do
+                if rule["do"] and K then K.act(owner,{actions=rule["do"]},def,nil,{range=ctx.range,scope=ctx.scope}) end
+            end
+        end
         card.ruleDef=def
         card.ruleSig=sig
         local a=rawget(card,"anchor")
@@ -2466,6 +2483,23 @@ local function applyConditions(card,ws,r)
         icon:Show()
     elseif icon then icon:Hide() end
     if style.caption and card.caption then card.caption:SetText(style.caption) end
+    -- R4-230 Block 40: a free surface has no caption line; its warning text shows as a band along the bottom
+    local band=rawget(card,"ruleBand")
+    if style.caption and def.view=="canvas" then
+        if not band then
+            band=CreateFrame("Frame",nil,card)
+            band:SetFrameLevel(card:GetFrameLevel()+40)
+            band.bg=band:CreateTexture(nil,"BACKGROUND"); band.bg:SetAllPoints(); band.bg:SetColorTexture(0.45,0.08,0.06,0.88)
+            band.text=band:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            band.text:SetPoint("LEFT",22,0); band.text:SetPoint("RIGHT",-4,0); band.text:SetJustifyH("LEFT")
+            band.icon=band:CreateTexture(nil,"OVERLAY"); band.icon:SetSize(14,14); band.icon:SetPoint("LEFT",4,0)
+            card.ruleBand=band
+        end
+        band:ClearAllPoints(); band:SetPoint("BOTTOMLEFT",1,1); band:SetPoint("BOTTOMRIGHT",-1,1); band:SetHeight(18)
+        band.text:SetText(style.caption)
+        if S.SetPartIcon then S.SetPartIcon(band.icon,style.icon or "triangle") end
+        band:Show()
+    elseif band then band:Hide() end
 end
 local function fillUpright(card,ws)
     fillCardBody(card,ws)
@@ -2596,9 +2630,9 @@ function fillCardBody(card,ws)
         local Prov=ns.WorkspaceProvider
         local board=S.views and S.views.workspace
         local interactive=rawget(card,"projection") or not (board and board.editing)
-        local keep=ns.WorkspaceCanvas.keep(r.def.canvas)
+        local keep=ns.WorkspaceCanvas.band(r.def.canvas)
         local full=rawget(card,"canvasFullHeight")
-        if keep and full then card:SetHeight(ns.WorkspaceCanvas.collapsed(card.item) and math.max(1,full*keep/1000) or full) end
+        if keep and full then S.FoldSize(card,card.item,keep,rawget(card,"canvasFullWidth") or card:GetWidth(),full) end
         card.canvasView:draw(r.def.canvas,{item=card.item,range=r.range,scope=r.scope,defs=r.def.defs,format=function(unit,value) return format(unit,value,style) end,
             editText=interactive and function(index,anchor,row) S.EditPieceInline(card,index,anchor,row) end or nil,
             pieceMenu=interactive and function(index,anchor,row) S.OpenTextMenu(card,index,anchor,row) end or nil,
@@ -6039,7 +6073,7 @@ function S.OpenComponentBuilder(mode)
             end
             -- R4-35: compare with the value of a control, so one switch or list steers several components
             if field and b.filterOp~="in" then
-                for _,c in ipairs(ns.WorkspaceControls.choices(workspaceSettings(),{cycle=true,number=true,text=true,switch=true})) do
+                for _,c in ipairs(ns.WorkspaceControls.choices(workspaceSettings(),{cycle=true,number=true,text=true,switch=true,select=true})) do
                     local value={var=c[1].var}
                     entries[#entries+1]={T("CREATE_CONTROL",c[2]),function() pickValue(value,T("CREATE_CONTROL",c[2])) end}
                 end

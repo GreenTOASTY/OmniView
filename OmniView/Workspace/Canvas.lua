@@ -36,7 +36,7 @@ M.TIME_GROUPS={}
 for group in M.TIME_GROUP_NAMES:gmatch("%a+") do M.TIME_GROUPS[group]=true end
 -- symbol sets of a checklist, in click order
 M.SYMBOLS={check={"empty","check"},status={"empty","check","cross","warn"}}
-M.COLUMNS={delete_interval=true,formula=true,key=true,value=true,check=true,toggle=true,icon=true}
+M.COLUMNS={delete_interval=true,entry_done=true,delete_entry=true,formula=true,key=true,value=true,check=true,toggle=true,icon=true}
 
 local function int(v) return type(v)=="number" and v==v and v==math.floor(v) and v or nil end
 local function within(v,lo,hi) v=int(v); return v and v>=lo and v<=hi and v or nil end
@@ -94,10 +94,17 @@ function M.validate(canvas,defs)
     -- R4-227: {"keep":N} folds it down to the band from the top to N per mille; pieces inside the band stay usable
     if canvas.collapse~=nil then
         local c=canvas.collapse
-        if type(c)=="table" then
+        if type(c)=="table" and c.keep~=nil then
             local ok=within(c.keep,20,900)~=nil
-            for k in pairs(c) do if k~="keep" then ok=false end end
-            if ok then out.collapse={keep=c.keep} else err("canvas","collapse keep 20-900") end
+            for k in pairs(c) do if k~="keep" and k~="edge" then ok=false end end
+            if c.edge~=nil and c.edge~="left" and c.edge~="right" then ok=false end
+            if ok then out.collapse={keep=c.keep,edge=c.edge} else err("canvas","collapse keep 20-900") end
+        elseif type(c)=="table" then
+            -- R4-230 Block 38: any window of the surface stays (x,y,w,h per mille); "edge":"right" keeps the right edge
+            local ok=within(c.x,0,980) and within(c.y,0,980) and within(c.w,20,1000) and within(c.h,20,1000)
+                and c.x+c.w<=1000 and c.y+c.h<=1000 and (c.edge==nil or c.edge=="left" or c.edge=="right")
+            for k in pairs(c) do if k~="x" and k~="y" and k~="w" and k~="h" and k~="edge" then ok=false end end
+            if ok then out.collapse={x=c.x,y=c.y,w=c.w,h=c.h,edge=c.edge} else err("canvas","collapse {keep} or {x,y,w,h inside 0-1000, edge left/right}") end
         elseif type(c)~="boolean" then err("canvas","collapse")
         else out.collapse=c==true or nil end
     end
@@ -132,19 +139,28 @@ function M.validate(canvas,defs)
         points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,barMax=true,query=true,symbols=true,rows=true,
         columns=true,toggle=true,header=true,series=true,bars=true,axis=true,title=true,pivot=true,
         visible=true,reset=true,control=true,var=true,label=true,value=true,options=true,min=true,max=true,step=true,
-        category=true,auto=true,model=true,show=true,style=true,display=true,empty=true,sortable=true}
+        category=true,auto=true,model=true,show=true,style=true,display=true,empty=true,sortable=true,
+        actions=true,confirm=true,active=true,enabled=true,span=true,select=true,folded=true,onStop=true}
     local names={}
     for i,p in ipairs(items) do
         local where="items "..i
         if type(p)~="table" then err(where) else
             for k in pairs(p) do if not ALLOWED[k] then err(where,tostring(k)) end end
             local c={type=p.type}
+            -- R4-230 Block 38: own place while the surface is folded
+            if p.folded~=nil then
+                local f=p.folded
+                local ok=type(f)=="table" and within(f.x,0,1000) and within(f.y,0,1000) and within(f.w,1,1000) and within(f.h,1,1000)
+                for k in pairs(type(f)=="table" and f or {}) do if k~="x" and k~="y" and k~="w" and k~="h" then ok=false end end
+                if ok then c.folded={x=f.x,y=f.y,w=f.w,h=f.h} else err(where,"folded {x,y,w,h}") end
+            end
             if p.title~=nil and p.type~="chart" then err(where,"title") end
-            if p.empty~=nil and p.type~="value" then err(where,"empty") end
+            if p.empty~=nil and p.type~="value" and p.type~="control" then err(where,"empty") end
             if p.sortable~=nil and (p.type~="table" or type(p.sortable)~="boolean") then err(where,"sortable") end
+            if p.select~=nil and p.type~="table" then err(where,"select (tables)") end
             if p.barMax~=nil and p.type~="value" then err(where,"barMax") end
             if p.type~="control" then
-                for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto","display"}) do if p[k]~=nil then err(where,k) end end
+                for _,k in ipairs({"control","var","label","value","options","min","max","step","category","auto","display","actions","confirm","active","enabled","span","onStop"}) do if p[k]~=nil then err(where,k) end end
             end
             if p.style~=nil and p.type~="control" and p.type~="table" then err(where,"style (controls and tables)") end
             if p.reset~=nil and p.type~="checklist" then err(where,"reset") end
@@ -268,7 +284,7 @@ function M.validate(canvas,defs)
                 c.show=p.show
             elseif p.type=="control" then
                 ns.WorkspaceControls.check(p,c,function(why) err(where,why) end)
-                if c.control=="fold" and (not M.inBand(c,M.keep(out)) or p.visible) then
+                if c.control=="fold" and (not M.inBand(c,M.band(out)) or p.visible) then
                     err(where,"fold needs an always visible position inside canvas.collapse.keep")
                 end
                 if c.var and names[c.var] then err(where,"var twice") end
@@ -326,6 +342,11 @@ function M.validate(canvas,defs)
                     else c.pivot=p.pivot end
                 end
                 c.sortable=p.sortable or nil
+                -- R4-230 Block 37: a click on a row publishes its key into a "select" control
+                if p.select~=nil then
+                    if not ns.WorkspaceControls.validName(p.select) or type(p.query)~="table" or type(p.query.group)~="string" then err(where,"select needs a grouped query and a control name")
+                    else c.select=p.select end
+                end
                 c.columns={}
                 local toggles=0
                 if not isList(p.columns) or #p.columns==0 or #p.columns>M.MAX_COLUMNS then err(where,"columns") else
@@ -338,7 +359,8 @@ function M.validate(canvas,defs)
                             if col.width~=nil and not width then err(where,"column "..n.." width") end
                             c.columns[n]={show=show,title=title,width=width}
                             if col.unit~=nil then
-                                if show~="formula" or not ns.WorkspaceSpec.UNITS[col.unit] then err(where,"column "..n.." unit")
+                                -- R4-230: a value column may name its unit too (own entries keep plain numbers)
+                                if (show~="formula" and show~="value") or not ns.WorkspaceSpec.UNITS[col.unit] then err(where,"column "..n.." unit")
                                 else c.columns[n].unit=col.unit end
                             end
                             if col.format~=nil then
@@ -347,6 +369,9 @@ function M.validate(canvas,defs)
                             end
                             if show=="delete_interval" and (not u or p.query.source~="intervals" or p.query.group~="id") then
                                 err(where,"delete_interval needs intervals grouped by id")
+                            end
+                            if (show=="entry_done" or show=="delete_entry") and (not u or p.query.source~="own_entries" or p.query.group~="id") then
+                                err(where,show.." needs own_entries grouped by id")
                             end
                             if show=="formula" then
                                 local plan,reason=Q.groupPlan(col.formula,defs,type(p.query)=="table" and p.query.group)
@@ -385,6 +410,21 @@ function M.validate(canvas,defs)
                 err(where,"type")
             end
             out.items[i]=c
+        end
+        -- R4-230: a button's targets on this surface must be of a fitting kind; "fold" needs canvas.collapse
+        for i,c in ipairs(out.items) do
+            if c.select then
+                for _,o in ipairs(out.items) do
+                    if o.type=="control" and o.var==c.select and o.control~="select" then err("items["..i.."]","select: "..c.select.." is no select control") end
+                end
+            end
+            for n,act in ipairs(c.control=="button" and c.actions or {}) do
+                local name=ns.WorkspaceControls.actionTarget(act)
+                local target
+                for _,o in ipairs(out.items) do if o.type=="control" and o.var==name then target=o end end
+                if act.fold and not out.collapse then err("items["..i.."]","action "..n.." fold needs canvas.collapse") end
+                if target and not ns.WorkspaceControls.actionFits(act,target) then err("items["..i.."]","action "..n.." does not fit control "..name) end
+            end
         end
     end
     if #errors>0 then return nil,errors end
@@ -429,17 +469,32 @@ local function period(piece)
 end
 -- R4-227: the band that stays when folded (per mille from the top), nil = only the arrow
 function M.keep(canvas)
-    return type(canvas)=="table" and type(canvas.collapse)=="table" and canvas.collapse.keep or nil
+    local b=M.band(canvas)
+    return b and b.x==0 and b.y==0 and b.w==1000 and b.h or nil
 end
--- a piece stays on a folded surface when it lies inside the band
-function M.inBand(piece,keep)
-    if not keep then return false end
-    local r=M.pieceRect(piece)
-    return r.y+r.h<=keep
+-- R4-230 Block 38: the window that stays when folded {x,y,w,h,edge}, nil = only the arrow
+function M.band(canvas)
+    local c=type(canvas)=="table" and canvas.collapse
+    if type(c)~="table" then return nil end
+    if c.keep then return {x=0,y=0,w=1000,h=c.keep,edge=c.edge} end
+    return {x=c.x,y=c.y,w=c.w,h=c.h,edge=c.edge}
+end
+-- a piece stays on a folded surface when it lies inside the band; "folded" places it there in that state
+function M.inBand(piece,band)
+    if not band then return false end
+    if type(band)=="number" then band={x=0,y=0,w=1000,h=band} end
+    local r=piece.folded or M.pieceRect(piece)
+    if r.y<band.y or r.y+r.h>band.y+band.h then return false end
+    if band.x>0 or band.w<1000 then return r.x>=band.x and r.x+r.w<=band.x+band.w end
+    return true
 end
 -- the surface has its own fold button, so the corner arrow is left out
 function M.ownFold(canvas)
-    for _,p in ipairs(type(canvas)=="table" and canvas.items or {}) do if p.type=="control" and p.control=="fold" then return true end end
+    for _,p in ipairs(type(canvas)=="table" and canvas.items or {}) do
+        if p.type=="control" and p.control=="fold" then return true end
+        -- R4-230: a button that folds the surface replaces the arrow as well
+        for _,a in ipairs(p.type=="control" and p.control=="button" and p.actions or {}) do if a.fold then return true end end
+    end
     return false
 end
 -- folded up with the small arrow (canvas.collapse)
@@ -690,7 +745,25 @@ function M.chartSeries(piece,defs,range,scope)
 end
 
 -- The free surface explained for an AI (part of WorkspaceSpec.describe).
-function M.describe()
+-- R4-230: the compact AI text gets short lines for the longest pieces, so the raw schemas most questions need fit
+-- too; the full reference keeps the short line and the details right below it.
+M.SHORT={
+    ['- {type:"chart"']='- {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more lines (cumulative:true sums)}. Character balance = wallet, latest balance.',
+    ['- {type:"table"']='- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/formula/toggle/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start"}], header, sortable:true, "select":NAME (row click chooses its key), "pivot":FIELD, toggle:{states:["vendor","auction","auction-only","farm","none"],labels} (loot by item: valuation per row)}. Formula columns inherit the row group. delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.',
+}
+function M.describe(full)
+    local out={}
+    for line in (M.describeFull().."\n"):gmatch("(.-)\n") do
+        local short
+        for head,text in pairs(M.SHORT) do if line:sub(1,#head)==head then short=text end end
+        if short then
+            out[#out+1]=short
+            if full then out[#out+1]="  Details: "..line:sub(3) end
+        else out[#out+1]=line end
+    end
+    return table.concat(out,"\n")
+end
+function M.describeFull()
     return [=[## Free surface ("view":"canvas", component/2)
 One element of freely placed pieces: no top-level query or formula, instead "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
 Base colour and border go in canvas.background, only the paper itself as shapes with role "background"; every other shape gets role "shape" = movable and deletable on its own. Never draw text into the background: every text, value, chart, list, table and control is a piece with its own box.
@@ -701,10 +774,11 @@ Base colour and border go in canvas.background, only the paper itself as shapes 
 - {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; check = empty/check, status = empty/check/cross/warn (green tick, red cross, yellow !); a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, unit, title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. "sortable":true makes value headers clickable. Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay.
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. "sortable":true makes value headers clickable. "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
 - {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts", as for view model.
 - {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers/spells, size, color, align} = WoW combat meter display. spells is my damage by ability for the active or last ended fight; attackers shows who hit me. Protected numbers are display-only. A "now" control clears the previous fight from the canvas.
 - "collapse":true beside "items" = arrow top right folds the element to just the arrow. "collapse":{"keep":120} folds it to the band y+h<=120 (a bar: its pieces stay usable, the paper ends below it); a control "fold" in the bar replaces the arrow.
+- "collapse":{x,y,w,h,"edge":"right"} folds to any window (per mille, element shrinks to it; right edge stays with "edge"). Piece "folded":{x,y,w,h} = its place while folded.
 - "buttons":{STYLE} beside "items" = look of every button on the surface; a piece's "style" goes on top. STYLE: shape round/rect/pill/circle/none, fill, border, text (colours), borderWidth 0-6, radius 0-24, size 6-48, font text/head, outline, icon ]=]..table.concat(ns.WorkspaceControls and ns.WorkspaceControls.ICONS or {},"/")..[=[, show text/icon/both (icon alone: label = tooltip), and states "active" (on, chosen tab, running), "hover", "pressed", "disabled": {fill,border,text,icon}.
 Build ONE element: stopwatch, figure and fold arrow go on the surface with the numbers they drive.]=]
 end
@@ -727,6 +801,8 @@ function M.newPiece(kind,lang)
         elseif control=="text" then p.label=en and "Note" or "Notiz"
         elseif control=="now" then p.label=en and "New round" or "Neue Runde"
         elseif control=="stopwatch" then p.label=en and "Run" or "Lauf"; p.category=en and "Run" or "Lauf"
+        elseif control=="select" then p.label=en and "Chosen" or "Auswahl"
+        elseif control=="button" then p.label=en and "Switch details" or "Details umschalten"; p.actions={{toggle="switch1"}}
         else return nil end
         p.x,p.y,p.w,p.h=300,450,400,90
         return p
@@ -742,7 +818,7 @@ function M.newPiece(kind,lang)
     return p
 end
 M.NEW_KINDS={"text","checklist","value","live","chart","table","model","sheet"}
-M.NEW_CONTROLS={"control_switch","control_cycle","control_number","control_text","control_now","control_stopwatch"}
+M.NEW_CONTROLS={"control_switch","control_cycle","control_number","control_text","control_now","control_stopwatch","control_button","control_select"}
 M.NEW_SHAPES={"rect","round","circle","triangle","hexagon","star","line"}
 -- A drawn or ready-made outline (0..1 of the surface, flat list) as a filled piece of its own.
 function M.outlineShape(points,x,y,w,h)

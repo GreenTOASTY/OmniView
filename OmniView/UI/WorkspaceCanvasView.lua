@@ -568,6 +568,15 @@ function V.figure(self,index,p,x,y,w,h,ctx)
     f.view:show(p.model,ctx.item)
 end
 
+-- R4-230: fold the element's own surface: toggle, open or close; true when it changed
+function V.foldTo(ctx,mode)
+    local Cv=ns.WorkspaceCanvas
+    local folded=Cv.collapsed(ctx.item)
+    local want=mode=="close" or (mode=="toggle" and not folded)
+    if want==folded then return false end
+    Cv.setCollapsed(ctx.item,want)
+    return true
+end
 -- R4-35: a control: tick box, stepping button, number with minus and plus, text field, "now" button
 -- R4-227: every button follows the piece's "style" over the surface's "buttons"; "display" lays a control out
 -- differently (switch as a button, cycle as tabs, stopwatch with symbols); "fold" folds the surface.
@@ -634,6 +643,37 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
             redraw()
         end,p.align,more)
         if label=="" and not (p.style and p.style.icon) then bt.label=tip end
+    elseif p.control=="button" then
+        -- R4-230: its own actions; "active" marks it, "enabled" false greys it out; "confirm" asks first
+        local cx={defs=ctx.defs,range=ctx.range,scope=ctx.scope,workspace=K.owner(ctx.ws),def=ctx.def}
+        local Cn=ns.WorkspaceConditions
+        local active=p.active~=nil and Cn.eval(p.active,cx) or false
+        local disabled=p.enabled~=nil and not Cn.eval(p.enabled,cx) or false
+        local function run()
+            local changed=K.act(ctx.ws,p,ctx.def,function(mode) return V.foldTo(ctx,mode) end,{range=ctx.range,scope=ctx.scope})
+            if changed then redraw() end
+        end
+        bt=box(x,y,w,h,label,function()
+            if disabled then return end
+            if not p.confirm then return run() end
+            if type(StaticPopup_Show)~="function" or type(StaticPopupDialogs)~="table" then return end
+            StaticPopupDialogs.OMNIVIEW_CANVAS_BUTTON={text=p.confirm,button1=YES or (de and "Ja" or "Yes"),
+                button2=CANCEL or (de and "Abbrechen" or "Cancel"),timeout=0,whileDead=true,hideOnEscape=true,OnAccept=run}
+            StaticPopup_Show("OMNIVIEW_CANVAS_BUTTON")
+        end,p.align,{active=active,disabled=disabled})
+    elseif p.control=="select" then
+        -- R4-230 Block 37: what a table row click chose, with × to clear it
+        local shown
+        if value==nil then shown=p.empty=="none" and (de and "keine Auswahl" or "nothing chosen") or (de and "alle" or "all")
+        elseif p.unit and ctx.format then shown=ctx.format(p.unit,value)
+        else shown=tostring(value) end
+        local side=value~=nil and math.min(h,w*0.25) or 0
+        bt=box(x,y,w-side-(side>0 and 4*k or 0),h,label~="" and label..": "..shown or shown,function() end,p.align or "LEFT",{active=value~=nil})
+        if value~=nil then
+            plus=box(x+w-side,y,side,h,de and "Auswahl löschen" or "Clear selection",function()
+                K.set(ctx.ws,p,nil); redraw()
+            end,nil,{icon="cross",show="icon"})
+        end
     elseif p.control=="stopwatch" then
         -- R4-148 i: running time, then Start or Pause/Resume, then Stop, all on the surface
         local I=ns.WorkspaceIntervals
@@ -641,7 +681,12 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         local secs=run and I and I.measure(run) or 0
         local clock=string.format("%d:%02d:%02d",math.floor(secs/3600),math.floor(secs/60)%60,math.floor(secs)%60)
         if run and run.state=="paused" then clock=clock..(de and " (Pause)" or " (paused)") end
-        local function act(which) return function() if K.watch(p,which) then redraw() end end end
+        local function act(which) return function()
+            if not K.watch(p,which) then return end
+            -- R4-230 Block 39: what happens right after Stop
+            if which=="stop" and p.onStop then K.act(ctx.ws,{actions=p.onStop},ctx.def,function(mode) return V.foldTo(ctx,mode) end,{range=ctx.range,scope=ctx.scope}) end
+            redraw()
+        end end
         local first,which
         if not run then first,which=de and "Start" or "Start","start"
         elseif run.state=="running" then first,which=de and "Pause" or "Pause","pause"
@@ -771,8 +816,7 @@ function V:layout(parts,W,H)
     -- R4-227: with "keep" the band at the top stays, with its pieces; a fold button of its own replaces the arrow
     if canvas.collapse then
         local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
-        local keep=ns.WorkspaceCanvas.keep(canvas)
-        self.band=folded and keep or nil
+        self.band=folded and ns.WorkspaceCanvas.band(canvas) or nil
     end
     if canvas.collapse and not ns.WorkspaceCanvas.ownFold(canvas) then
         local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
@@ -804,6 +848,19 @@ function V:layout(parts,W,H)
     local Cv,Q=ns.WorkspaceCanvas,ns.WorkspaceQuery
     W,H=math.max(1,W or 1),math.max(1,H or 1)
     local sx,sy=W/1000,H/1000
+    -- R4-230 Block 38: folded to a window, the surface moves so the window starts at the element's corner
+    local dx,dy=0,0
+    if self.band then
+        local b=self.band
+        dx=-b.x*sx+(b.edge=="right" and W-b.w*sx or 0)
+        dy=-b.y*sy
+    end
+    local function anchor(layer)
+        layer:ClearAllPoints()
+        if dx==0 and dy==0 then layer:SetAllPoints(self.parent)
+        else layer:SetPoint("TOPLEFT",self.parent,"TOPLEFT",dx,-dy); layer:SetSize(W,H) end
+    end
+    anchor(self.layer)
     local k=scaleOf(W,H)
     self.shade=math.max(0.2,math.min(1,(tonumber(parts and parts.bgAlpha) or 100)/100))
     local P=ns.WorkspaceParts
@@ -812,14 +869,15 @@ function V:layout(parts,W,H)
     local bg=canvas.background
     local band=self.band
     local hideBackground=(parts and parts.bgHidden and not (band and parts.foldedBg)) or (area and area.hide)
-    -- folded to a band: the paper ends below the band
-    local BH=band and math.max(1,H*band/1000) or H
+    -- folded to a band or window: the paper lies only behind it
+    local BX,BY,BW,BH=0,0,W,H
+    if band then BX,BY,BW,BH=band.x*sx,band.y*sy,math.max(1,band.w*sx),math.max(1,band.h*sy) end
     if bg and bg.shape~="none" and not hideBackground then
         local r,g,b=rgb(bg.color,"card")
-        if bg.shape=="round" then roundFill(self,0,0,W,BH,(bg.radius or 16)*k,r,g,b) else tex(self,0,0,W,BH,r,g,b) end
+        if bg.shape=="round" then roundFill(self,BX,BY,BW,BH,(bg.radius or 16)*k,r,g,b) else tex(self,BX,BY,BW,BH,r,g,b) end
         if bg.border and (bg.borderWidth or 1)>0 then
             local br,bgc,bb=rgb(bg.border)
-            local pts=bg.shape=="round" and roundOutline(0,0,W,BH,(bg.radius or 16)*k) or {{0,0},{W,0},{W,BH},{0,BH}}
+            local pts=bg.shape=="round" and roundOutline(BX,BY,BW,BH,(bg.radius or 16)*k) or {{BX,BY},{BX+BW,BY},{BX+BW,BY+BH},{BX,BY+BH}}
             polyline(self,pts,true,math.max(1,(bg.borderWidth or 1)*k),br,bgc,bb)
         end
     end
@@ -844,9 +902,9 @@ function V:layout(parts,W,H)
         if separate and not (own and own.hide) then
             if not v then
                 v={card=self.card,pools={},layer=CreateFrame("Frame",nil,self.parent)}
-                v.layer:SetAllPoints(self.parent)
                 self.slots[index]=v
             end
+            anchor(v.layer)
             local container=rawget(self.card,"activeContentClip") or self.parent
             if v.layer:GetParent()~=container then v.layer:SetParent(container) end
             v.layer:SetFrameLevel(P.level(self.card,ranks,"p"..index)+(ranks["p"..index] and 0 or 2*index))
@@ -854,6 +912,7 @@ function V:layout(parts,W,H)
             v.placed=true
         end
         local x,y,w,h=(p.x or 0)*sx,(p.y or 0)*sy,(p.w or 0)*sx,(p.h or 0)*sy
+        if band and p.folded then x,y,w,h=p.folded.x*sx,p.folded.y*sy,p.folded.w*sx,p.folded.h*sy end
         if own then x,y,w,h=own.x-ox,own.y-oy,math.max(1,own.w),math.max(1,own.h) end
         local r,g,b=rgb(own and own.color or p.color,"text")
         local background
@@ -1116,6 +1175,23 @@ function V:layout(parts,W,H)
                 end
                 if type(itemID)~="number" or itemID<=0 then itemID=nil end
                 local ry=top+(i-1-offset)*rowH
+                -- R4-230 Block 37: the row publishes its key; the chosen row is marked
+                if p.select then
+                    local K=ns.WorkspaceControls
+                    local target=K.find(K.owner(ctx.ws),p.select,ctx.def)
+                    if target and target.control=="select" then
+                        if K.get(ctx.ws,p.select,ctx.def)==row.key then
+                            local look=K.look(p.style,canvas.buttons,{active=true})
+                            local fr,fg,fb=r,g,b
+                            if look.fill then fr,fg,fb=rgb(look.fill) end
+                            tex(v,x,ry,w,rowH,fr,fg,fb,look.fill and 0.85 or 0.18)
+                        end
+                        button(v,x,ry,w,rowH,function()
+                            K.choose(ctx.ws,target,row.key)
+                            everywhere()
+                        end)
+                    end
+                end
                 for n,c in ipairs(cols) do
                     local cxn,cw=0,0
                     if cx[n] then cxn,cw=cx[n][1],cx[n][2] end
@@ -1157,8 +1233,33 @@ function V:layout(parts,W,H)
                                 }
                                 StaticPopup_Show("OMNIVIEW_CANVAS_DELETE_INTERVAL")
                             end})
+                    elseif c.show=="entry_done" or c.show=="delete_entry" then
+                        -- R4-230 Block 39: own entries are ticked off or removed right in the table
+                        local O=ns.WorkspaceOwnEntries
+                        local rec=O and O.find(row.key)
+                        if rec and c.show=="entry_done" then
+                            local side=math.min(rowH-4,16)
+                            local bt=button(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side,function() O.update(row.key,{toggle=true}); everywhere() end)
+                            polyline(v,{{cxn+(cw-side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH+side)/2},{cxn+(cw-side)/2,ry+(rowH+side)/2}},true,1,r,g,b)
+                            if rec.done then bt.icon:SetTexture(V.SYMBOL_TEXTURES.check); bt.icon:Show() end
+                            bt.checked=rec.done
+                        elseif rec then
+                            local de=ns.Locale.lang()=="de"
+                            local label=de and "Eintrag löschen" or "Delete entry"
+                            V.styledButton(v,cxn+3,ry+2,math.max(1,cw-6),rowH-4,{style=p.style,fallback=canvas.buttons,
+                                label=label,icon="trash",show="icon",size=fsz(11),k=k,r=r,g=g,b=b,onClick=function()
+                                    if type(StaticPopup_Show)~="function" or type(StaticPopupDialogs)~="table" then return end
+                                    local id=row.key
+                                    StaticPopupDialogs.OMNIVIEW_CANVAS_DELETE_ENTRY={
+                                        text=(de and "Eintrag löschen?\n" or "Delete this entry?\n")..(rec.text or ""),button1=label,
+                                        button2=CANCEL or (de and "Abbrechen" or "Cancel"),timeout=0,whileDead=true,hideOnEscape=true,
+                                        OnAccept=function() if O.delete(id) then everywhere() end end,
+                                    }
+                                    StaticPopup_Show("OMNIVIEW_CANVAS_DELETE_ENTRY")
+                                end})
+                        end
                     elseif c.show=="value" then
-                        text(v,cxn+3,ry,cw-6,rowH,ctx.format(ns.WorkspaceChange.unit(p,Q.checkQuery(p.query) or "number"),row.value),fsz(12),r,g,b,"RIGHT")
+                        text(v,cxn+3,ry,cw-6,rowH,ctx.format(c.unit or ns.WorkspaceChange.unit(p,Q.checkQuery(p.query) or "number"),row.value),fsz(12),r,g,b,"RIGHT")
                     elseif c.show=="check" then
                         local side=math.min(rowH-4,16)
                         local bt=button(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side,function()

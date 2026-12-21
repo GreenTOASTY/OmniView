@@ -868,6 +868,24 @@ function S.addValue(item,value,lang)
     end)
 end
 -- R4-98: the surface background (shape, colour, border) of a free surface
+-- R4-230: settings of the whole surface (button look, folding)
+function S.editCanvas(item,change)
+    local def=S.get(item.ref)
+    if not (def and def.canvas) then return nil end
+    local draft=S.export(def)
+    change(draft.canvas)
+    return storeCanvas(item,draft)
+end
+-- R4-230 Block 40: the element's rules (warnings) from the menu; change gets the rule list (may empty it)
+function S.editRules(item,change)
+    local def=S.get(item.ref)
+    if not (def and def.canvas) then return nil end
+    local draft=S.export(def)
+    draft.rules=draft.rules or {}
+    change(draft.rules)
+    if #draft.rules==0 then draft.rules=nil end
+    return storeCanvas(item,draft)
+end
 function S.editBackground(item,change)
     local def=S.get(item.ref)
     if not (def and def.canvas) then return nil end
@@ -1645,8 +1663,9 @@ Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3
 accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card). Colours #rrggbb.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise.
-- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}.
-- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"seconds":10}, {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]} (upper exclusive), {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.]=])
+- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}. Rule "do":[ACTION] once at start.
+- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"seconds":10}, {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]} (upper exclusive), {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.]=])
+    if full then add('- Rule "do": button actions run once when the rule starts while the element is shown, e.g. {"record":"Diary","text":"Level up"}; style may then be left out.') end
     add("- Events: "..table.concat(ns.WorkspaceTriggers.EVENTS,", ")..'; "seconds" 1-'..ns.WorkspaceTriggers.MAX_SECONDS..' (default rest of session), "over" only for loot (copper). player-kill = outdoor kill or duel won. target seconds count from losing the target.')
     add("- States: "..table.concat(ns.WorkspaceConditions.STATE_ORDER,", ").." (city = capital, world = outdoors). Game values: healthPct, powerPct, level, money, freeBagSlots, targetHealthPct.")
     add([=[- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; "toggle":"detail" adds a workspace switch. CONDITION {"variable":"detail"}.
@@ -1719,8 +1738,8 @@ farm_values: looted lots with value then and later proceeds.
     add([=[## RAW SOURCES
 raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestState), raw:ev.EVENT (every client event); their lists: list:st.FUNCTION, list:ev.EVENT. All are * sources. Fields below and in the reference; of client queries and events in ]=]..S.AI_CLIENT..[=[ and in the in-game library.]=])
     -- R4-47: the free surface (notepad, checklists, tables with switches), then the controls on it
-    add(Canvas.describe())
-    if ns.WorkspaceControls then add(ns.WorkspaceControls.describe()) end
+    add(Canvas.describe(full))
+    if ns.WorkspaceControls then add(ns.WorkspaceControls.describe(full)) end
     add([=[Session dashboard: scope "character"; bind earnings to both range.run and span.of.run. Use the same loot valuation in all views; group minute for the trend, and join intervals with time "during" and group link1.id for past runs. Bag slots now: raw:item.bagspace, latest free and total, range last all.]=])
     if full and ns.WorkspaceShowcase then
         local farm=S.get("show-farmer")

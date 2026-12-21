@@ -5,7 +5,8 @@
 -- may read (no protected functions) and change nothing in the game.
 --
 -- CONDITION =
---   {"value":"self"|FORMULA|{"game":GAMEVALUE}, "op":"lt|le|gt|ge|eq|ne", "to":N}
+--   {"value":"self"|FORMULA|{"game":GAMEVALUE}, "op":"lt|le|gt|ge|eq|ne", "to":N|{"var":NAME}}  (R4-230: a goal
+--                                                      typed into a number control)
 --   {"value":..., "between":[A,B]}                    A <= value < B
 --   {"state":STATE, "is":false?}                       game state (combat, mounted, auction …)
 --   {"event":EVENT, "over":COPPER?, "seconds":N?}      it just happened (Workspace/Triggers.lua), N seconds long or
@@ -234,7 +235,12 @@ function Cn.check(c, defs, depth)
             for k in pairs(b) do if k~=1 and k~=2 then return nil,"condition between" end end
             return true
         end
-        if not Cn.OPS[c.op] or not isNumber(c.to) then return nil, "condition op" end
+        local goal = type(c.to) == "table" and c.to
+        if goal then
+            for k in pairs(goal) do if k ~= "var" then return nil, "condition to" end end
+            if not validName(goal.var) then return nil, "condition to" end
+        end
+        if not Cn.OPS[c.op] or not (isNumber(c.to) or goal) then return nil, "condition op" end
         return true
     end
     return nil, "condition kind"
@@ -296,6 +302,12 @@ function Cn.eval(c, ctx)
         if not isNumber(v) then return false end
         if c.between then return v >= c.between[1] and v < c.between[2] end
         local to, op = c.to, c.op
+        -- {"var":NAME}, or the number the controls already put in ({"const":N})
+        if type(to) == "table" then
+            if to.const ~= nil then to = to.const else to = Cn.get(ctx.workspace, to.var, ctx.def) end
+        end
+        -- a goal without a value (or put in by the controls as nothing) never warns
+        if not isNumber(to) then return false end
         if op == "lt" then return v < to elseif op == "le" then return v <= to
         elseif op == "gt" then return v > to elseif op == "ge" then return v >= to
         elseif op == "eq" then return v == to else return v ~= to end
@@ -407,17 +419,55 @@ end
 -- RULES = [{"when":CONDITION,"style":{background,border,text,accent:"#rrggbb", alpha:0-100, icon:ICON,
 --   hide:true, caption:TEXT}}]: every matching rule applies in order, later ones win.
 Cn.STYLE_COLORS = {background = true, border = true, text = true, accent = true}
+-- R4-230 Block 40: a sound when a warning starts (never anything in the game); name -> sound kit
+Cn.SOUNDS = {warning = {"RAID_WARNING", 8959}, alarm = {"ALARM_CLOCK_WARNING_3", 12889}, ping = {"MAP_PING", 3175}}
+Cn.SOUND_ORDER = {"warning", "alarm", "ping"}
+function Cn.play(name)
+    local kit = Cn.SOUNDS[name]
+    if not kit or type(PlaySound) ~= "function" then return false end
+    local id = type(SOUNDKIT) == "table" and SOUNDKIT[kit[1]] or kit[2]
+    return pcall(PlaySound, id, "Master") and true or false
+end
+-- the rules that matched now and not before (signatures of Cn.apply)
+function Cn.started(rules, before, now)
+    local old, out = {}, {}
+    for i in tostring(before or ""):gmatch("%d+") do old[tonumber(i)] = true end
+    for i in tostring(now or ""):gmatch("%d+") do
+        local rule = rules and rules[tonumber(i)]
+        if not old[tonumber(i)] and rule then out[#out + 1] = rule end
+    end
+    return out
+end
+-- ... of them, those that bring a sound
+function Cn.newSounds(rules, before, now)
+    local old, out = {}, {}
+    for i in tostring(before or ""):gmatch("%d+") do old[tonumber(i)] = true end
+    for i in tostring(now or ""):gmatch("%d+") do
+        local rule = rules and rules[tonumber(i)]
+        if not old[tonumber(i)] and rule and rule.style.sound then out[#out + 1] = rule.style.sound end
+    end
+    return out
+end
 function Cn.checkRules(rules, defs)
     if type(rules) ~= "table" or #rules < 1 or #rules > Cn.MAX_RULES then return nil, "rules" end
     for k in pairs(rules) do if type(k) ~= "number" or k < 1 or k > #rules or k % 1 ~= 0 then return nil, "rules" end end
     local out = {}
     for i, rule in ipairs(rules) do
         if type(rule) ~= "table" then return nil, "rule " .. i end
-        for k in pairs(rule) do if k ~= "when" and k ~= "style" then return nil, "rule key " .. tostring(k) end end
+        for k in pairs(rule) do if k ~= "when" and k ~= "style" and k ~= "do" then return nil, "rule key " .. tostring(k) end end
         local ok, why = Cn.check(rule.when, defs)
         if not ok then return nil, "rule " .. i .. ": " .. tostring(why) end
+        -- R4-230 Block 41: actions when the rule starts to hold (own entries, values, stopwatches; never the game)
+        local actions
+        if rule["do"] ~= nil then
+            local K = ns.WorkspaceControls
+            local why2
+            actions, why2 = K and K.checkActions(rule["do"])
+            if not actions then return nil, "rule " .. i .. " do: " .. tostring(why2) end
+        end
         local st = rule.style
-        if type(st) ~= "table" or next(st) == nil then return nil, "rule " .. i .. ": style" end
+        if st == nil and actions then st = {} end
+        if type(st) ~= "table" or (next(st) == nil and not actions) then return nil, "rule " .. i .. ": style" end
         local clean = {}
         for k, v in pairs(st) do
             if Cn.STYLE_COLORS[k] then
@@ -448,6 +498,9 @@ function Cn.checkRules(rules, defs)
                 for _, id in ipairs(L and L.ICONS or {}) do if id == v then known = true end end
                 if not known then return nil, "rule style icon" end
                 clean.icon = v
+            elseif k == "sound" then
+                if not Cn.SOUNDS[v] then return nil, "rule style sound: warning/alarm/ping" end
+                clean.sound = v
             elseif k == "caption" then
                 if type(v) ~= "string" or #v > Cn.MAX_CAPTION or v:find("[%c|]") then return nil, "rule style caption" end
                 clean.caption = v
@@ -455,7 +508,7 @@ function Cn.checkRules(rules, defs)
                 return nil, "rule style " .. tostring(k)
             end
         end
-        out[i] = {when = ns.WorkspaceSpec.copy(rule.when), style = clean}
+        out[i] = {when = ns.WorkspaceSpec.copy(rule.when), style = clean, ["do"] = actions}
     end
     return out
 end

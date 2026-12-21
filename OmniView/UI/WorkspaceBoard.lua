@@ -13,11 +13,23 @@ local TEXT={
         CONTENT_value="Zähler wählen",CONTENT_chart="Verlauf wählen",CONTENT_table="Tabellendaten wählen",
         CONTENT_TOTAL="Gesamt anzeigen",CONTENT_HOUR="Pro Stunde anzeigen",CONTENT_COLUMNS="Spalten bearbeiten",
         COLUMN_formula="Formel aus Kennzahl",COLUMN_key="Gruppe",COLUMN_value="Messwert",COLUMN_icon="Symbol",COLUMN_check="Häkchen",COLUMN_toggle="Preiswahl",
-        PIECE_NEW_control_switch="Schalter (an/aus)",PIECE_NEW_control_cycle="Durchschalter",PIECE_NEW_control_number="Zahl",PIECE_NEW_control_text="Textfeld",PIECE_NEW_control_now="Knopf „Jetzt setzen“",PIECE_NEW_control_stopwatch="Stoppuhr",
+        PIECE_NEW_control_switch="Schalter (an/aus)",PIECE_NEW_control_cycle="Durchschalter",PIECE_NEW_control_number="Zahl",PIECE_NEW_control_text="Textfeld",PIECE_NEW_control_now="Knopf „Jetzt setzen“",PIECE_NEW_control_stopwatch="Stoppuhr",PIECE_NEW_control_button="Knopf mit Aktionen",PIECE_NEW_control_select="Auswahl aus Tabellenklick",
         CTRL_ADD="Bedienelement hinzufügen",PIECE_control="Bedienelement %d",CTRL_NAME="Name (für Filter und Formeln)",CTRL_LABEL="Beschriftung",CTRL_OPTIONS="Auswahl",CTRL_OPTION_ADD="+ Auswahl",CTRL_OPTION_NEW="Auswahl %d",CTRL_OPTION_VALUE="Wert: %s",CTRL_NO_VALUE="keine Einschränkung",CTRL_OPTION_FREE="Anderer Wert …",CTRL_OPTION_DELETE="Auswahl löschen",
         CTRL_START="Startwert",CTRL_MIN="Kleinster Wert",CTRL_MAX="Größter Wert",CTRL_STEP="Schrittweite",CTRL_UNLIMITED="(leer = keine Grenze)",CTRL_BAD="Das passt nicht: Name nur aus Buchstaben, Ziffern, _ und -, jeden Wert nur einmal.",
         CTRL_RESET="Zahlen hier ab Klick neu zählen",CTRL_RESET_DONE="Der Knopf setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_RESET_NONE="Hier gibt es keine Zahlen, die der Knopf zurücksetzen könnte.",
         TIP_CTRL_RESET="Verbindet den Knopf mit den Zahlen dieser Anzeige. Nach jedem Klick beginnen sie wieder bei null.",
+        BTN_ACTIONS="Aktionen beim Klick",BTN_ACTION_ADD="+ Aktion",BTN_NO_TARGET="Zuerst ein Bedienelement oder eine Stoppuhr hinzufügen",BTN_UP="Nach oben",BTN_DOWN="Nach unten",BTN_DELETE="Aktion löschen",BTN_MAX="Höchstens %d Aktionen",
+        BTN_CONFIRM="Rückfrage vor dem Klick …",BTN_CONFIRM_HINT="Frage, die vor dem Ausführen kommt. Leer = keine Rückfrage.",BTN_ACTIVE="Hervorheben, wenn …",BTN_ENABLED="Nur nutzbar, wenn …",BTN_ALWAYS_PLAIN="Nie hervorheben",BTN_ALWAYS_ON="Immer nutzbar",BTN_TIMER="eine Stoppuhr läuft",
+        ACT_set="%s auf %s setzen",WARNINGS="Warnungen",WARN_ADD="+ Warnung",WARN_RULE="Warnung",WARN_BAGS="Freie Taschenplätze unter …",WARN_BAGS_TEXT="Taschen fast voll",WARN_HEALTH="Leben unter … %",WARN_HEALTH_TEXT="Leben niedrig",WARN_GOLD="Gold unter …",WARN_GOLD_TEXT="Weniger als %s Gold",WARN_METRIC_ADD_lt="Kennzahl unter …",WARN_METRIC_ADD_gt="Kennzahl über …",WARN_FIXED="feste Zahl …",WARN_FIELD="Zahl aus „%s“",WARN_LIMIT="Grenze",WARN_LIMIT_GOLD="Grenze in Gold",WARN_METRIC_lt="%s unter %s",WARN_METRIC_gt="%s über %s",WARN_SOUND_OFF="ohne Ton",WARN_SOUND_warning="Ton: Warnung",WARN_SOUND_alarm="Ton: Wecker",WARN_SOUND_ping="Ton: kurzer Hinweis",WARN_TEXT="Text der Warnung …",WARN_FRAME_ON="roten Rahmen zeigen",WARN_FRAME_OFF="ohne roten Rahmen",WARN_DELETE="Warnung löschen",WARN_DO="Beim Beginn auch …",ACT_RECORD="Eintrag hinzufügen in …",ACT_RECORD_NEW="neue Liste …",ACT_RECORD_FROM="Text aus „%s“",ACT_RECORD_TEXT="fester Text …",ACT_RECORD_VALUE="Wert von jetzt festhalten …",ACT_record="Eintrag in „%s“: %s",ACT_record_kept=" (Wert festgehalten)",ACT_entry_toggle="%s: erledigt umschalten",ACT_entry_done="%s: als erledigt markieren",ACT_entry_undone="%s: wieder offen",ACT_entry_delete="%s: Eintrag löschen",ACT_entry_text="%s: Text ändern …",WATCH_ONSTOP="Beim Stopp …",COLUMN_entry_done="Erledigt-Häkchen",COLUMN_delete_entry="Löschen-Knopf",ACT_set_free="%s auf … setzen",ACT_add="%s um %s ändern",ACT_add_free="%s um … ändern",ACT_toggle="%s umlegen",ACT_on="%s einschalten",ACT_off="%s ausschalten",ACT_next="%s: nächste Auswahl",ACT_prev="%s: vorige Auswahl",ACT_reset="%s auf Anfang",ACT_now="%s: neu zählen ab jetzt",
+        ACT_watch_start="%s starten",ACT_watch_pause="%s pausieren",ACT_watch_resume="%s fortsetzen",ACT_watch_stop="%s stoppen",ACT_watch_toggle="%s starten, pausieren, fortsetzen",ACT_watch_restart="%s: neue Runde (stoppen und neu starten)",
+        ACT_fold_toggle="Fläche ein- und ausklappen",ACT_fold_open="Fläche aufklappen",ACT_fold_close="Fläche einklappen",ACT_ALL="alle",
+        BLOOK="Aussehen des Knopfs",BLOOK_SHAPE="Form",BLOOK_shape_round="Abgerundet",BLOOK_shape_rect="Eckig",BLOOK_shape_pill="Pille",BLOOK_shape_circle="Kreis",BLOOK_shape_none="Ohne Rahmen",BLOOK_FILL="Füllfarbe",BLOOK_BORDER="Rahmenfarbe",BLOOK_TEXT="Schriftfarbe",BLOOK_ICON="Symbol",BLOOK_NO_ICON="kein Symbol",BLOOK_SHOW="Zeigt",BLOOK_show_text="nur Text",BLOOK_show_icon="nur Symbol (Text als Hinweis)",BLOOK_show_both="Symbol und Text",
+        BLOOK_FONT="Schrift",BLOOK_font_text="normal",BLOOK_font_head="Überschrift",BLOOK_OUTLINE="Schrift mit Umriss",BLOOK_SIZE="Schriftgröße",BLOOK_BW="Rahmendicke",BLOOK_RADIUS="Eckrundung",BLOOK_STATE_active="Wenn aktiv …",BLOOK_STATE_hover="Unter der Maus …",BLOOK_STATE_pressed="Beim Drücken …",BLOOK_STATE_disabled="Wenn ausgegraut …",BLOOK_RESET="Aussehen zurücksetzen",
+        DISPLAY="Darstellung",DISPLAY_switch_check="Häkchen",DISPLAY_switch_button="Umschaltknopf",DISPLAY_cycle_button="Ein Knopf zum Durchschalten",DISPLAY_cycle_tabs="Reiter nebeneinander",DISPLAY_stopwatch_text="Uhr mit Textknöpfen",DISPLAY_stopwatch_icons="Symbolleiste (Start/Pause, Uhr, Stopp)",
+        BLOOK_ALL="Knopf-Aussehen der ganzen Fläche",COLLAPSE="Einklappen",COLLAPSE_OFF="nicht einklappbar",COLLAPSE_ARROW="ganz, nur der Pfeil bleibt",COLLAPSE_KEEP="bis auf die obere Leiste (%d %% der Höhe)",COLLAPSE_WINDOW="bis auf einen Ausschnitt …",COLLAPSE_WINDOW_HINT="Ausschnitt in Prozent der Fläche: links, oben, Breite, Höhe, z. B. „60 0 40 15“",COLLAPSE_EDGE_left="linke Kante bleibt stehen",COLLAPSE_EDGE_right="rechte Kante bleibt stehen",FOLDED_PLACE="Eingeklappt …",FOLDED_PLACE_SET="eigene Stelle im Ausschnitt …",FOLDED_PLACE_CLEAR="an der normalen Stelle",
+        SEL_EMPTY="Wenn nichts gewählt ist …",SEL_EMPTY_all="alles zeigen",SEL_EMPTY_none="nichts zeigen",SEL_UNIT="Gewählten Wert zeigen als …",SEL_UNIT_plain="Zahl oder Text",SEL_SPAN="Auswahl ist eine Zeitspanne aus …",SEL_SPAN_none="keine Zeitspanne",
+        SEL_TABLE="Klick auf Zeile wählt für …",SEL_TABLE_none="nichts (Zeilen nicht anklickbar)",SEL_TABLE_NEW="+ neue Auswahl anlegen",SEL_NONE_YET="Keine Auswahl auf dieser Fläche",
+        RANGE_PICK="Zeitraum aus Stoppuhr oder Auswahl …",SORTABLE="Spalten per Klick sortieren",SEL_U_item="Gegenstand",SEL_U_map="Karte",SEL_U_npc="Kreatur",SEL_U_quest="Quest",SEL_U_spell="Zauber",SEL_U_datetime="Datum und Uhrzeit",SEL_U_time="Uhrzeit",SEL_U_copper="Geld",SEL_U_seconds="Dauer",RANGE_PICK_none="eigener Zeitraum",RANGE_PICK_SPAN="nur aktive Teile zählen (Pausen weg)",
         CTRL_VISIBLE="Nur zeigen, wenn …",CTRL_ALWAYS="Immer zeigen",CTRL_ON="%s ist an",CTRL_OFF="%s ist aus",CTRL_IS="%s ist %s",CTRL_NONE="Zuerst ein Bedienelement hinzufügen",
         CHECK_RESET="Haken zurücksetzen",CHECK_RESET_never="nie",CHECK_RESET_daily="jeden Tag",CHECK_RESET_session="mit jeder Sitzung",
         CONTENT_INVALID="Änderung ungültig",PIECE_ADD="Baustein hinzufügen",PIECE_DELETE="Baustein löschen",PIECE_NEW_text="Text",PIECE_NEW_live="Live im Kampf",TIP_PIECE_NEW_live="Zeigt den laufenden Kampf, während er läuft: Gegner, Klasse, Schaden und wer dich trifft.",LIVE_SHOW="Was live gezeigt wird",TIP_LIVE_SHOW="Welcher Wert des laufenden Kampfes hier steht.",LIVE_target="Name meines Ziels",LIVE_class="Klasse meines Ziels",LIVE_level="Stufe meines Ziels",LIVE_taken="Schaden, den ich bekomme",LIVE_done="Schaden, den ich mache",LIVE_healing="Heilung, die ich mache",LIVE_time="Dauer des Kampfes",LIVE_attackers="Liste: wer mich womit trifft",PIECE_NEW_sheet="Freie Tabelle",PIECE_NEW_checklist="Checkliste",PIECE_NEW_value="Zahl",PIECE_NEW_chart="Verlauf",PIECE_NEW_table="Tabelle",PIECE_NEW_model="3D-Figur",CANVAS_FOLD_ON="Einklapp-Pfeil zeigen",CANVAS_FOLD_OFF="Einklapp-Pfeil entfernen",CONTENT_SAVED="Eigene Komponente gespeichert",CONTENT_PICK="Inhalte ändern",
@@ -52,11 +64,23 @@ local TEXT={
         CONTENT_value="Choose counter",CONTENT_chart="Choose trend",CONTENT_table="Choose table data",
         CONTENT_TOTAL="Show total",CONTENT_HOUR="Show per hour",CONTENT_COLUMNS="Edit columns",
         COLUMN_formula="Formula from metric",COLUMN_key="Group",COLUMN_value="Value",COLUMN_icon="Icon",COLUMN_check="Checkbox",COLUMN_toggle="Price selector",
-        PIECE_NEW_control_switch="Switch (on/off)",PIECE_NEW_control_cycle="Step button",PIECE_NEW_control_number="Number",PIECE_NEW_control_text="Text field",PIECE_NEW_control_now="\"Set now\" button",PIECE_NEW_control_stopwatch="Stopwatch",
+        PIECE_NEW_control_switch="Switch (on/off)",PIECE_NEW_control_cycle="Step button",PIECE_NEW_control_number="Number",PIECE_NEW_control_text="Text field",PIECE_NEW_control_now="\"Set now\" button",PIECE_NEW_control_stopwatch="Stopwatch",PIECE_NEW_control_button="Button with actions",PIECE_NEW_control_select="Choice from a table click",
         CTRL_ADD="Add control",PIECE_control="Control %d",CTRL_NAME="Name (for filters and formulas)",CTRL_LABEL="Label",CTRL_OPTIONS="Options",CTRL_OPTION_ADD="+ Option",CTRL_OPTION_NEW="Option %d",CTRL_OPTION_VALUE="Value: %s",CTRL_NO_VALUE="no restriction",CTRL_OPTION_FREE="Other value …",CTRL_OPTION_DELETE="Delete option",
         CTRL_START="Start value",CTRL_MIN="Smallest value",CTRL_MAX="Largest value",CTRL_STEP="Step",CTRL_UNLIMITED="(empty = no limit)",CTRL_BAD="That does not fit: names use letters, digits, _ and - only, each value only once.",
         CTRL_RESET="Count numbers here from the click",CTRL_RESET_DONE="The button now resets the numbers of this display.",CTRL_RESET_NONE="There are no numbers here the button could reset.",
         TIP_CTRL_RESET="Connects the button with the numbers of this display. After every click they start at zero again.",
+        BTN_ACTIONS="Actions on click",BTN_ACTION_ADD="+ Action",BTN_NO_TARGET="Add a control or a stopwatch first",BTN_UP="Move up",BTN_DOWN="Move down",BTN_DELETE="Delete action",BTN_MAX="At most %d actions",
+        BTN_CONFIRM="Ask before the click …",BTN_CONFIRM_HINT="Question asked before the actions run. Empty = no question.",BTN_ACTIVE="Highlight when …",BTN_ENABLED="Usable only when …",BTN_ALWAYS_PLAIN="Never highlight",BTN_ALWAYS_ON="Always usable",BTN_TIMER="a stopwatch runs",
+        ACT_RECORD="Add entry to …",ACT_RECORD_NEW="new list …",ACT_RECORD_FROM="text from \"%s\"",ACT_RECORD_TEXT="fixed text …",ACT_RECORD_VALUE="keep the value of now …",ACT_record="Entry in \"%s\": %s",ACT_record_kept=" (value kept)",ACT_entry_toggle="%s: toggle done",ACT_entry_done="%s: mark done",ACT_entry_undone="%s: open again",ACT_entry_delete="%s: delete entry",ACT_entry_text="%s: change text …",WATCH_ONSTOP="On stop …",COLUMN_entry_done="Done tick",COLUMN_delete_entry="Delete button",WARNINGS="Warnings",WARN_ADD="+ Warning",WARN_RULE="Warning",WARN_BAGS="Free bag slots below …",WARN_BAGS_TEXT="Bags almost full",WARN_HEALTH="Health below … %",WARN_HEALTH_TEXT="Health low",WARN_GOLD="Gold below …",WARN_GOLD_TEXT="Less than %s gold",WARN_METRIC_ADD_lt="Metric below …",WARN_METRIC_ADD_gt="Metric above …",WARN_FIXED="fixed number …",WARN_FIELD="number from \"%s\"",WARN_LIMIT="Limit",WARN_LIMIT_GOLD="Limit in gold",WARN_METRIC_lt="%s below %s",WARN_METRIC_gt="%s above %s",WARN_SOUND_OFF="no sound",WARN_SOUND_warning="Sound: warning",WARN_SOUND_alarm="Sound: alarm clock",WARN_SOUND_ping="Sound: short ping",WARN_TEXT="Warning text …",WARN_FRAME_ON="show red frame",WARN_FRAME_OFF="no red frame",WARN_DELETE="Delete warning",WARN_DO="When it starts, also …",ACT_set="Set %s to %s",ACT_set_free="Set %s to …",ACT_add="Change %s by %s",ACT_add_free="Change %s by …",ACT_toggle="Toggle %s",ACT_on="Switch %s on",ACT_off="Switch %s off",ACT_next="%s: next option",ACT_prev="%s: previous option",ACT_reset="Reset %s",ACT_now="%s: count anew from now",
+        ACT_watch_start="Start %s",ACT_watch_pause="Pause %s",ACT_watch_resume="Resume %s",ACT_watch_stop="Stop %s",ACT_watch_toggle="Start, pause, resume %s",ACT_watch_restart="%s: new run (stop and start)",
+        ACT_fold_toggle="Fold and unfold the surface",ACT_fold_open="Unfold the surface",ACT_fold_close="Fold the surface",ACT_ALL="all",
+        BLOOK="Button look",BLOOK_SHAPE="Shape",BLOOK_shape_round="Rounded",BLOOK_shape_rect="Square",BLOOK_shape_pill="Pill",BLOOK_shape_circle="Circle",BLOOK_shape_none="No frame",BLOOK_FILL="Fill colour",BLOOK_BORDER="Border colour",BLOOK_TEXT="Text colour",BLOOK_ICON="Symbol",BLOOK_NO_ICON="no symbol",BLOOK_SHOW="Shows",BLOOK_show_text="text only",BLOOK_show_icon="symbol only (text as tooltip)",BLOOK_show_both="symbol and text",
+        BLOOK_FONT="Font",BLOOK_font_text="normal",BLOOK_font_head="heading",BLOOK_OUTLINE="Outlined text",BLOOK_SIZE="Font size",BLOOK_BW="Border width",BLOOK_RADIUS="Corner radius",BLOOK_STATE_active="When active …",BLOOK_STATE_hover="Under the mouse …",BLOOK_STATE_pressed="While pressed …",BLOOK_STATE_disabled="When greyed out …",BLOOK_RESET="Reset look",
+        DISPLAY="Display",DISPLAY_switch_check="Tick box",DISPLAY_switch_button="Toggle button",DISPLAY_cycle_button="One stepping button",DISPLAY_cycle_tabs="Tabs side by side",DISPLAY_stopwatch_text="Clock with text buttons",DISPLAY_stopwatch_icons="Symbol bar (start/pause, clock, stop)",
+        BLOOK_ALL="Button look of the whole surface",COLLAPSE="Folding",COLLAPSE_OFF="cannot fold",COLLAPSE_ARROW="completely, only the arrow stays",COLLAPSE_KEEP="down to the top bar (%d %% of the height)",COLLAPSE_WINDOW="down to a window …",COLLAPSE_WINDOW_HINT="Window in percent of the surface: left top width height, e.g. \"60 0 40 15\"",COLLAPSE_EDGE_left="left edge stays",COLLAPSE_EDGE_right="right edge stays",FOLDED_PLACE="When folded …",FOLDED_PLACE_SET="own place in the window …",FOLDED_PLACE_CLEAR="at the normal place",
+        SEL_EMPTY="When nothing is chosen …",SEL_EMPTY_all="show everything",SEL_EMPTY_none="show nothing",SEL_UNIT="Show the chosen value as …",SEL_UNIT_plain="number or text",SEL_SPAN="The choice is a time span from …",SEL_SPAN_none="no time span",
+        SEL_TABLE="A row click chooses for …",SEL_TABLE_none="nothing (rows not clickable)",SEL_TABLE_NEW="+ create a new choice",SEL_NONE_YET="No choice on this surface",
+        RANGE_PICK="Period from a stopwatch or choice …",SORTABLE="Sort columns by click",SEL_U_item="Item",SEL_U_map="Map",SEL_U_npc="Creature",SEL_U_quest="Quest",SEL_U_spell="Spell",SEL_U_datetime="Date and time",SEL_U_time="Clock time",SEL_U_copper="Money",SEL_U_seconds="Duration",RANGE_PICK_none="own period",RANGE_PICK_SPAN="count only active parts (pauses out)",
         CTRL_VISIBLE="Show only when …",CTRL_ALWAYS="Always show",CTRL_ON="%s is on",CTRL_OFF="%s is off",CTRL_IS="%s is %s",CTRL_NONE="Add a control first",
         CHECK_RESET="Clear ticks",CHECK_RESET_never="never",CHECK_RESET_daily="every day",CHECK_RESET_session="with each session",
         CONTENT_INVALID="Invalid change",PIECE_ADD="Add building block",PIECE_DELETE="Delete building block",PIECE_NEW_text="Text",PIECE_NEW_live="Live in a fight",TIP_PIECE_NEW_live="Shows the running fight while it happens: opponent, class, damage and who hits you.",LIVE_SHOW="What is shown live",TIP_LIVE_SHOW="Which value of the running fight stands here.",LIVE_target="Name of my target",LIVE_class="Class of my target",LIVE_level="Level of my target",LIVE_taken="Damage I take",LIVE_done="Damage I do",LIVE_healing="Healing I do",LIVE_time="Length of the fight",LIVE_attackers="List: who hits me with what",PIECE_NEW_sheet="Hand-filled table",PIECE_NEW_checklist="Checklist",PIECE_NEW_value="Number",PIECE_NEW_chart="History",PIECE_NEW_table="Table",PIECE_NEW_model="3D figure",CANVAS_FOLD_ON="Show fold arrow",CANVAS_FOLD_OFF="Remove fold arrow",CONTENT_SAVED="Custom component saved",CONTENT_PICK="Edit contents",
@@ -2014,6 +2038,248 @@ function S.AddCardValue(card,formula,title)
     S.SetFooter(T("CONTENT_SAVED"))
     return count+1
 end
+
+-- R4-230 (owner 21.12.2026: "jede Funktion auch manuell nachbaubar"): what a button does and how any button looks,
+-- all from menus. Targets are the controls of this element and of the workspace.
+local function controlsFound(card,p)
+    local K=ns.WorkspaceControls
+    local found={}
+    for _,c in ipairs(card.def.canvas.items) do if c.type=="control" then found[c.var]=c end end
+    for _,c in ipairs(K.list(S.activeWorkspace and S.activeWorkspace() or nil)) do found[c.var]=found[c.var] or c end
+    local names={}
+    for name in pairs(found) do if name~=p.var then names[#names+1]=name end end
+    table.sort(names)
+    return names,found
+end
+local function titleOf(c,name) return c and c.label and c.label~="" and c.label or name end
+function S.ActionText(a,found)
+    local function t(name) return titleOf(found and found[name],name) end
+    if a.set~=nil then
+        local v=a.value
+        local c=found and found[a.set]
+        if c and c.control=="cycle" then for _,o in ipairs(c.options) do if o.value==v then v=o.label end end end
+        if v==nil then v=T("ACT_ALL") end
+        if v==true then return T("ACT_on",t(a.set)) elseif v==false then return T("ACT_off",t(a.set)) end
+        return T("ACT_set",t(a.set),tostring(v))
+    end
+    if a.add then return T("ACT_add",t(a.add),(a.by>0 and "+" or "")..tostring(a.by)) end
+    if a.toggle then return T("ACT_toggle",t(a.toggle)) end
+    if a.next then return T(a.by<0 and "ACT_prev" or "ACT_next",t(a.next)) end
+    if a.reset then return T((found and found[a.reset] and found[a.reset].control=="now") and "ACT_now" or "ACT_reset",t(a.reset)) end
+    if a.watch then return T("ACT_watch_"..a["do"],t(a.watch)) end
+    if a.fold then return T("ACT_fold_"..a.fold) end
+    if a.record then return T("ACT_record",a.record,type(a.text)=="table" and t(a.text.var) or (a.text or ""))..(a.value and T("ACT_record_kept") or "") end
+    if a.entry then return a["do"]=="update" and T("ACT_entry_text",t(a.entry)) or T("ACT_entry_"..a["do"],t(a.entry)) end
+    return "?"
+end
+-- the list of actions under p[key] ("actions" of a button, "onStop" of a stopwatch) with order, delete and add
+local function actionListEntries(card,p,apply,key,noWatch)
+    local K=ns.WorkspaceControls
+    local function try(change) if not apply(change) then S.SetFooter(T("CTRL_BAD")) end end
+    local function numeric(v) return tonumber((tostring(v):gsub(",","."))) end
+    local names,found=controlsFound(card,p)
+    local actions=p[key] or {}
+    local list={}
+    for i,a in ipairs(actions) do
+        local one={}
+        if i>1 then one[#one+1]={T("BTN_UP"),function() try(function(piece) local l=piece[key]; l[i],l[i-1]=l[i-1],l[i] end) end} end
+        if i<#actions then one[#one+1]={T("BTN_DOWN"),function() try(function(piece) local l=piece[key]; l[i],l[i+1]=l[i+1],l[i] end) end} end
+        if #actions>1 or key~="actions" then one[#one+1]={T("BTN_DELETE"),function() try(function(piece) table.remove(piece[key],i); if #piece[key]==0 and key~="actions" then piece[key]=nil end end) end} end
+        list[#list+1]={i..". "..S.ActionText(a,found),sub=one}
+    end
+    -- the choices to add, grouped by target
+    local function push(piece,action) piece[key]=piece[key] or {}; piece[key][#piece[key]+1]=action end
+    local function add(action) return function() try(function(piece) push(piece,action) end) end end
+    local function addAsk(label,make,max)
+        return {label,function()
+            ask("OMNIVIEW_CANVAS_TEXT",label,"",function(new) if new and new~="" then local a=make(new); if a then try(function(piece) push(piece,a) end) end end end,max or 100)
+        end}
+    end
+    local adds={}
+    for _,name in ipairs(names) do
+        local c,title=found[name],titleOf(found[name],name)
+        local sub={}
+        if c.control=="switch" then
+            sub={{T("ACT_toggle",title),add({toggle=name})},{T("ACT_on",title),add({set=name,value=true})},{T("ACT_off",title),add({set=name,value=false})}}
+        elseif c.control=="number" then
+            local step=c.step or 1
+            sub={{T("ACT_add",title,"+"..step),add({add=name,by=step})},{T("ACT_add",title,"-"..step),add({add=name,by=-step})},
+                addAsk(T("ACT_add_free",title),function(v) local n=numeric(v); return n and {add=name,by=n} end,12),
+                addAsk(T("ACT_set_free",title),function(v) local n=numeric(v); return n and {set=name,value=n} end,12)}
+        elseif c.control=="cycle" then
+            sub={{T("ACT_next",title),add({next=name,by=1})},{T("ACT_prev",title),add({next=name,by=-1})}}
+            for _,o in ipairs(c.options) do sub[#sub+1]={T("ACT_set",title,o.label),add({set=name,value=o.value})} end
+        elseif c.control=="text" then
+            sub={addAsk(T("ACT_set_free",title),function(v) return {set=name,value=v} end)}
+        elseif c.control=="stopwatch" and not noWatch then
+            for _,d in ipairs({"toggle","start","pause","resume","stop","restart"}) do sub[#sub+1]={T("ACT_watch_"..d,title),add({watch=name,["do"]=d})} end
+        elseif c.control=="select" then
+            -- R4-230 Block 39: the own entry chosen in this select control
+            for _,d in ipairs({"toggle","done","undone","delete"}) do sub[#sub+1]={T("ACT_entry_"..d,title),add({entry=name,["do"]=d})} end
+            sub[#sub+1]=addAsk(T("ACT_entry_text",title),function(v) return {entry=name,["do"]="update",text=v} end,200)
+        end
+        if c.control=="now" then sub[#sub+1]={T("ACT_now",title),add({reset=name})}
+        elseif c.control~="stopwatch" and c.control~="button" and c.control~="fold" then sub[#sub+1]={T("ACT_reset",title),add({reset=name})} end
+        if #sub>0 then adds[#adds+1]={title,sub=sub} end
+    end
+    -- R4-230 Block 39: a new own entry in a list, with a text and a value kept from this moment
+    adds[#adds+1]={T("ACT_RECORD"),sub=(function()
+        local lists,seen={},{}
+        for _,r in ipairs(ns.WorkspaceProvider.records("own_entries") or {}) do
+            if not seen[r.list] then seen[r.list]=true; lists[#lists+1]=r.list end
+        end
+        for _,a in ipairs(p[key] or {}) do if a.record and not seen[a.record] then seen[a.record]=true; lists[#lists+1]=a.record end end
+        table.sort(lists)
+        local out={}
+        local function forList(list)
+            local texts={}
+            for _,name in ipairs(names) do
+                if found[name].control=="text" then texts[#texts+1]={T("ACT_RECORD_FROM",titleOf(found[name],name)),add({record=list,text={var=name}})} end
+            end
+            texts[#texts+1]=addAsk(T("ACT_RECORD_TEXT"),function(v) return {record=list,text=v} end,200)
+            -- a value kept as it is now: any metric of the creator, bound to a stopwatch run when there is one
+            texts[#texts+1]={T("ACT_RECORD_VALUE"),function()
+                popup(card,metricChoices(nil,function(formula,title)
+                    for _,name in ipairs(names) do
+                        if found[name].control=="stopwatch" then
+                            formula=ns.WorkspaceSpec.copy(formula)
+                            ns.WorkspaceControls.linkRun({formula=formula},name,false)
+                            break
+                        end
+                    end
+                    try(function(piece) push(piece,{record=list,text=title,value=formula}) end)
+                end),true)
+            end}
+            return texts
+        end
+        for _,list in ipairs(lists) do out[#out+1]={list,sub=forList(list)} end
+        out[#out+1]={T("ACT_RECORD_NEW"),function()
+            ask("OMNIVIEW_CANVAS_TEXT",T("ACT_RECORD_NEW"),"",function(list)
+                if list and list~="" then try(function(piece) push(piece,{record=list:sub(1,40),text=""}) end) end
+            end,40)
+        end}
+        return out
+    end)()}
+    if card.def.canvas.collapse then
+        adds[#adds+1]={T("ACT_fold_toggle"),add({fold="toggle"})}
+        adds[#adds+1]={T("ACT_fold_open"),add({fold="open"})}
+        adds[#adds+1]={T("ACT_fold_close"),add({fold="close"})}
+    end
+    if #actions<K.MAX_ACTIONS then list[#list+1]={T("BTN_ACTION_ADD"),sub=adds}
+    else list[#list+1]={T("BTN_MAX",K.MAX_ACTIONS),nil,false} end
+    return list,names,found
+end
+S.ActionListEntries=actionListEntries
+local function buttonEntries(card,p,apply,entries)
+    local function try(change) if not apply(change) then S.SetFooter(T("CTRL_BAD")) end end
+    local list,names,found=actionListEntries(card,p,apply,"actions")
+    entries[#entries+1]={T("BTN_ACTIONS"),sub=list}
+    entries[#entries+1]={T("BTN_CONFIRM"),function()
+        ask("OMNIVIEW_CANVAS_TEXT",T("BTN_CONFIRM_HINT"),p.confirm or "",function(new)
+            if new then try(function(piece) piece.confirm=new~="" and new or nil end) end
+        end,80)
+    end}
+    -- conditions: the same choices as "show only when", plus a running stopwatch
+    local function conditions(key,none)
+        local function set(c) return function() try(function(piece) piece[key]=c end) end end
+        local out={{(p[key] and "   " or "» ")..T(none),set(nil)}}
+        for _,name in ipairs(names) do
+            local c,title=found[name],titleOf(found[name],name)
+            if c.control=="switch" or c.control=="text" or c.control=="now" then
+                out[#out+1]={T("CTRL_ON",title),set({variable=name})}
+                out[#out+1]={T("CTRL_OFF",title),set({["not"]={variable=name}})}
+            elseif c.control=="cycle" then
+                for _,o in ipairs(c.options) do
+                    out[#out+1]={T("CTRL_IS",title,o.label),set(o.value~=nil and {variable=name,equals=o.value} or {["not"]={variable=name}})}
+                end
+            end
+        end
+        out[#out+1]={T("BTN_TIMER"),set({timer=true})}
+        return out
+    end
+    entries[#entries+1]={T("BTN_ACTIVE"),sub=conditions("active","BTN_ALWAYS_PLAIN")}
+    entries[#entries+1]={T("BTN_ENABLED"),sub=conditions("enabled","BTN_ALWAYS_ON")}
+end
+-- the look of a button: one style table (piece "style" or canvas "buttons")
+function S.ButtonLookEntries(style,set)
+    local K=ns.WorkspaceControls
+    style=style or {}
+    local function put(key,value,state)
+        return function()
+            set(function(st)
+                local into=st
+                if state then st[state]=st[state] or {}; into=st[state] end
+                into[key]=value
+                if state and next(st[state])==nil then st[state]=nil end
+            end)
+        end
+    end
+    local function mark(on,label) return (on and "» " or "   ")..label end
+    local list={}
+    local shapes={}
+    for _,v in ipairs({"round","rect","pill","circle","none"}) do shapes[#shapes+1]={mark(style.shape==v,T("BLOOK_shape_"..v)),put("shape",v)} end
+    list[#list+1]={T("BLOOK_SHAPE"),sub=shapes}
+    local function colours(state,s)
+        local out={}
+        for _,k in ipairs({{"BLOOK_FILL","fill"},{"BLOOK_BORDER","border"},{"BLOOK_TEXT","text"}}) do
+            out[#out+1]={T(k[1]),sub=colourChoices(s[k[2]],function(hex) put(k[2],hex,state)() end)}
+        end
+        return out
+    end
+    for _,e in ipairs(colours(nil,style)) do list[#list+1]=e end
+    local function icons(state,s)
+        local out={{mark(not s.icon,T("BLOOK_NO_ICON")),put("icon",nil,state)}}
+        for _,n in ipairs(K.ICONS) do out[#out+1]={mark(s.icon==n,n),put("icon",n,state)} end
+        return out
+    end
+    list[#list+1]={T("BLOOK_ICON"),sub=icons(nil,style)}
+    local shows={}
+    for _,v in ipairs({"text","icon","both"}) do shows[#shows+1]={mark(style.show==v,T("BLOOK_show_"..v)),put("show",v)} end
+    list[#list+1]={T("BLOOK_SHOW"),sub=shows}
+    local fonts={}
+    for _,v in ipairs({"text","head"}) do fonts[#fonts+1]={mark(style.font==v,T("BLOOK_font_"..v)),put("font",v)} end
+    fonts[#fonts+1]={mark(style.outline,T("BLOOK_OUTLINE")),put("outline",not style.outline or nil)}
+    list[#list+1]={T("BLOOK_FONT"),sub=fonts}
+    local function numbers(label,key,values)
+        local out={}
+        for _,v in ipairs(values) do out[#out+1]={mark(style[key]==v,tostring(v)),put(key,v)} end
+        return {T(label),sub=out}
+    end
+    list[#list+1]=numbers("BLOOK_SIZE","size",{8,10,11,12,13,14,16,18,20,24,28,32,40,48})
+    list[#list+1]=numbers("BLOOK_BW","borderWidth",{0,1,2,3,4,6})
+    list[#list+1]=numbers("BLOOK_RADIUS","radius",{0,2,3,4,6,8,12,16,24})
+    for _,state in ipairs(K.LOOKS) do
+        local s=style[state] or {}
+        local sub=colours(state,s)
+        sub[#sub+1]={T("BLOOK_ICON"),sub=icons(state,s)}
+        list[#list+1]={T("BLOOK_STATE_"..state),sub=sub}
+    end
+    list[#list+1]={T("BLOOK_RESET"),function() set(function(st) for k in pairs(st) do st[k]=nil end end) end}
+    return list
+end
+local function lookAndDisplay(card,p,apply,entries)
+    local K=ns.WorkspaceControls
+    local function try(change) if not apply(change) then S.SetFooter(T("CTRL_BAD")) end end
+    local kinds=K.DISPLAYS[p.control]
+    if kinds then
+        local order={switch={"check","button"},cycle={"button","tabs"},stopwatch={"text","icons"}}
+        local list={}
+        local current=p.display or order[p.control][1]
+        for _,d in ipairs(order[p.control]) do
+            list[#list+1]={(current==d and "» " or "   ")..T("DISPLAY_"..p.control.."_"..d),function()
+                try(function(piece) piece.display=d~=order[p.control][1] and d or nil end)
+            end}
+        end
+        entries[#entries+1]={T("DISPLAY"),sub=list}
+    end
+    entries[#entries+1]={T("BLOOK"),sub=S.ButtonLookEntries(p.style,function(change)
+        try(function(piece)
+            piece.style=piece.style or {}
+            change(piece.style)
+            if next(piece.style)==nil then piece.style=nil end
+        end)
+    end)}
+end
 -- R4-35: the settings of a control and the condition any piece can be tied to
 local function controlActions(card,p,apply,entries)
     local K=ns.WorkspaceControls
@@ -2026,6 +2292,10 @@ local function controlActions(card,p,apply,entries)
     local function numeric(v) return tonumber((tostring(v):gsub(",","."))) end
     entries[#entries+1]=edit(T("CTRL_LABEL"),p.label,40,function(piece,v) piece.label=v end)
     entries[#entries+1]=edit(T("CTRL_NAME"),p.var,32,function(piece,v) piece.var=v end)
+    -- R4-230 Block 39: what happens right after Stop (keep the run value, count up, reset …)
+    if p.control=="stopwatch" then
+        entries[#entries+1]={T("WATCH_ONSTOP"),sub=(actionListEntries(card,p,apply,"onStop",true))}
+    end
     if p.control=="now" then
         entries[#entries+1]={T("CTRL_RESET"),function()
             local clean=ns.WorkspaceSpec.linkReset(cardItem(card),p.var)
@@ -2060,7 +2330,31 @@ local function controlActions(card,p,apply,entries)
             local key=v[2]
             entries[#entries+1]=edit(T(v[1]),p[key] and tostring(p[key]) or "",12,function(piece,new) piece[key]=numeric(new) end)
         end
+    elseif p.control=="button" then
+        buttonEntries(card,p,apply,entries)
+    elseif p.control=="select" then
+        local function mark(on,label) return (on and "» " or "   ")..label end
+        entries[#entries+1]={T("SEL_EMPTY"),sub={
+            {mark(p.empty~="none",T("SEL_EMPTY_all")),function() try(function(piece) piece.empty=nil end) end},
+            {mark(p.empty=="none",T("SEL_EMPTY_none")),function() try(function(piece) piece.empty="none" end) end}}}
+        local units={{mark(not p.unit,T("SEL_UNIT_plain")),function() try(function(piece) piece.unit=nil end) end}}
+        for _,u in ipairs({"item","map","npc","quest","spell","datetime","time","copper","seconds"}) do
+            if ns.WorkspaceSpec.UNITS[u] then units[#units+1]={mark(p.unit==u,T("SEL_U_"..u)),function() try(function(piece) piece.unit=u end) end} end
+        end
+        entries[#entries+1]={T("SEL_UNIT"),sub=units}
+        local spans={{mark(not p.span,T("SEL_SPAN_none")),function() try(function(piece) piece.span=nil end) end}}
+        for _,sp in ipairs({{"intervals","id"},{"dungeon_visits","start"},{"combat_intervals","start"}}) do
+            local src=ns.WorkspaceProvider.sources[sp[1]]
+            if src then
+                local on=p.span and p.span.source==sp[1]
+                spans[#spans+1]={mark(on,src.label and src.label[lang()=="de" and 1 or 2] or sp[1]),function()
+                    try(function(piece) piece.span={source=sp[1],field=sp[2]} end)
+                end}
+            end
+        end
+        entries[#entries+1]={T("SEL_SPAN"),sub=spans}
     end
+    lookAndDisplay(card,p,apply,entries)
 end
 local function visibleEntries(card,p,apply)
     local K=ns.WorkspaceControls
@@ -2390,9 +2684,10 @@ local function pieceActions(card,index,entries)
                     piece.columns[i].title=text
                     piece.header=true
                 end)}
-                for _,role in ipairs({"key","value","icon","check","toggle"}) do
+                for _,role in ipairs({"key","value","icon","check","toggle","entry_done","delete_entry"}) do
                     local q=p.query
                     local allowed=role~="icon" or q.group=="item"
+                    if role=="entry_done" or role=="delete_entry" then allowed=q.source=="own_entries" and q.group=="id" end
                     if role=="toggle" then
                         allowed=q.source=="loot" and q.measure and q.measure.field=="value" and not p.toggle
                     end
@@ -2460,6 +2755,29 @@ local function pieceActions(card,index,entries)
         end
         if p.type=="value" or p.type=="chart" or p.type=="table" then
             entries[#entries+1]=creator(p)
+            -- R4-230: the period of a stopwatch run or of a chosen run, stay or fight
+            local runs={{T("RANGE_PICK_none"),function() apply(function(piece) ns.WorkspaceControls.linkRun(piece,nil) end) end}}
+            for _,c in ipairs(card.def.canvas.items) do
+                if c.type=="control" and (c.control=="stopwatch" or c.control=="select" and c.span) then
+                    local title=c.label and c.label~="" and c.label or c.var
+                    runs[#runs+1]={title,function() apply(function(piece) ns.WorkspaceControls.linkRun(piece,c.var) end) end}
+                    runs[#runs+1]={title.." · "..T("RANGE_PICK_SPAN"),function() apply(function(piece) ns.WorkspaceControls.linkRun(piece,c.var,true) end) end}
+                end
+            end
+            if #runs>1 then entries[#entries+1]={T("RANGE_PICK"),sub=runs} end
+        end
+        if p.type=="table" and type(p.query.group)=="string" then
+            local sel={{((not p.select) and "» " or "   ")..T("SEL_TABLE_none"),function() apply(function(piece) piece.select=nil end) end}}
+            local any=false
+            for _,c in ipairs(card.def.canvas.items) do
+                if c.type=="control" and c.control=="select" then
+                    any=true
+                    sel[#sel+1]={((p.select==c.var) and "» " or "   ")..(c.label and c.label~="" and c.label or c.var),function() apply(function(piece) piece.select=c.var end) end}
+                end
+            end
+            if not any then sel[#sel+1]={T("SEL_NONE_YET"),nil,false} end
+            entries[#entries+1]={T("SEL_TABLE"),sub=sel}
+            entries[#entries+1]={(p.sortable and "» " or "   ")..T("SORTABLE"),function() apply(function(piece) piece.sortable=not piece.sortable or nil end) end}
         end
     end
     if p.type=="text" then
@@ -2468,6 +2786,19 @@ local function pieceActions(card,index,entries)
         end}
     end
     entries[#entries+1]={T("CTRL_VISIBLE"),sub=visibleEntries(card,p,apply)}
+    -- R4-230 Block 38: an own place while the surface is folded to a window
+    if card.def.canvas.collapse then
+        entries[#entries+1]={T("FOLDED_PLACE"),sub={
+            {T("FOLDED_PLACE_SET"),function()
+                local f=p.folded
+                local cur=f and string.format("%g %g %g %g",f.x/10,f.y/10,f.w/10,f.h/10) or string.format("%g %g %g %g",(p.x or 0)/10,(p.y or 0)/10,(p.w or 100)/10,(p.h or 100)/10)
+                ask("OMNIVIEW_CANVAS_TEXT",T("COLLAPSE_WINDOW_HINT"),cur,function(text)
+                    local r=S.ParseRect(text)
+                    if r then apply(function(piece) piece.folded=r end) else S.SetFooter(T("CTRL_BAD")) end
+                end,30)
+            end},
+            {T("FOLDED_PLACE_CLEAR"),function() apply(function(piece) piece.folded=nil end) end}}}
+    end
 end
 
 function S.OpenPartMenu(card,id,anchor)
@@ -2593,6 +2924,15 @@ function S.OpenPartMenu(card,id,anchor)
 end
 -- Also offer a direct route for overlapping or very small pieces.
 -- R4-98: shapes (background lines, frames, accents) and the surface background, editable
+-- "x y w h" in percent (comma or point) to a rect per mille
+function S.ParseRect(text)
+    local n={}
+    for part in tostring(text or ""):gsub(",","."):gmatch("[%d%.]+") do n[#n+1]=tonumber(part) end
+    if #n~=4 then return nil end
+    local r={x=math.floor(n[1]*10+0.5),y=math.floor(n[2]*10+0.5),w=math.floor(n[3]*10+0.5),h=math.floor(n[4]*10+0.5)}
+    if r.w<1 or r.h<1 or r.x+r.w>1000 or r.y+r.h>1000 then return nil end
+    return r
+end
 local function storeDef(card,clean,errors)
     if not clean then S.SetFooter(errors and S.errorText(errors[1]) or T("CONTENT_INVALID")); return false end
     card.def=clean
@@ -2639,6 +2979,91 @@ function S.CardBackgroundEntries(card)
     end}}
 end
 
+-- R4-230 Block 40: own warnings of an element from the menu: a condition, a red frame, a sign, a text and a sound.
+-- Never anything in the game. Rules stay in "rules" of the element, so JSON and menu build the same thing.
+local WARN_STYLE={border="#e0453a",icon="triangle"}
+function S.WarningEntries(card)
+    local item,def=cardItem(card),rawget(card,"def")
+    local Cn,Q=ns.WorkspaceConditions,ns.WorkspaceQuery
+    local rules=def and def.rules or {}
+    local function edit(change)
+        if not storeDef(card,ns.WorkspaceSpec.editRules(item,change)) then S.SetFooter(T("CTRL_BAD")) end
+    end
+    local function numeric(v) return tonumber((tostring(v or ""):gsub(",","."))) end
+    local out={}
+    for i,rule in ipairs(rules) do
+        local st=rule.style
+        local sub={}
+        for _,name in ipairs({false,"warning","alarm","ping"}) do
+            sub[#sub+1]={((st.sound or false)==name and "» " or "   ")..T(name and "WARN_SOUND_"..name or "WARN_SOUND_OFF"),function()
+                edit(function(list) list[i].style.sound=name or nil end)
+            end}
+        end
+        sub[#sub+1]={T("WARN_TEXT"),function()
+            ask("OMNIVIEW_CANVAS_TEXT",T("WARN_TEXT"),st.caption or "",function(text)
+                if text then edit(function(list) list[i].style.caption=text~="" and text:gsub("[%c|]",""):sub(1,Cn.MAX_CAPTION) or nil end) end
+            end,Cn.MAX_CAPTION)
+        end}
+        sub[#sub+1]={T(st.border and "WARN_FRAME_OFF" or "WARN_FRAME_ON"),function()
+            edit(function(list) list[i].style.border=not st.border and WARN_STYLE.border or nil end)
+        end}
+        -- R4-230 Block 41: what happens when the warning starts (own entry, value, stopwatch …)
+        local doList=(actionListEntries(card,{["do"]=rule["do"]},function(change)
+            local ok=false
+            edit(function(list) local holder={["do"]=list[i]["do"]}; change(holder); list[i]["do"]=holder["do"]; ok=true end)
+            return ok
+        end,"do"))
+        sub[#sub+1]={T("WARN_DO"),sub=doList}
+        sub[#sub+1]={T("WARN_DELETE"),function() edit(function(list) table.remove(list,i) end) end}
+        out[#out+1]={i..". "..(st.caption or T("WARN_RULE")),sub=sub}
+    end
+    local function add(when,caption)
+        edit(function(list)
+            if #list>=Cn.MAX_RULES then return end
+            list[#list+1]={when=when,style={border=WARN_STYLE.border,icon=WARN_STYLE.icon,caption=caption:sub(1,Cn.MAX_CAPTION),sound="warning"}}
+        end)
+    end
+    local function askNumber(label,make)
+        return {label,function()
+            ask("OMNIVIEW_CANVAS_TEXT",label,"",function(v)
+                local n=numeric(v)
+                if n then make(n) elseif v and v~="" then S.SetFooter(T("CTRL_BAD")) end
+            end,12)
+        end}
+    end
+    local adds={
+        askNumber(T("WARN_BAGS"),function(n) add({value={game="freeBagSlots"},op="lt",to=n},T("WARN_BAGS_TEXT")) end),
+        askNumber(T("WARN_HEALTH"),function(n) add({value={game="healthPct"},op="lt",to=n},T("WARN_HEALTH_TEXT")) end),
+        askNumber(T("WARN_GOLD"),function(n) add({value={game="money"},op="lt",to=math.floor(n*10000+0.5)},T("WARN_GOLD_TEXT",n)) end),
+    }
+    -- any metric of the creator below or above a fixed number or the number typed into a number field
+    local numbers={}
+    for _,c in ipairs(def and def.canvas and def.canvas.items or {}) do
+        if c.type=="control" and c.control=="number" then numbers[#numbers+1]=c end
+    end
+    for _,op in ipairs({"lt","gt"}) do
+        local sub={{T("WARN_FIXED"),function()
+            popup(card,metricChoices(nil,function(formula,title)
+                local money=Q.check(formula)=="copper"
+                ask("OMNIVIEW_CANVAS_TEXT",T(money and "WARN_LIMIT_GOLD" or "WARN_LIMIT"),"",function(v)
+                    local n=numeric(v)
+                    if not n then return end
+                    add({value=formula,op=op,to=money and math.floor(n*10000+0.5) or n},T("WARN_METRIC_"..op,title,v))
+                end,12)
+            end),true)
+        end}}
+        for _,c in ipairs(numbers) do
+            sub[#sub+1]={T("WARN_FIELD",c.label~="" and c.label or c.var),function()
+                popup(card,metricChoices(nil,function(formula,title)
+                    add({value=formula,op=op,to={var=c.var}},T("WARN_METRIC_"..op,title,c.label~="" and c.label or c.var))
+                end),true)
+            end}
+        end
+        adds[#adds+1]={T("WARN_METRIC_ADD_"..op),sub=sub}
+    end
+    if #rules<Cn.MAX_RULES then out[#out+1]={T("WARN_ADD"),sub=adds} end
+    return out
+end
 function S.BackgroundEntries(card)
     local item,def=cardItem(card),rawget(card,"def")
     local bg=def and def.canvas and def.canvas.background or {}
@@ -2650,6 +3075,41 @@ function S.BackgroundEntries(card)
             local w,h=cardSize(card)
             if P().toggleBackground(item,card.kind,w,h,nil,def) then changed(card); S.RefreshHUD() end
         end},
+        -- R4-230: what the JSON keys "buttons" and "collapse" do, from the menu
+        {T("BLOOK_ALL"),sub=S.ButtonLookEntries(def and def.canvas and def.canvas.buttons,function(change)
+            if not storeDef(card,ns.WorkspaceSpec.editCanvas(item,function(c)
+                c.buttons=c.buttons or {}
+                change(c.buttons)
+                if next(c.buttons)==nil then c.buttons=nil end
+            end)) then S.SetFooter(T("CTRL_BAD")) end
+        end)},
+        {T("WARNINGS"),sub=S.WarningEntries(card)},
+        {T("COLLAPSE"),sub=(function()
+            local now=def and def.canvas and def.canvas.collapse
+            local function set(v) return function() storeDef(card,ns.WorkspaceSpec.editCanvas(item,function(c) c.collapse=v end)) end end
+            local out={{(not now and "» " or "   ")..T("COLLAPSE_OFF"),set(nil)},{(now==true and "» " or "   ")..T("COLLAPSE_ARROW"),set(true)}}
+            for _,keep in ipairs({80,100,130,150,200,300}) do
+                out[#out+1]={((type(now)=="table" and now.keep==keep) and "» " or "   ")..T("COLLAPSE_KEEP",keep/10),set({keep=keep,edge=type(now)=="table" and now.edge or nil})}
+            end
+            -- R4-230 Block 38: any window of the surface, typed as "x y width height" in percent
+            out[#out+1]={T("COLLAPSE_WINDOW"),function()
+                local cur=type(now)=="table" and now.x and string.format("%g %g %g %g",now.x/10,now.y/10,now.w/10,now.h/10) or "60 0 40 15"
+                ask("OMNIVIEW_CANVAS_TEXT",T("COLLAPSE_WINDOW_HINT"),cur,function(text)
+                    local r=S.ParseRect(text)
+                    if not r then S.SetFooter(T("CTRL_BAD")); return end
+                    r.edge=type(now)=="table" and now.edge or nil
+                    if not storeDef(card,ns.WorkspaceSpec.editCanvas(item,function(c) c.collapse=r end)) then S.SetFooter(T("CTRL_BAD")) end
+                end,30)
+            end}
+            if type(now)=="table" then
+                for _,edge in ipairs({"left","right"}) do
+                    out[#out+1]={(((now.edge or "left")==edge) and "» " or "   ")..T("COLLAPSE_EDGE_"..edge),function()
+                        storeDef(card,ns.WorkspaceSpec.editCanvas(item,function(c) c.collapse.edge=edge~="left" and edge or nil end))
+                    end}
+                end
+            end
+            return out
+        end)()},
     }
 end
 function S.OpenCanvasContents(card)

@@ -1324,7 +1324,7 @@ function Q.run(q,parentRange,scope,pivot)
     local key=Q.serialize({q,open and (q.range or parentRange or false) or from,
         open and (minute and math.floor(from/60)..":"..math.floor(to/60) or "open") or to,stamp or P.state.version,cov.status,actor or false,more or false,u and u.version or 0,pivot or false,
         q.source=="loot" and scope and scope.priceKey or false,
-        quest or false,questActor or false,I and I.stamp() or 0})
+        quest or false,questActor or false,I and I.stamp() or 0,q.source=="own_entries" and ns.WorkspaceOwnEntries and ns.WorkspaceOwnEntries.version or 0})
     local hit=cache[key]
     if hit and (not hit.ends or hit.ends>now()) and (not open or from==hit.from or from>hit.from and (not hit.earliest or hit.earliest>=from)) then
         hit.from,hit.to=from,to
