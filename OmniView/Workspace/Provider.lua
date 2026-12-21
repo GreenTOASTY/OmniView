@@ -123,6 +123,9 @@ P.sources={
         fields={item={"text"},count={"int"},actor={"int"},
             -- Zuordnung 13.12.2026: item id and name from the game's own link, value like loot
             itemID={"int"},name={"text"},vendorValue={"int","copper"},auctionValue={"int","copper"},marketValue={"int","copper"},priceSource={"text"}}},
+    craft_materials={types={"item.action@1","item.reagent@1"},label={"Rezeptmaterial je fertiger Herstellung","Recipe materials per completed craft"},unit="count",
+        fields={recipe={"int"},itemID={"int"},item={"int"},slot={"int"},required={"bool"},quantity={"int","count"},
+            optionCount={"int","count"},craftSeq={"int"},actionSeq={"int"},slotCount={"int","count"},capturedSlots={"int","count"}}},
     -- A18.02: battleground objective states shown on screen (enhanced.60 pvp.objective@1)
     pvp_objective={types={"pvp.objective@1"},label={"Schlachtfeldziele","Battleground objectives"},unit="count",
         fields={text={"text"},value={"int"},max={"int"},left={"int"},right={"int"},map={"int"},actor={"int"}}},
@@ -226,6 +229,8 @@ local K=ns.WorkspacePacked
 local SHELF={
     players={"t","seq","actor","session","guid","name","faction","class","race","sex","level","guild","map","x","y"},
     action_slots={"t","seq","actor","session","slot","actionKind","actionID","spell","trigger"},
+    craft_materials={"t","seq","actor","session","recipe","itemID","item","slot","required","quantity",
+        "optionCount","craftSeq","actionSeq","slotCount","capturedSlots"},
     key_bindings={"t","seq","actor","session","key","command","bound","complete"},
 }
 P.SHELF=SHELF
@@ -1013,7 +1018,7 @@ local generation=0
 local function fresh()
     generation=generation+1
     local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
-        xp={},place={},own={},ownGuid={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
+        xp={},place={},own={},ownGuid={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
     s.records.combat_time=s.records.combat_intervals
@@ -2050,7 +2055,39 @@ readers["item.detail@1"]=function(seq,f)
         valued(rec)
     end
 end
+local function craftAction(seq,f,at)
+    local s=P.state
+    local actor,session=s.actor,s.questSession
+    if not actor or actor<=0 then return end
+    if f.state=="begin" then
+        s.craftActions[actor]={seq=seq,session=session,recipe=f.recipe,itemID=f.itemID,slotCount=f.requiredSlots,slots={},seen={}}
+        return
+    end
+    local pending=s.craftActions[actor]
+    if f.state~="result" or not pending or pending.seq~=f.basis or pending.session~=session then return end
+    s.craftActions[actor]=nil
+    for _,slot in ipairs(pending.slots) do
+        push("craft_materials",{t=at,seq=slot.seq,recipe=pending.recipe,itemID=f.itemID or pending.itemID,item=slot.item,
+            slot=slot.slot,required=slot.required,quantity=slot.quantity,optionCount=slot.optionCount,
+            actionSeq=pending.seq,craftSeq=seq,slotCount=pending.slotCount,capturedSlots=#pending.slots})
+    end
+end
+
+readers["item.reagent@1"]=function(seq,f)
+    local s=P.state
+    local pending=s.craftActions[s.actor]
+    if not pending or pending.seq~=f.action or pending.session~=s.questSession or not f.slot or pending.seen[f.slot] then return end
+    pending.seen[f.slot]=true
+    local count,only,seen=0,nil,{}
+    for _,item in ipairs(f.options or {}) do
+        if not seen[item] then seen[item]=true; count,only=count+1,item end
+    end
+    pending.slots[#pending.slots+1]={seq=seq,slot=f.slot,required=f.required,quantity=f.quantity,
+        item=count==1 and only or nil,optionCount=count}
+end
+
 readers["item.action@1"]=function(seq,f,at)
+    if f.kind=="craft" then craftAction(seq,f,at); return end
     if f.kind=="quest" and f.state=="received" then
         local s=P.state
         local v=f.variant and s.variants[f.variant] or {}
@@ -2436,9 +2473,11 @@ local function index(seq,kind,fields,at,session,st,actor)
         s.killsByGuid,s.killOrder,s.objectiveHave={},{},{}
     end
     if kind=="coverage.gap@1" or kind=="journal.recording@1" then
-        s.combatOpen={}
+        s.combatOpen,s.craftActions={},{}
     elseif kind=="session.ended@1" and session then
         s.combatOpen[session]=nil
+        local pending=s.craftActions[actor]
+        if pending and pending.session==session then s.craftActions[actor]=nil end
     end
     if type(at)~="number" then return end
     if not s.first or at<s.first then s.first=at end
@@ -2572,19 +2611,25 @@ function P.syncRaw(st)
 end
 
 P.STALL_SECONDS=5
--- R4-193 (owner 19.12.2026: "ganz lange bei allen Schaltflächen Building Data"): how long the index may work in this
--- frame. In combat FRAME_MS as before. Otherwise as much as fits beside the game's own work until a frame lasts
--- FRAME_AIM, or WAIT_AIM while the player has OmniView open and waits for it; behind the loading screen nobody sees
--- frames. gap = time since the previous step began, used = what that step took.
-P.FRAME_AIM,P.WAIT_AIM,P.SHARE_MAX,P.WAIT_MAX,P.LOADING_MS=16,24,10,18,30
+-- Index work shares visible frames with the world and other add-ons. Keep a
+-- small but nonzero budget on slow frames so the index can still finish.
+-- R4-224 (21.12.2026, "die elemente sollten so schnell es geht laden"): up to 3 instead of 2 ms on a fast frame; a
+-- frame of the game itself plus OmniView's share still stays within FRAME_AIM
+-- R4-224 (21.12.2026, dev7: "die elemente laden immernoch genauso langsam", "performance muss trotzdem besser werden"):
+-- while the character stands still (usual after /reload) up to FRAME_STILL; walking keeps FRAME_MAX. Always within
+-- FRAME_AIM together with the game's own time of the frame, so the frame rate stays at 60 or above.
+P.FRAME_MIN,P.FRAME_MAX,P.FRAME_AIM,P.COMBAT_MS,P.FRAME_STILL=0.5,3,1000/60,0.5,8
+function P.still()
+    if type(GetUnitSpeed)~="function" then return false end
+    local ok,speed=pcall(GetUnitSpeed,"player")
+    return ok and speed==0
+end
 function P.frameMs(gap,used)
-    if type(InCombatLockdown)=="function" and InCombatLockdown() then return P.FRAME_MS end
-    if P.loading then return P.LOADING_MS end
-    local UI=ns.UI and ns.UI.Standalone
-    local waiting=UI and UI.IsShown and UI.IsShown()
-    local most=waiting and P.WAIT_MAX or P.SHARE_MAX
-    if not gap or not used or gap>250 then return math.min(most,2*P.FRAME_MS) end
-    return math.max(P.FRAME_MS,math.min(most,(waiting and P.WAIT_AIM or P.FRAME_AIM)-math.max(0,gap-used)))
+    if type(InCombatLockdown)=="function" and InCombatLockdown() then return P.COMBAT_MS end
+    if not gap or not used or gap>250 then return P.FRAME_MIN end
+    local gameTime=math.max(0,gap-used)
+    local most=P.still() and P.FRAME_STILL or P.FRAME_MAX
+    return math.max(P.FRAME_MIN,math.min(most,P.FRAME_AIM-gameTime))
 end
 -- How much of the rows is read, 0..1 (nil: not building). Until the first row it is 0.
 function P.progress()
@@ -2601,10 +2646,6 @@ function P.startEarly()
     local seen=type(OmniViewDB)=="table" and OmniViewDB.windowSeen
     local now=type(time)=="function" and time() or 0
     if not timer or type(seen)~="number" or now-seen>P.EARLY_DAYS*86400 then return false end
-    P.loading=true
-    local J=ns.ReloadedJournal
-    if J and J.Subscribe then J:Subscribe("LOADING_SCREEN_DISABLED","omniview.provider",function() P.loading=nil end) end
-    timer(8,function() P.loading=nil end)
     timer(0,function() P.ensure() end)
     return true
 end
@@ -2641,7 +2682,9 @@ function P.ensure()
     local light=covered>0 and ns.WorkspaceHistory and ns.WorkspaceHistory.light and true or nil
     if light then ns.WorkspaceHistory.light(headerOnly) end
     s.refs=first>1 and not s.refsDone and (s.refs or 1) or nil
-    local function step()
+    P.watch(timer and true)
+    local step
+    local function work()
         local cur=store()
         if cur~=st or P.state~=s or s.buildId~=buildId then return end
         s.stepAt=type(GetTime)=="function" and GetTime() or s.stepAt
@@ -2684,10 +2727,10 @@ function P.ensure()
         end
         local opened=0      -- up to this row the segment is open
         local heads,before,schemas
-        for next8=1,math.huge do
+        for pass=1,math.huge do
             local seq=s.upto+1
             if seq>stop then break end
-            if begin and next8%8==0 and clock()-begin>=s.budget then break end
+            if begin and pass>1 and clock()-begin>=s.budget then break end
             if seq>opened then
                 if not prefetch(seq) then break end
                 if light and seq<=covered and seq<=st.base then
@@ -2698,7 +2741,7 @@ function P.ensure()
             end
             if seq<=opened then
                 if heads and headerOnly((heads[seq-before] or NONE)[1] or "chat.message@1") then
-                    local ok,err=pcall(headers,heads,before,seq,math.min(opened,stop,seq+63),schemas,src)
+                    local ok,err=pcall(headers,heads,before,seq,math.min(opened,stop,seq+(begin and 15 or 63)),schemas,src)
                     if not ok then faulty(s.upto,(heads[s.upto-before] or NONE)[1],err) end
                     if s.upto>=seq then seq=nil end      -- otherwise a row of an unknown type: below
                 end
@@ -2708,7 +2751,8 @@ function P.ensure()
             if seq>covered and seq<=st.base then s.skipped=s.gap; s.upto=st.base; break end
             local row,_,head=src:Get(seq,true,light)
             -- Format 4 kept only the header of bag samples. The batch reader needs the slot arrays.
-            if not head and row and row.type=="item.sample@1" and row.fields.scope==nil then
+            if not head and row and row.type=="item.sample@1" and row.fields.scope==nil
+                and light and seq<=covered and seq<=st.base and H.needsBagDetails(seq) then
                 if not prefetch(seq,true) then break end
                 local reason
                 row,reason=src:Get(seq)
@@ -2737,12 +2781,193 @@ function P.ensure()
             end
             if st.ForgetCache then st:ForgetCache() end
             if started then P.buildMs=math.floor(debugprofilestop()-started) end
+            if timer then P.tidy() end
             if ns.Diag then ns.Diag.info("provider","index ready upto=%d kills=%d money=%d ms=%s",s.upto,
                 #s.records.kills,#s.records.money,tostring(P.buildMs)) end
         end
     end
+    local clockAt=type(debugprofilestop)=="function" and debugprofilestop
+    step=function()
+        local a=clockAt and clockAt()
+        work()
+        if a then P.watched(clockAt()-a,s.ready) end
+    end
     step()
     return s.ready
+end
+
+-- R4-224/R4-225 (21.12.2026): what the build costs in the game, as one line in the diagnostic log (OmniViewDB.diag):
+-- duration, own computing time and longest piece, longest frame and frames over 50/100 ms, whole Lua memory at the
+-- start, highest, at 100 % and AFTER seconds later. Frames during a loading screen (over 5 s) are left out. Read only.
+P.AFTER=30
+local watch,watcher
+local function heap() return type(collectgarbage)=="function" and collectgarbage("count") or 0 end
+local function phase() return {gapMax=0,over50=0,over100=0,heapMax=0,slow={}} end
+-- R4-224 (21.12.2026): which display took long while the index or the paths were loading (name, count, longest)
+P.SLOW_MS=20
+function P.noteSlow(name,ms)
+    local cur=watch and watch.cur
+    if not cur or type(ms)~="number" or ms<P.SLOW_MS then return end
+    local e=cur.slow[name]
+    if not e then e={n=0,max=0}; cur.slow[name]=e end
+    e.n,e.max=e.n+1,math.max(e.max,ms)
+end
+local function slowest(slow)
+    local list={}
+    for name,e in pairs(slow) do list[#list+1]={name,e} end
+    table.sort(list,function(a,b) return a[2].max>b[2].max end)
+    local out={}
+    for i=1,math.min(5,#list) do out[i]=("%s %dx%.0f"):format(tostring(list[i][1]):sub(1,40),list[i][2].n,list[i][2].max) end
+    return #out>0 and table.concat(out,", ") or "-"
+end
+function P.watch(on)
+    local now=type(debugprofilestop)=="function" and debugprofilestop
+    if not on or watch or not now or type(CreateFrame)~="function" then return end
+    watch={at=now(),last=now(),cpu=0,stepMax=0,steps=0,heapStart=heap(),build=phase()}
+    watch.cur=watch.build
+    watcher=watcher or CreateFrame("Frame")
+    if not watcher or not watcher.SetScript then watch=nil; return end
+    watcher:SetScript("OnUpdate",function()
+        local w=watch
+        if not w then return end
+        local t=now()
+        local gap=t-w.last
+        w.last=t
+        local cur=w.cur
+        if gap<5000 then
+            if gap>cur.gapMax then cur.gapMax=gap end
+            if gap>50 then cur.over50=cur.over50+1 end
+            if gap>100 then cur.over100=cur.over100+1 end
+        end
+        local kb=heap()
+        if kb>cur.heapMax then cur.heapMax=kb end
+        if w.readyAt and t-w.readyAt>=P.AFTER*1000 then
+            if ns.Diag then
+                local b,a=w.build,w.after
+                ns.Diag.info("provider","build profile s=%.1f cpu=%.1f steps=%d stepMax=%.0f | build gapMax=%.0f over50=%d over100=%d"
+                    .." | after gapMax=%.0f over50=%d over100=%d | MB start=%.0f max=%.0f ready=%.0f afterMax=%.0f end=%.0f"
+                    .." | slow build %s | slow after %s",
+                    (w.readyAt-w.at)/1000,w.cpu/1000,w.steps,w.stepMax,b.gapMax,b.over50,b.over100,a.gapMax,a.over50,a.over100,
+                    w.heapStart/1024,b.heapMax/1024,w.heapReady/1024,a.heapMax/1024,kb/1024,slowest(b.slow),slowest(a.slow))
+            end
+            P.lastProfile,watch=w,nil
+            watcher:SetScript("OnUpdate",nil)
+        end
+    end)
+end
+function P.watched(ms,ready)
+    local w=watch
+    if not w then return end
+    w.cpu,w.steps=w.cpu+ms,w.steps+1
+    if ms>w.stepMax then w.stepMax=ms end
+    if ready and not w.readyAt then
+        w.readyAt,w.heapReady=debugprofilestop(),heap()
+        w.after=phase()
+        w.cur=w.after
+    end
+end
+
+-- R4-224 (21.12.2026, owner: "es steigt immernoch auf weit über 400MB ram"): building the index passes about 1 GB
+-- through memory and keeps about a tenth. The game clears the rest only much later, so the add-on list showed it as
+-- OmniView's memory. After the build, and once the maps have loaded, OmniView finishes two collection cycles in
+-- small steps of about TIDY_MS per frame (never in combat). Nothing is removed that is still in use.
+P.TIDY_MS,P.TIDY_DELAY,P.TIDY_MAX,P.TIDY_CYCLES=1,5,120,2
+function P.tidy()
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    local now=type(debugprofilestop)=="function" and debugprofilestop
+    if P.tidying or P.tidied or not timer or not now or type(collectgarbage)~="function" then return end
+    local t={kb=16,steps=0,ms=0,maxMs=0,cycles=0,start=heap()}
+    P.tidying=t
+    local function tick()
+        if P.tidying~=t then return end
+        local trail=P.state and P.state.trail
+        if type(InCombatLockdown)=="function" and InCombatLockdown() or trail and trail.running then timer(0.5,tick); return end
+        t.at=t.at or now()
+        local a=now()
+        local ok,done=pcall(collectgarbage,"step",t.kb)
+        local d=now()-a
+        t.steps,t.ms=t.steps+1,t.ms+d
+        if d>t.maxMs then t.maxMs=d end
+        if not ok then P.tidying,P.tidied=nil,true; return end
+        if done then t.cycles=t.cycles+1 end
+        if d>P.TIDY_MS*1.5 and t.kb>1 then t.kb=math.max(1,math.floor(t.kb/2))
+        elseif d<P.TIDY_MS*0.5 and t.kb<4096 then t.kb=t.kb*2 end
+        if t.cycles>=P.TIDY_CYCLES or now()-t.at>P.TIDY_MAX*1000 then
+            if ns.Diag then
+                ns.Diag.info("provider","tidy cycles=%d steps=%d ms=%.0f stepMax=%.1f | MB before=%.0f after=%.0f",
+                    t.cycles,t.steps,t.ms,t.maxMs,t.start/1024,heap()/1024)
+            end
+            P.lastTidy,P.tidying,P.tidied=t,nil,true
+            P.weigh()
+            return
+        end
+        timer(0,tick)
+    end
+    timer(P.TIDY_DELAY,tick)
+end
+
+-- R4-224 (21.12.2026): the game shows 341 MB for OmniView where a copy on the PC keeps about 106 MB. Once per session,
+-- after tidying, OmniView estimates the size of its own parts in small steps (WEIGH_MS per frame) and writes the
+-- largest ones as one line into the diagnostic log. Estimates for the game's Lua: table 56 bytes, array slot 16,
+-- hash entry 40, text 25 plus its length. Shared parts count once, for the first owner.
+P.WEIGH_MS,P.WEIGH_TOP=1,14
+function P.weigh()
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    local now=type(debugprofilestop)=="function" and debugprofilestop
+    if P.weighed or not timer or not now then return end
+    P.weighed=true
+    local seen,till,nodes={},0,0
+    local function pause()
+        nodes=nodes+1
+        if nodes%256==0 and now()>=till then coroutine.yield() end
+    end
+    local function size(o)
+        local ty=type(o)
+        if ty=="string" then return 25+#o end
+        if ty~="table" or seen[o] then return 0 end
+        seen[o]=true
+        pause()
+        local n,count=56,#o
+        n=n+count*16
+        for k,v in pairs(o) do
+            if not (type(k)=="number" and k>=1 and k<=count and k%1==0) then n=n+40+size(k) end
+            n=n+size(v)
+        end
+        return n
+    end
+    local parts={}
+    local function weigh(name,o) if type(o)=="table" then parts[#parts+1]={name,size(o)} end end
+    local worker=coroutine.create(function()
+        local s=P.state
+        seen[ns]=true; seen[P]=true; seen[s]=true; seen[s.records]=true
+        for k,v in pairs(s.records) do weigh("records."..tostring(k),v) end
+        for k,v in pairs(s) do if k~="records" then weigh("state."..tostring(k),v) end end
+        if type(OmniViewDB)=="table" then
+            seen[OmniViewDB]=true
+            for k,v in pairs(OmniViewDB) do weigh("saved."..tostring(k),v) end
+        end
+        for k,v in pairs(P) do weigh("provider."..tostring(k),v) end
+        for k,v in pairs(ns) do weigh("ns."..tostring(k),v) end
+        for k,v in pairs(_G) do
+            if type(k)=="string" and k:find("^OmniView") and k~="OmniViewDB" then weigh("global."..k,v) end
+        end
+    end)
+    local function tick()
+        till=now()+P.WEIGH_MS
+        local ok,err=coroutine.resume(worker)
+        if ok and coroutine.status(worker)~="dead" then timer(0,tick); return end
+        seen=nil
+        if not ok then if ns.Diag then ns.Diag.error("provider","weigh: %s",tostring(err):sub(1,160)) end return end
+        table.sort(parts,function(a,b) return a[2]>b[2] end)
+        local total,out=0,{}
+        for i,e in ipairs(parts) do
+            total=total+e[2]
+            if i<=P.WEIGH_TOP then out[#out+1]=("%s %.1f"):format(e[1],e[2]/1048576) end
+        end
+        P.lastWeigh=parts
+        if ns.Diag then ns.Diag.info("provider","memory parts MB total=%.0f | %s",total/1048576,table.concat(out,", ")) end
+    end
+    timer(0,tick)
 end
 
 function P.reset() P.state=fresh() end
@@ -2898,6 +3123,7 @@ function P.coverage(id,from,to)
     for _,kind in ipairs(src.types) do
         if not R or R.enabled(kind) then off=false end
     end
+    if id=="craft_materials" and R then off=not (R.enabled("item.action@1") and R.enabled("item.reagent@1")) end
     if id=="combat_events" then
         local log=ns.LogEvents.status
         out.status=(log.state=="loading" or log.state=="idle") and "indexing" or #logSelection>0 and "ok" or "empty"
@@ -3305,32 +3531,29 @@ function P.points(rec,out)
     else row=rec.pending and {fields=rec.pending} or st and st:Get(rec.seq) end
     local data=row and row.fields and row.fields.data
     if type(data)~="string" then return out,false end
-    local base={}
-    local ms,rows,gap=0,{},false
+    local f=row.fields
+    local anchor=type(f.anchor)=="number" and st:Get(f.anchor)
+    local epoch=anchor and anchor.type=="time.anchor@1" and anchor.fields and anchor.fields.epoch
+    local starts=rec.startAt or (type(epoch)=="number" and type(f.start)=="number" and epoch+f.start/1000)
+    -- R4-224 (21.12.2026): one table per sample instead of five; the first three columns of each line as before
+    local bx,by
+    local ms,gap,first=0,false,#out+1
     for line in data:gmatch("[^;]+") do
-        local col,i=line..",",0
-        local vals={}
-        for v in col:gmatch("([^,]*),") do
-            i=i+1
-            vals[i]=v
-        end
-        ms=ms+(tonumber(vals[1]) or 0)
-        local x,y=tonumber(vals[2]),tonumber(vals[3])
-        if x then base[1]=(base[1] or 0)+x end
-        if y then base[2]=(base[2] or 0)+y end
-        if x and y and base[1] and base[2] then
-            rows[#rows+1]={ms=ms,x=base[1]/1e6,y=base[2]/1e6,gap=gap}
+        local a,b,c=line:match("^([^,]*),?([^,]*),?([^,]*)")
+        ms=ms+(tonumber(a) or 0)
+        local x,y=tonumber(b),tonumber(c)
+        if x then bx=(bx or 0)+x end
+        if y then by=(by or 0)+y end
+        if x and y and bx and by then
+            out[#out+1]={t=ms,x=bx/1e6,y=by/1e6,map=rec.map,gap=gap}
             gap=false
         else
             gap=true
         end
     end
-    local f=row.fields
-    local anchor=type(f.anchor)=="number" and st:Get(f.anchor)
-    local epoch=anchor and anchor.type=="time.anchor@1" and anchor.fields and anchor.fields.epoch
-    local starts=rec.startAt or (type(epoch)=="number" and type(f.start)=="number" and epoch+f.start/1000)
-    for _,r in ipairs(rows) do
-        out[#out+1]={t=starts and starts+r.ms/1000 or rec.t-(ms-r.ms)/1000,x=r.x,y=r.y,map=rec.map,gap=r.gap}
+    for k=first,#out do
+        local p=out[k]
+        p.t=starts and starts+p.t/1000 or rec.t-(ms-p.t)/1000
     end
     return out,true
 end
@@ -3339,6 +3562,8 @@ end
 -- NPC, quest) become names wherever the journal or the client knows them; the ID stays visible
 -- only as a fallback ("Karte 1449").
 P.FIELD_LABELS={
+    optionCount={"Mögliche Materialien","Eligible ingredients"},craftSeq={"Bestätigte Herstellung","Confirmed craft"},
+    actionSeq={"Herstellungsbeginn","Craft start"},slotCount={"Rezeptplätze","Recipe slots"},capturedSlots={"Erfasste Rezeptplätze","Recorded recipe slots"},
     keySpell={"Taste und Zauber","Key and spell"},
     petDamage={"Schaden der Begleiter","Pet damage"},
     inCombat={"Im Kampf","In combat"},gatherKind={"Sammelart","Kind of gathering"},node={"Vorkommen","Node"},nodeId={"Einzelnes Vorkommen","Single node"},
@@ -3477,7 +3702,7 @@ local RAW_LABELS={
     yesterdayHK={"Siege gestern","Kills yesterday"},yesterdayHonor={"Ehre gestern","Honor yesterday"},z={"Höhe","Height"},
 }
 for k,v in pairs(RAW_LABELS) do if not P.FIELD_LABELS[k] then P.FIELD_LABELS[k]=v end end
-P.RECORD_NOUNS={gather={"Funde","Finds"},bag_value={"Stände","States"},bag_items={"Gegenstände","Items"},ammo={"Änderungen","Changes"},wallet={"Kontostände","Balances"},kills={"Kills","Kills"},money={"Buchungen","Entries"},loot={"Plünderungen","Loots"},xp={"Gutschriften","Gains"},
+P.RECORD_NOUNS={craft_materials={"Rezeptplätze","Recipe slots"},gather={"Funde","Finds"},bag_value={"Stände","States"},bag_items={"Gegenstände","Items"},ammo={"Änderungen","Changes"},wallet={"Kontostände","Balances"},kills={"Kills","Kills"},money={"Buchungen","Entries"},loot={"Plünderungen","Loots"},xp={"Gutschriften","Gains"},
     xp_kills={"Kills","Kills"},quests={"Ereignisse","Events"},fishing={"Fänge","Catches"},crafts={"Herstellungen","Crafts"},
     attackers={"Treffer","Hits"},fight_spells={"Zauber","Spells"},fight_stats={"Einträge","Entries"},looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
 local CHAT_WORDS={say={"Sagen","Say"},yell={"Schreien","Yell"},emote={"Emote","Emote"},text_emote={"Emote (/winken …)","Emote (/wave …)"},

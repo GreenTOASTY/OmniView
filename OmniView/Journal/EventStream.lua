@@ -90,27 +90,30 @@ S.CONFIRMED={
 -- harmful) are left out of the UNIT_AURA row; the aura entry says so with kept="player.aura". Everything else of the
 -- event stays (name, icon, expiry, source unit, charges, flags, updated and removed instances).
 S.AURA_KEPT="player.aura"
-local function same(a,b) return a~=nil and b~=nil and not (E.restricted and E.restricted(a)) and a==b end
+local function same(a,b) return not E.restricted(a) and not E.restricted(b) and a~=nil and b~=nil and a==b end
 function S.auraRest(unit,info)
     local G=ns.ProgressJournal
     if not (G and G.fresh) then return nil end
     G.fresh=nil
-    if (E.restricted and (E.restricted(unit) or E.restricted(info))) or unit~="player" or type(info)~="table"
-        or type(info.addedAuras)~="table" or type(G.auras)~="table" then return nil end
+    if E.text(unit)~="player" then return nil end
+    info=E.table(info)
+    local addedAuras=info and E.table(info.addedAuras)
+    if not addedAuras or not E.table(G.auras) then return nil end
     local R=ns.Recording
     if not J.types["player.aura@1"] or (R and not R.enabled("player.aura@1")) then return nil end
     local added,changed={},false
-    for i,a in ipairs(info.addedAuras) do
+    for i,a in ipairs(addedAuras) do
         added[i]=a
-        local id=type(a)=="table" and not E.restricted(a.auraInstanceID) and a.auraInstanceID
-        local k=type(id)=="number" and G.auras[id]
-        if k and a.kept==nil then
+        local readable=E.table(a)
+        local id=readable and E.int(readable.auraInstanceID)
+        local k=id and G.auras[id]
+        if k and not E.restricted(a.kept) and a.kept==nil then
             local copy,cut={},false
             for key,v in pairs(a) do copy[key]=v end
             if same(a.spellId,k.spell) then copy.spellId=nil; cut=true end
             if same(a.applications,k.stacks) then copy.applications=nil; cut=true end
-            if type(a.isHarmful)=="boolean" and a.isHarmful==k.harmful then copy.isHarmful=nil; cut=true end
-            if type(a.duration)=="number" and k.duration and k.duration/1000==a.duration then copy.duration=nil; cut=true end
+            if E.bool(a.isHarmful)==k.harmful and type(k.harmful)=="boolean" then copy.isHarmful=nil; cut=true end
+            if not E.restricted(a.duration) and type(a.duration)=="number" and k.duration and k.duration/1000==a.duration then copy.duration=nil; cut=true end
             if cut then copy.kept=S.AURA_KEPT; added[i]=copy; changed=true end
         end
     end

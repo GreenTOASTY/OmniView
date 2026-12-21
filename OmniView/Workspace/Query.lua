@@ -39,7 +39,7 @@ local OPS={eq=true,ne=true,lt=true,le=true,gt=true,ge=true,["in"]=true,contains=
 local TIME_GROUPS={day=true,hour=true,minute=true,weekday=true,session=true}
 local BINARY={add=true,sub=true,mul=true,div=true,min=true,max=true}
 local UNARY={neg=true,abs=true,round=true,per_hour=true}
-local QUERY_KEYS={source=true,range=true,where=true,group=true,measure=true,sort=true,limit=true,valuation=true,joins=true,span=true}
+local QUERY_KEYS={source=true,range=true,where=true,group=true,measure=true,sort=true,limit=true,valuation=true,joins=true,span=true,missingGroup=true}
 
 -- Valuation of loot (field "value"): which price counts, per quality and per item, like a farming
 -- tracker. vendor = vendor price; auction = auction price, else vendor; max = the higher; none = 0.
@@ -384,6 +384,8 @@ function Q.checkQuery(q)
         local ok,why=Q.checkGroup(q.group,fields)
         if not ok then return nil,why end
     end
+    if q.missingGroup~=nil and (not q.group or type(q.missingGroup)~="string" or #q.missingGroup>64
+        or q.missingGroup:match("^%s*$") or q.missingGroup:find("[%c|]")) then return nil,"missing group label" end
     local m=measureOf(q)
     if type(m)~="table" or not AGG[m.agg] then return nil,"measure" end
     for k in pairs(m) do if not MEASURE_KEYS[k] then return nil,"measure key "..tostring(k) end end
@@ -1343,6 +1345,8 @@ function Q.run(q,parentRange,scope,pivot)
         if acc.ends then result.ends=result.ends and math.min(result.ends,acc.ends) or acc.ends end
     end
     local groups,total={},{n=0,sum=0,set={},now=clockNow}
+    -- A private key keeps the unknown bucket separate from a real group spelled like its display label.
+    local missing=q.missingGroup and {}
     local pivotIndex={}
     if pivot then result.columns={} end
     local complete=eachMatch(q,actor,from,to,more,quest,questActor,function(rec,related)
@@ -1350,6 +1354,7 @@ function Q.run(q,parentRange,scope,pivot)
         aggregate(total,m,rec,quest,questActor,related)
         if q.group then
             local k,o=keyOf(rec,q.group,quest,questActor,related)
+            if k==nil then k=missing end
             if k~=nil then
                 local acc=groups[k]
                 if not acc then acc={n=0,sum=0,set={},ord=o,now=clockNow}; groups[k]=acc end
@@ -1385,7 +1390,8 @@ function Q.run(q,parentRange,scope,pivot)
     if q.group then
         local rows={}
         for k,acc in pairs(groups) do
-            local row={key=k,value=final(acc,m),n=acc.n,ord=acc.ord}
+            local unknown=k==missing
+            local row={key=unknown and q.missingGroup or k,value=final(acc,m),n=acc.n,ord=acc.ord,missing=unknown or nil}
             if acc.cells then
                 row.cells={}
                 if m.clock then row.counts={} end

@@ -6,6 +6,7 @@ local _,ns=...
 -- disabled, other stream) nothing changes: the provider reports such ranges as incomplete.
 local H={CACHE=2,NAME="OmniView_History"}
 -- Companions up to .67 look for the text H.READS=5 and then keep writing version 5, which is still read here.
+H.INDEX=2 -- optional prepared startup rows
 H.READS=6 -- newest history version; the Companion checks this marker before writing compressed volumes
 -- Version 6 (R4-146, 17.12.2026): compressed segments in a fixed number of add-ons. A volume lies in slot
 -- (volume-1)%slots+1; only the volumes a period touches are opened, and a segment is unpacked when it is read.
@@ -62,7 +63,7 @@ local function open()
         for i,spec in ipairs(def.fields) do names[i]=spec:match("^([%w_]+):") end
         schemas[key]=names
     end
-    state={data=d,schemas=schemas,cache={},order={},tried={},raw={},rawOrder={},rawTried={},first=1}
+    state={data=d,schemas=schemas,cache={},order={},tried={},raw={},rawOrder={},rawTried={},triedPrepared={},first=1}
     if d.version>=5 then
         local size=d.part*SEGMENT
         local last=math.floor((d.through-1)/size)
@@ -182,17 +183,54 @@ function H.light(skip)
     local s=open()
     if s then s.skip,s.lightIndex,s.lightRows=skip or nil,nil,nil end
 end
+-- Prepared startup projection. Detail queries still use the original History and Raw volumes.
+local function prepared(s,index)
+    local d=s.data
+    if d.version~=6 then return nil end
+    local part=math.floor((index-1)/d.part)+1
+    local key=string.format("OmniViewArchiveIndex%03d",part)
+    local name=string.format("OmniView_Index_%03d",part)
+    if type(_G[key])~="table" and not s.triedPrepared[name] then
+        if type(InCombatLockdown)=="function" and InCombatLockdown() then return nil,"combat" end
+        s.triedPrepared[name]=true
+        local load=(C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+        if type(load)=="function" then pcall(load,name) end
+    end
+    local pack=_G[key]
+    if type(pack)=="table" and pack.version==H.INDEX and pack.stream==d.stream and pack.part==part
+        and pack.generation==d.generation and type(pack.through)=="number"
+        and pack.through>=index*ns.JournalStore.SEGMENT and type(pack.segments)=="table"
+        and type(pack.headers)=="table" and s.skip then
+        for _,kind in ipairs(pack.headers) do
+            if not s.skip(kind) then return nil end
+        end
+        return pack.segments[index],pack.segments
+    end
+    return nil
+end
+
 function H.NeedsLight(seq)
     local s=open()
     if not s or seq<1 or seq>s.data.through then return false end
     local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
-    return s.lightIndex~=index and s.lightTried~=index and type(segmentText(s,index,true))=="string"
+    if s.lightIndex==index or s.lightTried==index then return false end
+    local block=prepared(s,index)
+    return type(block)=="table" or type(segmentText(s,index,true))=="string"
 end
 function H.PrefetchLight(seq,pause)
     local s=open()
     local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
     s.lightTried=index
-    local rows=ns.JournalStore.decode(segmentText(s,index),pause,s.skip)
+    local block,cache=prepared(s,index)
+    local text=block and ns.WorkspaceHistoryCodec.unpack(block,pause)
+    local rows
+    if text then
+        rows=ns.JournalStore.decode(text,pause,s.skip)
+        if #rows~=ns.JournalStore.SEGMENT then rows=nil end
+        -- The prepared data is disposable. Future queries use the exact original rows.
+        cache[index]=nil
+    end
+    if not rows then rows=ns.JournalStore.decode(segmentText(s,index),pause,s.skip) end
     s.lightIndex,s.lightRows,s.lightTried=index,rows,nil
 end
 -- The opened segment itself: its rows, the number before its first row and its last number.
@@ -260,6 +298,11 @@ local function deferred(s,row)
     return s.data.deferred[row[1]]
 end
 
+function H.needsBagDetails(seq)
+    local s=open()
+    return s and s.data.version==4 and seq<=s.data.through and s.data.deferred["item.sample@1"]~=nil
+end
+
 -- full: also the bulky part of the row, not only its header
 function H.NeedsDecode(seq,full)
     local s=open()
@@ -320,8 +363,12 @@ local function routeSegment(s,index)
         if not text then return nil,reason end
         s.routeIndex=index
         s.routeRows=ns.JournalStore.unpackRows(text)
+        -- R4-224: by sequence, so loading every path of a segment no longer searches the segment each time
+        local bySeq={}
+        for _,r in ipairs(s.routeRows) do if r[2]~=nil and bySeq[r[2]]==nil then bySeq[r[2]]=r end end
+        s.routeSeq=bySeq
     end
-    return s.routeRows
+    return s.routeRows,nil,s.routeSeq
 end
 
 -- Headers from before the regular history window. Only the paths are opened.
@@ -367,8 +414,9 @@ function H.track(day,seq)
     if not s or type(day)~="string" or not day:match("^%d%d%d%d%d%d%d%d$") then return nil,"missing" end
     if s.data.version==6 then
         local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
-        local rows,reason=routeSegment(s,index)
-        for _,r in ipairs(rows or {}) do if r[2]==seq then return r[8] end end
+        local rows,reason,bySeq=routeSegment(s,index)
+        local r=bySeq and bySeq[seq]
+        if r then return r[8] end
         return nil,reason or "missing"
     end
     local key,name="OmniViewTrack"..day,"OmniView_Track_"..day
@@ -447,9 +495,31 @@ function H.forget()
 end
 
 -- R4-171 step 32.4: the full row of a repeated list when it already left the game file (see Store:Get).
+local function preparedRepeat(s,seq)
+    local pack=_G.OmniViewArchiveIndexRefs
+    if not pack and not s.triedPrepared.anchors then
+        if type(InCombatLockdown)=="function" and InCombatLockdown() then return nil end
+        s.triedPrepared.anchors=true
+        local load=(C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
+        if type(load)=="function" then pcall(load,"OmniView_Index_Refs") end
+        pack=_G.OmniViewArchiveIndexRefs
+    end
+    local d=s.data
+    if type(pack)~="table" or pack.version~=H.INDEX or pack.stream~=d.stream or pack.generation~=d.generation
+        or type(pack.through)~="number" or pack.through<seq or type(pack.rows)~="table" then return nil end
+    local text=pack.rows[seq]
+    local rows=type(text)=="string" and ns.JournalStore.unpackRows(text)
+    local row=rows and rows[1]
+    local names=row and s.schemas[row[1]]
+    if not names or not ns.JournalStore.REPEAT[row[1]] then return nil end
+    local fields={}
+    for i,name in ipairs(names) do fields[name]=row[i+4] end
+    return {stream=d.stream,seq=seq,type=row[1],observedAt=row[2] or nil,session=row[3],actor=row[4],fields=fields}
+end
+
 ns.JournalStore.outside=function(store,seq)
     if (H.through(store.data.stream) or 0)<seq then return nil end
-    return (H.Get(seq))
+    return preparedRepeat(state,seq) or H.Get(seq)
 end
 
 -- Tests: forget the cached state (after changing _G.OmniViewHistory).

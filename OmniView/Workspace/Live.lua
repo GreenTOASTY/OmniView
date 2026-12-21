@@ -4,8 +4,8 @@ local _,ns=...
 -- asks the client directly and hands each value straight to a font string. Nothing here is recorded or calculated,
 -- and the player's own meter is never reset. After the fight everything is readable in the sources attackers,
 -- fight_spells and fight_stats.
-local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,time=true,attackers=true},
-    ORDER={"target","class","level","taken","done","healing","time","attackers"},MAX_ROWS=12,INTERVAL=0.3}
+local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,time=true,attackers=true,spells=true},
+    ORDER={"target","class","level","taken","done","healing","time","attackers","spells"},MAX_ROWS=12,INTERVAL=0.3}
 ns.WorkspaceLive=M
 local CURRENT=1 -- Enum.DamageMeterSessionType.Current
 local KIND={taken=7,done=0,healing=2}
@@ -32,12 +32,12 @@ function M.className(code)
     local id=ns.WorkspaceProvider.CLASS_CODE[code]
     return id and ns.WorkspaceProvider.keyLabel("class",id,ns.Locale.lang()) or "–"
 end
-local function source(what)
+local function source(what,session)
     local api=type(C_DamageMeter)=="table" and C_DamageMeter
     local guid=call(UnitGUID,"player")
     if not api or not guid then return nil end
-    local s=call(api.GetCombatSessionSourceFromType,CURRENT,what,guid)
-    return type(s)=="table" and s or nil
+    local s=call(api.GetCombatSessionSourceFromType,session or CURRENT,what,guid)
+    return type(s)=="table" and not secret(s) and s or nil
 end
 -- Notices where a fight begins and ends and who stands opposite; asked by every piece, at most once per moment.
 function M.look()
@@ -109,7 +109,29 @@ function M.attackers(ws,def,format,limit)
     end
     return out
 end
-M.COLUMNS={0.32,0.2,0.3,0.18}
+-- The client retains the last ended fight as Expired. Keep protected
+-- amounts in the display path, including during the transition from combat.
+function M.spells(ws,def,format,limit)
+    M.look()
+    local out={}
+    if cleared(ws,def) then return out end
+    local sessions=Enum and Enum.DamageMeterSessionType
+    local expired=not state.fighting and sessions and sessions.Expired
+    local s=expired and source(KIND.done,expired) or source(KIND.done)
+    local list=s and s.combatSpells
+    local lang=ns.Locale.lang()
+    for i=1,type(list)=="table" and not secret(list) and math.min(#list,limit,M.MAX_ROWS) or 0 do
+        local e=list[i]
+        if type(e)~="table" or secret(e) then break end
+        local id=e.spellID
+        local name=call(C_Spell and C_Spell.GetSpellName,id)
+        if not known(name) and not secret(id) and id==0 then name=lang=="de" and "Nahkampf" or "Melee" end
+        out[i]={known(name) and name or "–",M.number(e.totalAmount,format)}
+    end
+    return out
+end
+local ATTACK_COLUMNS={0.32,0.2,0.3,0.18}
+local SPELL_COLUMNS={0.72,0.28}
 
 -- Drawing: own font strings that nothing measures, because a font string with a locked value has no readable size.
 function M.draw(view,v,p,box,make)
@@ -125,24 +147,29 @@ function M.draw(view,v,p,box,make)
         fills[#fills+1]=fill
         return fs
     end
-    if p.show~="attackers" then
+    if p.show~="attackers" and p.show~="spells" then
         return put(box.x,box.y,box.w,box.h,box.align or "CENTER",function() return M.value(p.show,ctx.ws,ctx.def,ctx.format) end)
     end
     local lang=ns.Locale.lang()
     local rowH=math.max(box.size*1.35,8)
     local count=math.max(1,math.min(M.MAX_ROWS,math.floor(box.h/rowH)-1))
+    local spells=p.show=="spells"
+    local read=spells and M.spells or M.attackers
+    local columns=spells and SPELL_COLUMNS or ATTACK_COLUMNS
     local rows,asked={},nil
     local function cell(n,c) return function()
-        if c==1 and n==1 or not asked then asked=true; rows=M.attackers(ctx.ws,ctx.def,ctx.format,count) end
+        if c==1 and n==1 or not asked then asked=true; rows=read(ctx.ws,ctx.def,ctx.format,count) end
         local r=rows[n]
         if r then return r[c] end
         return n==1 and c==1 and "–" or ""
     end end
-    local head=lang=="de" and {"Wer","Klasse","Zauber","Schaden"} or {"Who","Class","Spell","Damage"}
+    local head
+    if spells then head=lang=="de" and {"Fähigkeit","Schaden"} or {"Ability","Damage"}
+    else head=lang=="de" and {"Wer","Klasse","Zauber","Schaden"} or {"Who","Class","Spell","Damage"} end
     local x=box.x
-    for c,share in ipairs(M.COLUMNS) do
+    for c,share in ipairs(columns) do
         local w=box.w*share
-        local align=c==4 and "RIGHT" or "LEFT"
+        local align=c==#columns and "RIGHT" or "LEFT"
         make(x,box.y,w-4,rowH,align):SetText(head[c])
         for n=1,count do put(x,box.y+n*rowH,w-4,rowH,align,cell(n,c)) end
         x=x+w

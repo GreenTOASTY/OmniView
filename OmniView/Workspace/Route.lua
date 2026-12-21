@@ -38,6 +38,7 @@ end
 R.DETAIL=40
 R.PAUSE=12
 R.MAX_LINES=1500
+R.RANK_NOW=2000
 local PATHS=16
 
 local function thin(points,from,to)
@@ -98,7 +99,7 @@ local function trail()
     local s=ns.WorkspaceProvider.state
     local T=s.trail
     if not T then
-        T={blocks={},queue={},queued={},paths={},order={},rev=0}
+        T={blocks={},queue={},queued={},paths={},order={},rev=0,jobs={},ranking={}}
         s.trail=T
     end
     return T,s
@@ -116,46 +117,89 @@ local function load(T,r,failed)
     return true
 end
 
+-- R4-224 (21.12.2026): a block whose archive segment is still packed needs that segment opened first (in the
+-- game up to 90 ms at once). Such blocks are loaded in the following frames, and the segment is opened there in
+-- small steps (the same pause as the index uses). The result is the same; only the moment differs.
+local function heavy(r)
+    local v=ns.WorkspaceProvider.state.view
+    return not r.archiveRoute and type(v)=="table" and type(v.NeedsDecode)=="function" and v:NeedsDecode(r.seq,true) or false
+end
+local function warm(r,pause)
+    local v=ns.WorkspaceProvider.state.view
+    if r.archiveRoute or type(v)~="table" or type(v.NeedsDecode)~="function" then return end
+    if v:NeedsDecode(r.seq,true) then v:Prefetch(r.seq,pause,true) end
+    local row=v:Get(r.seq)
+    local anchor=row and row.fields and row.fields.anchor
+    if type(anchor)=="number" and v:NeedsDecode(anchor) then v:Prefetch(anchor,pause) end
+end
+
+-- The loader: queued blocks, then background jobs (ranking a long period), a few milliseconds per frame.
+local function clocked()
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
+    return timer,clock
+end
+local function run(T,s)
+    if T.running then return end
+    local P=ns.WorkspaceProvider
+    local timer,clock=clocked()
+    T.running=true
+    local frames,lost,worker,till,begun,used=0,{},nil,0,nil,nil
+    local function pause() if clock()>=till then coroutine.yield() end end
+    local function work()
+        while true do
+            local r=table.remove(T.queue,1)
+            if r then
+                T.queued[r.seq]=nil
+                if not T.blocks[r.seq] then warm(r,pause); load(T,r,lost) end
+            else
+                local job=table.remove(T.jobs,1)
+                if not job then return end
+                job(pause)
+            end
+            pause()
+        end
+    end
+    local function tick()
+        if P.state~=s then return end
+        -- R4-224: the same share of a frame as the index (more while standing still)
+        local now=clock()
+        till=now+(begun and P.frameMs(now-begun,used) or P.FRAME_MS)
+        begun=now
+        frames=frames+1
+        worker=worker or coroutine.create(work)
+        local ok,err=coroutine.resume(worker)
+        if not ok or coroutine.status(worker)=="dead" then worker=nil end
+        if not ok and ns.Diag then ns.Diag.error("route","loading paths: %s",tostring(err):sub(1,160)) end
+        used=clock()-now
+        if worker or #T.queue>0 or #T.jobs>0 then timer(0,tick) else T.running=nil end
+        if not T.running or frames%240==0 then P.touch() end
+    end
+    timer(0,tick)
+end
+
 -- Newest blocks first; what does not fit into this frame follows in the next ones.
 local function decode(list)
     local P=ns.WorkspaceProvider
     local T,s=trail()
-    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
-    local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
+    local _,clock=clocked()
     local stop=clock and clock()+2*P.FRAME_MS
     local failed,missing,busy={},false,false
     for i=#list,1,-1 do
         local r=list[i]
         if not T.blocks[r.seq] then
-            if busy or stop and clock()>=stop then
+            if busy or stop and (clock()>=stop or heavy(r)) then
                 busy=true
                 if not T.queued[r.seq] then T.queued[r.seq]=true; T.queue[#T.queue+1]=r end
             elseif not load(T,r,failed) then missing=true end
         end
     end
-    if busy and not T.running then
-        T.running=true
-        local frames,lost=0,{}
-        local function tick()
-            if P.state~=s then return end
-            local till=clock()+P.FRAME_MS
-            frames=frames+1
-            repeat
-                local r=table.remove(T.queue,1)
-                if not r then break end
-                T.queued[r.seq]=nil
-                if not T.blocks[r.seq] then load(T,r,lost) end
-            until clock()>=till
-            if #T.queue>0 then timer(0,tick) else T.running=nil end
-            if not T.running or frames%240==0 then P.touch() end
-        end
-        timer(0,tick)
-    end
+    if busy then run(T,s) end
     return busy,missing
 end
 
 -- rank: up to which tolerance a point belongs to the simplified line (one pass for every zoom level)
-local function rank(path)
+local function rank(path,pause)
     local n=#path
     local length,moving=0,0
     path[1][5],path[1][6]=0,0
@@ -182,6 +226,7 @@ local function rank(path)
                 local d=(x-f*dx)^2+(y-f*dy)^2
                 if d>worst then worst,index=d,k end
             end
+            if pause and b-a>64 then pause() end
             local r=math.min(cap,math.sqrt(worst))
             path[index][4]=r
             stack[#stack+1]=a; stack[#stack+1]=index; stack[#stack+1]=r
@@ -191,27 +236,38 @@ local function rank(path)
     return path
 end
 
-local function joinRuns(blocks)
-    local paths,path,before={},nil,nil
-    for _,b in ipairs(blocks) do
-        if not b then path=nil else
-            for _,run in ipairs(b.runs) do
-                local p,last=run[1],path and path[#path]
-                -- a gap, another session, a pause or a jump in time starts a new path
-                if not last or run.gap or before~=b.session or p[3]<last[3] or p[3]-last[3]>R.PAUSE then
-                    path={session=b.session,map=b.map,actor=b.actor}
-                    paths[#paths+1]=path
-                end
-                for _,q in ipairs(run) do
-                    path[#path+1]={q[1],q[2],q[3]}
-                end
-                before=b.session
-            end
-            if #b.runs==0 then path=nil end
+-- Joins blocks to paths one after the other, so new blocks at the end can be added to an earlier result (R4-224,
+-- 21.12.2026: a map refreshed after every new waypoint joined and ranked all paths of its period again, up to
+-- 150 ms per refresh in the game). Only paths that were started or extended are ranked again.
+local function joiner() return {paths={},touched={}} end
+local function feed(J,b)
+    if not b then J.path=nil; return end
+    for _,run in ipairs(b.runs) do
+        local path=J.path
+        local p,last=run[1],path and path[#path]
+        -- a gap, another session, a pause or a jump in time starts a new path
+        if not last or run.gap or J.before~=b.session or p[3]<last[3] or p[3]-last[3]>R.PAUSE then
+            path={session=b.session,map=b.map,actor=b.actor}
+            J.paths[#J.paths+1]=path
+            J.path=path
         end
+        for _,q in ipairs(run) do
+            path[#path+1]={q[1],q[2],q[3]}
+        end
+        J.touched[path]=true
+        J.before=b.session
     end
-    for _,p in ipairs(paths) do rank(p) end
-    return paths
+    if #b.runs==0 then J.path=nil end
+end
+local function settle(J,pause)
+    for _,p in ipairs(J.paths) do if J.touched[p] then rank(p,pause); if pause then pause() end end end
+    J.touched={}
+    return J.paths
+end
+local function joinRuns(blocks)
+    local J=joiner()
+    for _,b in ipairs(blocks) do feed(J,b) end
+    return settle(J)
 end
 
 local function between(a,b,t)
@@ -277,22 +333,67 @@ function R.tracks(map,actor,from,to,scope)
     local where=type(scope)=="table" and scope.where or false
     local key=Q.serialize({map or false,actor or false,where,first and first.seq or 0,last and last.seq or 0,#list,T.rev})
     local paths=T.paths[key]
+    local base=Q.serialize({map or false,actor or false,where})
+    T.held=T.held or {}
+    -- R4-224 (21.12.2026): while blocks are still loading, the paths are not joined again at every refresh (in the
+    -- game up to 140 ms each time, every second until the map was complete). The last complete result stays
+    -- visible; the status says that more is coming. Joined once everything is there.
+    if not paths and (state.busy or T.ranking[base]) then paths,state.busy=T.held[base] or {},true end
     if not paths then
-        local blocks={}
-        for i,r in ipairs(marks) do
+        local function block(r)
             local runs=r and T.blocks[r.seq]
-            blocks[i]=runs and {runs=runs,session=r.session,map=r.map,actor=r.actor} or false
             if r and not runs then T.partial=true end
+            return runs and {runs=runs,session=r.session,map=r.map,actor=r.actor} or false,not r or runs~=nil
         end
         -- another map or character in between ends the path
-        for i=#blocks,2,-1 do
-            local a,b=blocks[i-1],blocks[i]
-            if a and b and (a.map~=b.map or a.actor~=b.actor) then table.insert(blocks,i,false) end
+        local function add(J,b)
+            local a=J.last
+            if a and b and (a.map~=b.map or a.actor~=b.actor) then feed(J,false) end
+            feed(J,b)
+            J.last=b
         end
-        paths=joinRuns(blocks)
-        T.paths[key]=paths
-        T.order[#T.order+1]=key
-        if #T.order>PATHS then T.paths[table.remove(T.order,1)]=nil end
+        T.joined=T.joined or {}
+        local J=T.joined[base]
+        local function seqOf(r) return r and r.seq or false end
+        -- the same blocks as last time and only new ones behind them: those are added (same result as anew)
+        if not (J and J.complete and #marks>=J.n and J.n>0 and seqOf(marks[1])==J.first and seqOf(marks[J.n])==J.lastSeq) then
+            J=joiner(); J.n,J.complete=0,true
+            T.joined[base]=J
+        end
+        for i=J.n+1,#marks do
+            local b,known=block(marks[i])
+            if not known then J.complete=false end
+            add(J,b)
+        end
+        J.n,J.first,J.lastSeq=#marks,seqOf(marks[1]),seqOf(marks[#marks])
+        local function finish()
+            local done={}
+            for i,p in ipairs(J.paths) do done[i]=p end
+            T.paths[key]=done
+            T.held[base]=done
+            T.order[#T.order+1]=key
+            if #T.order>PATHS then T.paths[table.remove(T.order,1)]=nil end
+            return done
+        end
+        -- R4-224: many new points (the first drawing of a long period: in the game over 100 ms) are ranked in the
+        -- background; until then the last complete result stays visible
+        local points=0
+        for p in pairs(J.touched) do points=points+#p end
+        local timer=clocked()
+        if timer and points>R.RANK_NOW then
+            T.ranking[base]=J
+            T.jobs[#T.jobs+1]=function(pause)
+                settle(J,pause)
+                finish()
+                if T.ranking[base]==J then T.ranking[base]=nil end
+            end
+            run(T,s)
+            state.busy=true
+            paths=T.held[base] or {}
+        else
+            settle(J)
+            paths=finish()
+        end
     end
     local out={}
     for _,path in ipairs(paths) do

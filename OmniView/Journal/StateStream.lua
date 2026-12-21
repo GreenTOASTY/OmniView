@@ -103,46 +103,79 @@ local function colour(v)
     return "#"..hex(r)..hex(g)..hex(b)..(type(a)=="number" and a>=0 and a<1 and hex(a) or "")
 end
 local function hidden(v) return E.restricted and E.restricted(v) or false end
-local flat,pause
-function flat(v,depth)
+local pause
+local function keyOrder(a,b) return tostring(a)<tostring(b) end
+
+-- Write fragments into bounded batches. Nested tables never need their own serialized copy.
+local function add(out,text)
+    local parts=out.parts
+    parts[#parts+1]=text
+    if #parts>=512 then
+        local chunks=out.chunks
+        chunks[#chunks+1]=table.concat(parts)
+        for i=#parts,1,-1 do parts[i]=nil end
+    end
+end
+
+local function writeFlat(v,depth,out,key)
     if pause then pause() end
-    if hidden(v) or type(v)~="table" then return scalar(v) end
-    if isObject(v) then return "<object>" end
-    depth=depth or 1
-    if depth>S.MAX_DEPTH then return "<table>" end
-    local keys,hiddenValue={},false
+    local text
+    if type(v)~="table" then text=scalar(v)
+    elseif not E.table(v) then text="<secret>"
+    elseif isObject(v) then text="<object>"
+    elseif depth>S.MAX_DEPTH then text="<table>" end
+    if text then
+        if key then add(out,key.."=") end
+        add(out,text)
+        return
+    end
+    -- Each invocation owns its scratch, including when a reader yields mid-answer.
+    local keys=out.keys[depth]
+    if not keys then keys={}; out.keys[depth]=keys end
+    local count,hiddenValue=0,false
     for k,x in pairs(v) do
         local secretValue=hidden(x)
         hiddenValue=hiddenValue or secretValue
-        if not S.NOISE[k] and (secretValue or type(x)~="function") then keys[#keys+1]=k end
+        if not S.NOISE[k] and (secretValue or type(x)~="function") then count=count+1; keys[count]=k end
     end
-    if not hiddenValue then
-        local c=colour(v)
-        if c then return c end
+    local c=not hiddenValue and colour(v)
+    if c then
+        if key then add(out,key.."=") end
+        add(out,c)
+    else
+        add(out,key and (key..".{") or "{")
+        if count>S.MAX_ITEMS and #v==count then
+            add(out,"n="..count)
+            for i=1,count do
+                add(out,",")
+                writeFlat(v[i],depth+1,out)
+            end
+        else
+            table.sort(keys,keyOrder)
+            for i=1,count do
+                if i>1 then add(out,",") end
+                local k=keys[i]
+                writeFlat(v[k],depth+1,out,tostring(k))
+            end
+        end
+        add(out,"}")
     end
-    local out,count={},#keys
-    if count>S.MAX_ITEMS and #v==count then
-        out[1]="n="..count
-        for i=1,count do out[i+1]=flat(v[i],depth+1) end
-        return "{"..table.concat(out,",").."}"
-    end
-    -- R4-175: the names once as text instead of twice per comparison; same order as before
-    local names,byName={},{}
-    for i=1,count do
-        local name=tostring(keys[i])
-        if byName[name]~=nil then byName=nil; break end     -- 1 and "1" in one table
-        names[i],byName[name]=name,keys[i]
-    end
-    if byName then
-        table.sort(names)
-        for i=1,count do keys[i]=byName[names[i]] end
-    else table.sort(keys,function(a,b) return tostring(a)<tostring(b) end) end
-    for i,k in ipairs(keys) do
-        local text=flat(v[k],depth+1)
-        out[i]=tostring(k)..(text:sub(1,1)=="{" and type(v[k])=="table" and "." or "=")..text
-    end
-    return "{"..table.concat(out,",").."}"
+    for i=count,1,-1 do keys[i]=nil end
 end
+
+local function flat(v,depth)
+    -- Most calls return primitives. Keep the existing cheap path for them.
+    if type(v)~="table" then
+        if pause then pause() end
+        return scalar(v)
+    end
+    local out={parts={},chunks={},keys={}}
+    writeFlat(v,depth or 1,out)
+    if #out.chunks==0 then return table.concat(out.parts) end
+    out.chunks[#out.chunks+1]=table.concat(out.parts)
+    return table.concat(out.chunks)
+end
+
 -- Lists that belong to the interface files and are the same for every player (fonts, icons, templates): their
 -- size and a fingerprint say everything the game state holds; the thousands of names are no recording.
 S.ASSETS={GetFonts=true,["C_XMLUtil.GetTemplates"]=true,["C_Texture.GetAtlasElements"]=true,GetMacroIcons=true,
@@ -157,26 +190,40 @@ function S.spread(values)
     local out={}
     for i=1,#values do out[i]=values[i] end
     for i=1,#values do
-        local text,first=values[i],true
-        while #text>S.MAX_PART do
-            local cut=S.MAX_PART
-            while cut>1 and (text:byte(cut+1) or 0)>=128 and text:byte(cut+1)<192 do cut=cut-1 end  -- whole characters
-            local part=text:sub(1,cut)
-            text=text:sub(cut+1)
-            if first then out[i]=part; first=false else out[#out+1]="\30"..i.."\30"..part end
+        local text,pos=values[i],1
+        if #text>S.MAX_PART then
+            local prefix="\30"..i.."\30"
+            while pos<=#text do
+                local cut=math.min(pos+S.MAX_PART-1,#text)
+                while cut>pos and (text:byte(cut+1) or 0)>=128 and text:byte(cut+1)<192 do cut=cut-1 end
+                local part=text:sub(pos,cut)
+                if pos==1 then out[i]=part else out[#out+1]=prefix..part end
+                pos=cut+1
+            end
         end
-        if not first then out[#out+1]="\30"..i.."\30"..text end
     end
     return out
 end
 function S.join(values)
     local last=values and values[#values]
     if type(last)~="string" or last:sub(1,1)~="\30" then return values end
-    local out={}
+    local out,parts={},{}
     for _,text in ipairs(values) do
         local i,rest=text:match("^\30(%d+)\30(.*)$")
-        if i then i=tonumber(i); out[i]=(out[i] or "")..rest else out[#out+1]=text end
+        if i then
+            i=tonumber(i)
+            local target=parts[i]
+            if not target then
+                target={out[i] or ""}
+                parts[i]=target
+                out[i]=out[i] or ""
+            end
+            target[#target+1]=rest
+        else
+            out[#out+1]=text
+        end
     end
+    for i,fragments in pairs(parts) do out[i]=table.concat(fragments) end
     return out
 end
 S.flat=flat
@@ -186,7 +233,8 @@ S.flat=flat
 -- empty-like answer of a numbered query (nothing, false, 0, "", "none", {}) or the same answer as the number
 -- before counts as empty and is not written either.
 local last={}        -- name -> fingerprint of the last recorded answer (per character, kept in OmniViewDBChar)
-local sameAs={}      -- R4-159: fingerprint -> {name, check} of the query that wrote this large answer in full
+local sameAs={}      -- fingerprints of large answers in the current journal segment only
+local sameStore,sameSegment
 S.SAME_MIN=200       -- answers shorter than this are cheaper written out
 -- IDs met by the recording per kind (mode 7 and the id: sources of mode 13); declared before both use them
 local seenId,idQueue,idCount={},{},0
@@ -332,7 +380,7 @@ local function equal(a,b,depth)
         if a~=b then return false end
         return t=="nil" or t=="string" or t=="boolean" or t=="number" and (a~=0 or 1/a==1/b)
     end
-    if rawequal(a,b) or depth>S.MAX_DEPTH or getmetatable(a)~=nil or getmetatable(b)~=nil then return false end
+    if depth>S.MAX_DEPTH or not E.table(a) or not E.table(b) or rawequal(a,b) or getmetatable(a)~=nil or getmetatable(b)~=nil then return false end
     pause()
     local count=0
     for k,x in pairs(b) do
@@ -618,13 +666,14 @@ local function write(name,key,out,n,reason,any)
     local text=#out>0 and table.concat(out,"\31") or ""
     if #text>=S.SAME_MIN then
         local check=S.fingerprint2(text)
-        local other=sameAs[key]
-        -- only inside the same store segment: removing or archiving takes whole segments, so the full row
-        -- can never go while its reference stays
+        -- Older segments can never serve as the reference. Expire their fingerprints as soon as the writer advances.
         local seg=ns.JournalStore and ns.JournalStore.SEGMENT or 2000
-        local size=J.store and J.store.size
-        if other and other.name~=name and rowType(other.name)==rtype and other.check==check and last[other.name]==key and other.seq and size
-            and math.floor((other.seq-1)/seg)==math.floor(size/seg) then
+        local store=J.store
+        local segment=store and math.floor(store.size/seg)
+        if sameStore~=store or sameSegment~=segment then sameAs,sameStore,sameSegment={},store,segment end
+        local other=sameAs[key]
+        if other and other.name~=name and rowType(other.name)==rtype and other.check==check and last[other.name]==key and other.seq and segment
+            and math.floor((other.seq-1)/seg)==segment then
             J:Emit(rtype,{name=name,n=n,reason="same:"..other.name.."@"..other.seq},int(read(time)))
             return
         end
@@ -1377,7 +1426,7 @@ S.reset=function()
     S.flush("reset")
     last=memory()
     for k in pairs(last) do last[k]=nil end
-    sameAs={}
+    sameAs,sameStore,sameSegment={},nil,nil
     meterReset()
     S.dm,S.dmAsked,S.dmListed,S.dmDone={},{},{},{}
 end

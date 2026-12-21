@@ -591,7 +591,7 @@ function V:layout(parts,W,H)
             -- a fixed display lets the mouse through, unless this text was released for it
             if ctx.editText and (p.editable or not ctx.locked) then textArea(v,x,y,w,h,ctx,index,nil,p.editable) end
         elseif p.type=="live" then
-            local size=fsz(p.show=="attackers" and 12 or 24)
+            local size=fsz((p.show=="attackers" or p.show=="spells") and 12 or 24)
             ns.WorkspaceLive.draw(self,v,p,{x=x,y=y,w=w,h=h,align=palign,size=size},liveText(v,size,r,g,b))
             liveTicker(self)
         elseif p.type=="value" then

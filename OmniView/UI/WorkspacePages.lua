@@ -30,7 +30,7 @@ local TEXT={
         CREATE_JOINS="Verknüpfen (%d)",CREATE_JOIN_TIME="Zeitlich verknüpfen",CREATE_JOIN_KIND="Art der Zeitverknüpfung",CREATE_WITHIN="Zeitfenster: %s",CREATE_WITHIN_ANY="beliebig weit",JOIN_T_DURING="liegt in dieser Zeitspanne",JOIN_T_OVERLAP="überschneidet sich",JOIN_T_BEFORE="davor (Zeitfenster)",JOIN_T_AFTER="danach (Zeitfenster)",JOIN_T_ASOF="letzter Eintrag davor",CREATE_MORE="Mehr …",TIP_CREATE_MORE="Weitere Rechenarten: Perzentil, Abstand oder Änderung zum vorherigen Eintrag, erst je Gruppe rechnen, weitere Gruppen, Werteklassen und ein eigener Zeitraum für diesen Wert.",
         CALC_TITLE="Weitere Berechnung · Wert %d",CALC_P="Perzentil (1–99):",CALC_BASE="Gerechnet wird über:",CALC_EACH="jeden Eintrag",CALC_GAP="Abstand zum vorigen (s)",CALC_DIFF="Änderung zum vorigen",
         CALC_OF="Erst je Gruppe rechnen, dann darüber:",COUNT_DAYS="%d T %d h",DATE_TIME="%d.%m. %H:%M",CALC_CLOCK_off="Uhr: aus",CALC_CLOCK_left="Restzeit (läuft weiter)",CALC_CLOCK_until="Zeit bis dahin",CALC_CLOCK_since="Zeit seitdem",CALC_OF_OFF="aus",CALC_OF_GROUP="je %s",CALC_GROUPS="Weitere Gruppen (Tabelle, Balken …):",CALC_NONE="keine",
-        CALC_CLASS="Werteklassen für Gruppe:",CALC_CLASS_HINT="Schritt (100) oder Grenzen (0,100,1000)",CALC_CLASS_SET="Setzen",CALC_CLASS_OFF="Entfernen",CALC_CLASS_BAD="Bitte eine Zahl oder steigende Grenzen mit Komma eingeben.",CALC_CLASS_FIELD="Werteklassen gehen nur bei einer Gruppe nach einem Zahlenfeld (z. B. Betrag, Stufe).",
+        TIP_CALC_UNKNOWN="Zeigt Einträge mit fehlendem Gruppenwert in einer eigenen Zeile, etwa Beute ohne bekannten Boss.",CALC_UNKNOWN_LABEL="Unbekannt",CALC_UNKNOWN_ON="Unbekannte Gruppe einschließen",CALC_UNKNOWN_OFF="Unbekannte Gruppe ausblenden",CALC_CLASS="Werteklassen für Gruppe:",CALC_CLASS_HINT="Schritt (100) oder Grenzen (0,100,1000)",CALC_CLASS_SET="Setzen",CALC_CLASS_OFF="Entfernen",CALC_CLASS_BAD="Bitte eine Zahl oder steigende Grenzen mit Komma eingeben.",CALC_CLASS_FIELD="Werteklassen gehen nur bei einer Gruppe nach einem Zahlenfeld (z. B. Betrag, Stufe).",
         CALC_RANGE="Zeitraum nur dieses Werts:",SPAN_TITLE="Zeitspannen bilden",SPAN_HINT="Macht aus Einträgen einer Quelle Zeitspannen, z. B. Ausrüstungsstände, Gruppenmitgliedschaft oder Sichtungen. Eine Zeitspanne endet spätestens mit ihrer Sitzung.",SPAN_SOURCE="Aus Quelle:",SPAN_BY_LABEL="Getrennt je:",SPAN_BY_NONE="– (alle zusammen)",SPAN_BY="je %s",SPAN_R_NEXT="bis zum nächsten",SPAN_R_PAIR="von Wert bis Wert",SPAN_R_GAP="mit kleinem Abstand",SPAN_FIELD="Feld …",SPAN_ON="Beginn bei …",SPAN_OFF="Ende bei …",SPAN_GAP="Höchstens so viele Sekunden Abstand:",SPAN_USE="Übernehmen",SPAN_COUNT="%s: %d Zeitspannen",SPAN_MISSING="Bitte die Angaben vervollständigen.",SPAN_MAKE="Zeitspannen bilden …",SPAN_NAME_NEXT="%s bis zum nächsten",SPAN_NAME_PAIR="%s von %s bis %s",SPAN_NAME_GAP="%s (Abstand ≤ %d s)",CREATE_UNIQUE="Paare: %s",CREATE_UNIQUE_OFF="alle Treffer",CALC_SPAN="Nur Einträge innerhalb von:",CALC_SPAN_OFF="– (alle Einträge)",CALC_SET_OWN="Eigene Zeitspannen (alle)",CALC_SET_CAT="Eigene Zeitspannen: %s",CALC_SET_COMBAT="Kämpfe",CALC_SET_ACTIVE="Aktive Spielzeit",CALC_AND="und in",CALC_OR="oder in",CALC_MINUS="abzüglich (z. B. Kämpfe, Pausen):",CALC_R_MIN="Letzte %s Minuten",CALC_R_HOURS="Letzte %s Stunden",CALC_R_DAYS="Letzte %s Tage",CALC_RANGE_CARD="wie die Komponente",CALC_SHIFT="Zeiträume davor:",CALC_DONE="Fertig",CALC_BAD="So nicht berechenbar: %s",CALC_OK="Passt.",
         RANGE_YESTERDAY="Gestern",RANGE_CALWEEK="Diese Woche",RANGE_LASTWEEK="Letzte Woche",RANGE_MONTH="Dieser Monat",RANGE_LASTMONTH="Letzter Monat",RANGE_30="30 Tage",CREATE_JOIN_ADD="Quelle hinzufügen",
         CREATE_JOIN_REMOVE="Ab Verknüpfung %d entfernen",CREATE_JOIN_ADD_KEY="Weiteres Feldpaar",
@@ -196,7 +196,7 @@ local TEXT={
         CREATE_JOINS="Joins (%d)",CREATE_JOIN_TIME="Link by time",CREATE_JOIN_KIND="Kind of time link",CREATE_WITHIN="Window: %s",CREATE_WITHIN_ANY="any distance",JOIN_T_DURING="lies in this time span",JOIN_T_OVERLAP="overlaps",JOIN_T_BEFORE="before (window)",JOIN_T_AFTER="after (window)",JOIN_T_ASOF="last record before",CREATE_MORE="More …",TIP_CREATE_MORE="More calculations: percentile, gap or change to the previous record, calculate per group first, more groups, value classes and an own period for this value.",
         CALC_TITLE="More calculation · value %d",CALC_P="Percentile (1–99):",CALC_BASE="Calculated over:",CALC_EACH="every record",CALC_GAP="gap to previous (s)",CALC_DIFF="change to previous",
         CALC_OF="Calculate per group first, then over that:",COUNT_DAYS="%d d %d h",DATE_TIME="%d %b %H:%M",CALC_CLOCK_off="Clock: off",CALC_CLOCK_left="Time left (keeps running)",CALC_CLOCK_until="Time until then",CALC_CLOCK_since="Time since then",CALC_OF_OFF="off",CALC_OF_GROUP="per %s",CALC_GROUPS="More groups (table, bars …):",CALC_NONE="none",
-        CALC_CLASS="Value classes for group:",CALC_CLASS_HINT="Step (100) or limits (0,100,1000)",CALC_CLASS_SET="Set",CALC_CLASS_OFF="Remove",CALC_CLASS_BAD="Please enter a number or rising limits separated by commas.",CALC_CLASS_FIELD="Value classes only work for a group by a number field (e.g. amount, level).",
+        TIP_CALC_UNKNOWN="Keep records with a missing group value in a separate row, for example loot with no known boss.",CALC_UNKNOWN_LABEL="Unknown",CALC_UNKNOWN_ON="Include unknown group",CALC_UNKNOWN_OFF="Hide unknown group",CALC_CLASS="Value classes for group:",CALC_CLASS_HINT="Step (100) or limits (0,100,1000)",CALC_CLASS_SET="Set",CALC_CLASS_OFF="Remove",CALC_CLASS_BAD="Please enter a number or rising limits separated by commas.",CALC_CLASS_FIELD="Value classes only work for a group by a number field (e.g. amount, level).",
         CALC_RANGE="Period of this value only:",SPAN_TITLE="Form time spans",SPAN_HINT="Turns records of a source into time spans, e.g. equipment states, group membership or sightings. A span ends with its session at the latest.",SPAN_SOURCE="From source:",SPAN_BY_LABEL="Separately per:",SPAN_BY_NONE="– (all together)",SPAN_BY="per %s",SPAN_R_NEXT="until the next",SPAN_R_PAIR="from value to value",SPAN_R_GAP="with small gaps",SPAN_FIELD="Field …",SPAN_ON="Start at …",SPAN_OFF="End at …",SPAN_GAP="At most this many seconds apart:",SPAN_USE="Use",SPAN_COUNT="%s: %d time spans",SPAN_MISSING="Please complete the details.",SPAN_MAKE="Form time spans …",SPAN_NAME_NEXT="%s until the next",SPAN_NAME_PAIR="%s from %s to %s",SPAN_NAME_GAP="%s (gap ≤ %d s)",CREATE_UNIQUE="Pairs: %s",CREATE_UNIQUE_OFF="all matches",CALC_SPAN="Only records inside:",CALC_SPAN_OFF="– (all records)",CALC_SET_OWN="Own time spans (all)",CALC_SET_CAT="Own time spans: %s",CALC_SET_COMBAT="Fights",CALC_SET_ACTIVE="Active play time",CALC_AND="and in",CALC_OR="or in",CALC_MINUS="minus (e.g. fights, breaks):",CALC_R_MIN="Last %s minutes",CALC_R_HOURS="Last %s hours",CALC_R_DAYS="Last %s days",CALC_RANGE_CARD="like the component",CALC_SHIFT="Periods before:",CALC_DONE="Done",CALC_BAD="Cannot be calculated like this: %s",CALC_OK="Fits.",
         RANGE_YESTERDAY="Yesterday",RANGE_CALWEEK="This week",RANGE_LASTWEEK="Last week",RANGE_MONTH="This month",RANGE_LASTMONTH="Last month",RANGE_30="30 days",CREATE_JOIN_ADD="Add source",
         CREATE_JOIN_REMOVE="Remove join %d and later joins",CREATE_JOIN_ADD_KEY="Add field pair",
@@ -1574,6 +1574,12 @@ local function layoutCards(view) S.LayoutBoard(view) end
 function S.SetCardMeta(card,def,range)
     local period=def and S.RangeLabel(range) or ""
     local kind=def and T(VIEW_NAMES[def.view] or "V_METRIC") or ""
+    local pieces=def and def.canvas and def.canvas.items
+    local piece=pieces and #pieces==1 and pieces[1]
+    if piece and piece.type=="live" and piece.show=="spells" then
+        period=lang()=="de" and "Aktueller oder letzter Kampf" or "Current or last fight"
+        kind=lang()=="de" and "WoW-Schadensmesser" or "WoW damage meter"
+    end
     card.meta:SetText(def and (period.." · "..kind) or "")
     card.period:SetText(period)
     card.viewType:SetText(kind)
@@ -3303,7 +3309,14 @@ function S.SpreadFill(owner,jobs)
     while owner.jobAt<=#list do
         local job=list[owner.jobAt]
         owner.jobAt=owner.jobAt+1
+        local at=clock and clock()
         if E and E.measure then E.measure("display-refresh",fillCard,job[1],job[2]) else fillCard(job[1],job[2]) end
+        -- R4-224: a slow display is named in the loading profile of the diagnostic log
+        local P=ns.WorkspaceProvider
+        if at and P and P.noteSlow then
+            local def=rawget(job[1],"def")
+            P.noteSlow(type(def)=="table" and (def.id or def.kind or def.title) or "?",clock()-at)
+        end
         if clock and clock()-begin>=S.FILL_MS then return end
     end
     owner.jobs=nil
@@ -4744,7 +4757,7 @@ local function draftQuery(term,group)
         query.valuation={var=term.valuation:sub(5)}
     end
     if group then
-        query.group,query.limit=ns.WorkspaceSpec.copy(group),24
+        query.group,query.limit,query.missingGroup=ns.WorkspaceSpec.copy(group),24,term.missingGroup
         local first=type(group)=="table" and #group>0 and group[1] or group
         query.sort=(ns.WorkspaceQuery.isTimeGroup(first) or type(first)=="table") and "key" or "value"
     end
@@ -5312,6 +5325,13 @@ function S.OpenCalc(b)
         d.state:SetPoint("BOTTOMLEFT",14,46); d.state:SetPoint("RIGHT",-14,0); d.state:SetJustifyH("LEFT")
         d.done=Theme.CreateButton(d,T("CALC_DONE"),120,24,"primary",function() d:Hide() end)
         d.done:SetPoint("BOTTOMRIGHT",-14,12)
+        d.unknown=Theme.CreateButton(d,T("CALC_UNKNOWN_ON"),236,24,"default",function()
+            local term=t()
+            if term.missingGroup then term.missingGroup=nil else term.missingGroup=T("CALC_UNKNOWN_LABEL") end
+            b:update()
+        end)
+        d.unknown:SetPoint("BOTTOMLEFT",14,12)
+        d.unknown:SetTip(T("TIP_CALC_UNKNOWN"))
         function d:Refresh()
             local term=t()
             self.titleText:SetText(T("CALC_TITLE",b.termIndex or 1))
@@ -5327,6 +5347,8 @@ function S.OpenCalc(b)
             self.ofGroup:SetEnabled(of~=nil)
             self.ofGroup:SetLabel(of and T("CALC_OF_GROUP",h.fieldName(of.group,term)) or "–")
             local grouped=b.view~="metric" and b.termIndex==1
+            self.unknown:SetEnabled(S.BuilderOrdered(b) and b.termIndex==1 and builderGroup(b)~=nil)
+            self.unknown:SetLabel(T(term.missingGroup and "CALC_UNKNOWN_OFF" or "CALC_UNKNOWN_ON"))
             local more=rawget(b,"moreGroups") or {}
             for i,dd in ipairs(self.groups) do
                 dd:SetEnabled(grouped and (i==1 or more[1]~=nil))
@@ -7291,6 +7313,10 @@ local function syncHUD()
             if def and e.def~=def then e.def=def end
             if type(it.free)=="table" and tonumber(it.free.w) and tonumber(it.free.h)
                 and (e.w~=it.free.w or e.h~=it.free.h) then e.w,e.h=it.free.w,it.free.h; changed=true end
+        elseif type(e)=="table" and type(e.def)=="table" and e.def.builtin and e.def.id=="pre-damage-ability"
+            and type(e.def.query)=="table" and e.def.query.source=="combat_damage" then
+            e.def=ns.WorkspaceSpec.get(e.def.id)
+            changed=true
         end
     end
     return changed

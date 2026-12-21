@@ -7,10 +7,11 @@ ns.WorkspaceHistoryCodec=C
 local alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local decode={}
 for i=1,#alphabet do decode[alphabet:byte(i)]=i-1 end
-local function base64(s)
+local function base64(s,pause)
     if #s%4~=0 then return nil end
     local out={}
     for i=1,#s,4 do
+        if pause and i%4096==1 then pause() end
         local a,b,c,d=s:byte(i,i+3)
         local x,y,z,w=decode[a],decode[b],decode[c],decode[d]
         if not x or not y or (not z and c~=61) or (not w and d~=61) then return nil end
@@ -34,7 +35,7 @@ local distances={1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025
 local char={}
 for i=0,255 do char[i]=string.char(i) end
 
-local function inflate(s,expected)
+local function inflate(s,expected,pause)
     local pos,bits,carry=1,0,0
     local out,n={},0
     local function read(k)
@@ -96,7 +97,7 @@ local function inflate(s,expected)
         end
         return tree(all,0,literals-1),tree(all,literals,literals+dists-1)
     end
-    local final
+    local final,checkAt=nil,0
     repeat
         final=read(1)==1
         local kind=read(2)
@@ -104,7 +105,10 @@ local function inflate(s,expected)
             read(bits%8)
             local length=read(16)
             if length+read(16)~=65535 or n+length>expected then return nil end
-            for _=1,length do n=n+1; out[n]=char[read(8)] end
+            for _=1,length do
+                if pause and n>=checkAt then pause(); checkAt=n+2048 end
+                n=n+1; out[n]=char[read(8)]
+            end
         elseif kind==1 or kind==2 then
             local literals,dists
             if kind==2 then literals,dists=dynamic()
@@ -119,6 +123,7 @@ local function inflate(s,expected)
                 literals,dists=fixedLiterals,fixedDistances
             end
             while true do
+                if pause and n>=checkAt then pause(); checkAt=n+2048 end
                 local symbol_=symbol(literals)
                 if symbol_<256 then
                     if n>=expected then return nil end
@@ -146,9 +151,12 @@ local function inflate(s,expected)
     return n==expected and table.concat(out) or nil
 end
 
-local function checksum(s)
+local function checksum(s,pause)
     local a,b=1,0
-    for i=1,#s do a=(a+s:byte(i))%65521; b=(b+a)%65521 end
+    for i=1,#s do
+        if pause and i%4096==1 then pause() end
+        a=(a+s:byte(i))%65521; b=(b+a)%65521
+    end
     return b*65536+a
 end
 
@@ -188,7 +196,7 @@ function C.inflate(packed,expected)
     return ok and value or nil
 end
 
-function C.unpack(block)
+function C.unpack(block,pause)
     if type(block)~="table" then return nil end
     local expected,sum,packed=block[1],block[2],block[3]
     if type(expected)~="number" or expected<0 or expected>C.MAX or expected~=math.floor(expected)
@@ -200,14 +208,23 @@ function C.unpack(block)
         local ok,value=pcall(native.DecodeBase64,packed)
         if ok and type(value)=="string" then raw=value end
     end
-    raw=raw or base64(packed)
+    raw=raw or base64(packed,pause)
     if not raw then return nil end
     if native and methods and methods.Deflate and type(native.DecompressString)=="function" then
         local ok,value=pcall(native.DecompressString,raw,methods.Deflate)
         if ok and type(value)=="string" and #value==expected then return value end
     end
-    local ok,value=pcall(inflate,raw,expected)
-    if ok and value and checksum(value)==sum then result=value end
+    local ok,value
+    if pause then
+        -- Lua 5.1 cannot yield through pcall. Resume catches the same decoder errors.
+        local decoder=coroutine.create(inflate)
+        ok,value=coroutine.resume(decoder,raw,expected,coroutine.yield)
+        while ok and coroutine.status(decoder)~="dead" do
+            pause()
+            ok,value=coroutine.resume(decoder)
+        end
+    else ok,value=pcall(inflate,raw,expected) end
+    if ok and value and checksum(value,pause)==sum then result=value end
     return result
 end
 

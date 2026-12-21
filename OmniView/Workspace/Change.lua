@@ -290,6 +290,7 @@ function M.value(want)
             q.sort,q.limit=old.sort,old.limit
             if not same(q.group,old.group) then order(q,q.group); if not q.limit then q.limit=old.limit end end
         else q.group,q.sort,q.limit=old.group,old.sort,old.limit end
+        if q.group then q.missingGroup=old.missingGroup end
         if t.piece and at(draft,t.owner).toggle and want.source~="loot" then at(draft,t.owner).toggle=nil end
         settle(draft,t,true)
     end
@@ -491,5 +492,14 @@ function M.title(def,t,lang)
         local clean=S.plain(s,S.MAX_TITLE)
         if clean then return clean end
     end
-    return S.plain((words[1]:gsub("%s*%b()","")),S.MAX_TITLE)
+    local name=words[1]:gsub("%s*%b()","")
+    local clean=S.plain(name,S.MAX_TITLE)
+    if clean then return clean end
+    local last=S.MAX_TITLE
+    for i=last+1,1,-1 do
+        local byte=name:byte(i)
+        if not byte or byte<128 or byte>=192 then last=i-1; break end
+    end
+    local short=name:sub(1,last)
+    return S.plain(short:match("^(.*)%s+%S*$"),S.MAX_TITLE) or S.plain(short,S.MAX_TITLE)
 end

@@ -13,6 +13,14 @@ combat.feedback.action|Art des Treffers, etwa WOUND (getroffen), HEAL (geheilt),
 combatlog.state.action|Was mit dem Kampfprotokoll geschah, etwa eingeschaltet oder ausgeschaltet.|What happened to the combat log, such as switched on or off.
 item.batch.action|Verweis auf die Itemaktion, die diese Taschenänderung ausgelöst hat.|Reference to the item action that caused this bag change.
 item.lootsource.action|Verweis auf die Itemaktion, zu der diese Beutequelle gehört.|Reference to the item action this loot source belongs to.
+craft_materials.itemID|Das Ergebnis des Rezepts.|The item produced by the recipe.
+craft_materials.item|Eindeutiges Material des Rezeptplatzes. Leer bei mehreren möglichen Materialien.|Unambiguous ingredient for the recipe slot. Empty when alternatives exist.
+craft_materials.quantity|Laut Rezept benötigte Stückzahl für diesen Platz. Belegt weder die tatsächliche Entnahme noch die Herkunft aus Sammeln, Handel oder Lager.|Quantity required by the recipe for this slot. Does not establish actual consumption or whether it came from gathering, trade or storage.
+optionCount|Zahl der möglichen Materialien für den Rezeptplatz.|Number of eligible items for the recipe slot.
+actionSeq|Journalnummer des Herstellungsbeginns.|Journal row number of the craft start.
+craftSeq|Journalnummer der bestätigten Herstellung.|Journal row number confirming the craft.
+slotCount|Zahl der Rezeptplätze laut Spiel beim Herstellungsbeginn.|Number of recipe slots reported when crafting began.
+capturedSlots|Zahl der protokollierten Rezeptplätze zur bestätigten Herstellung.|Number of recorded recipe slots for the completed craft.
 item.reagent.action|Verweis auf die Herstellung, für die dieses Material gebraucht wurde.|Reference to the craft this material was used for.
 active|Ob das Kampfprotokoll in diesem Moment lief.|Whether the combat log was running at that moment.
 addon|Version von OmniView in dieser Sitzung.|Version of OmniView in this session.

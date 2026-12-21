@@ -27,6 +27,7 @@ written as an escaped Lua string (no long brackets: the Lua lexer would turn CR 
 """
 import base64
 import json
+import logging
 import zlib
 from contextlib import suppress
 from itertools import islice
@@ -803,7 +804,122 @@ def track_volume(stream, rows, last, generation, path, have, thin):
     yield b"}}\n-- state " + json.dumps(dict(places=places, anchors=anchors), separators=(",", ":")).encode() + b"\n--\n"
 
 
-def write_compact(addons, stream, catalog, rows, through, generation):
+INDEX_FORMAT = 2
+INDEX_READER = f"H.INDEX={INDEX_FORMAT}"
+INDEX_HEAD = b"-- Private OmniView archive index. Data only."
+INDEX_TITLE = b"\n## Title: OmniView - Archive index"
+INDEX_ANCHORS = "OmniView_Index_Refs"
+INDEX_MANIFEST = (b"## Interface: 16001\n## Title: OmniView - Archive index\n"
+                  b"## Title-deDE: OmniView - Archivindex\n## Group: OmniView\n"
+                  b"## Dependencies: OmniView\n## LoadOnDemand: 1\nPacked.lua\n")
+
+
+def repeat_targets(rows, through):
+    from repeats import SAME
+    tail = rows.span(through, len(rows)) if hasattr(rows, "span") else rows[through:]
+    return {row[4] for row in tail if row[0] == SAME and 0 < row[4] <= through}
+
+
+def publish_index_anchors(addons, stream, generation, through, anchors):
+    """Keep archived originals that the active tail still references accessible without a history volume."""
+    from repeats import REPEAT
+    folder = addons / INDEX_ANCHORS
+    own_part(folder, "Packed.lua", INDEX_HEAD, INDEX_TITLE)
+    out = [INDEX_HEAD + b"\n",
+           b"OmniViewArchiveIndexRefs={version=%d,stream=%s,generation=%d,through=%d,rows={\n" % (
+               INDEX_FORMAT, name_text(stream), generation, through)]
+    size = 0
+    for seq, row in sorted(anchors.items()):
+        require(0 < seq <= through and row[0] in REPEAT, "Archive index repeat target")
+        entry = b"[%d]=" % seq + lua_bytes(segment_text([row])) + b",\n"
+        size += len(entry)
+        if size > 1_000_000:     # The original archive handles matches omitted from this optional cache.
+            break
+        out.append(entry)
+    out.append(b"}}\n--\n")
+    path = folder / "Packed.lua"
+    text = b"".join(out)
+    if not path.is_file() or path.read_bytes() != text or not (folder / (folder.name + ".toc")).is_file():
+        publish(folder, path.name, folder.name + ".toc", [text], manifest=INDEX_MANIFEST)
+    return len(text)
+
+
+INDEX_HEADERS = {"combat.feedback@1", "combat.threat@1",
+                 "movement.edge@1", "player.combo@1", "player.message@1"}
+
+
+def index_folder(part):
+    return f"OmniView_Index_{part:03d}"
+
+
+def index_entries(batch, catalog):
+    """Derive the startup rows without changing any history or raw row."""
+    for row in batch:
+        kind = row[0]
+        # This payload is decoded only when a raw or meter query reads the original row.
+        if kind in INDEX_HEADERS:
+            yield row[:4]
+        elif kind == "combat.damagemeter@2" and catalog[kind]["fields"][:1] == ["name:text"]:
+            yield row[:5]
+        else:
+            yield row
+
+
+def index_chunks(part, stream, generation, end, segment_rows, catalog):
+    yield index_header(part, stream, generation, end)
+    yield b"OmniViewArchiveIndex%03d={version=%d,stream=%s,generation=%d,part=%d,through=%d,headers={" % (
+        part, INDEX_FORMAT, name_text(stream), generation, part, end * SEGMENT)
+    yield b",".join(name_text(kind) for kind in sorted(INDEX_HEADERS))
+    yield b"},segments={\n"
+    for segment in range((part - 1) * PART + 1, end + 1):
+        yield b"[%d]=" % segment + pack_compact(index_entries(segment_rows(segment), catalog)) + b",\n"
+    yield b"}}\n--\n"
+
+
+def index_header(part, stream, generation, end):
+    return INDEX_HEAD + b" format=%d stream=%s generation=%d part=%d end=%d\n" % (
+        INDEX_FORMAT, name_text(stream), generation, part, end)
+
+
+def write_indexes(addons, stream, catalog, rows, through, generation, first, repeats):
+    """Rebuild only a changed part. The ordinary archive remains the fallback."""
+    reader = addons / "OmniView" / "Workspace" / "History.lua"
+    if not reader.is_file() or INDEX_READER not in reader.read_text(encoding="utf-8"):
+        return 0
+    kept = hints(catalog, DEFERRED5)
+
+    def segment_rows(segment):
+        return part_rows(rows[(segment - 1) * SEGMENT:segment * SEGMENT], kept, 0)
+
+    size = publish_indexes(addons, stream, generation, through, first, segment_rows, catalog)
+    anchors = {seq: rows[seq - 1] for seq in repeats if seq >= first}
+    return size + publish_index_anchors(addons, stream, generation, through, anchors)
+
+
+def publish_indexes(addons, stream, generation, through, first, segment_rows, catalog):
+    last = -(-through // (PART * SEGMENT))
+    start = (first - 1) // (PART * SEGMENT) + 1
+    size = 0
+    for part in range(start, last + 1):
+        folder = addons / index_folder(part)
+        path, toc = folder / "Packed.lua", folder / (folder.name + ".toc")
+        own_part(folder, path.name, INDEX_HEAD, INDEX_TITLE)
+        end = min(part * PART, through // SEGMENT)
+        header = index_header(part, stream, generation, end)
+        reusable = False
+        if path.is_file() and toc.is_file():
+            with path.open("rb") as file:
+                reusable = file.readline() == header
+                file.seek(max(0, path.stat().st_size - 3))
+                reusable = reusable and file.read() == b"--\n"
+        if not reusable:
+            publish(folder, path.name, toc.name, index_chunks(part, stream, generation, end, segment_rows, catalog),
+                    manifest=INDEX_MANIFEST)
+        size += path.stat().st_size
+    return size
+
+
+def write_compact(addons, stream, catalog, rows, through, generation, repeats=()):
     from savedvariables import read
     import game_data
     segments = through // SEGMENT
@@ -867,6 +983,11 @@ def write_compact(addons, stream, catalog, rows, through, generation):
     else:
         game_data.refresh(addons, FOLDER)
     size += len(text)
+    try:
+        size += write_indexes(addons, stream, catalog, rows, through, generation,
+                              (first - 1) * VOLUME * SEGMENT + 1, repeats)
+    except (OSError, ValueError):
+        logging.getLogger(__name__).warning("Could not prepare optional archive index; original history is available")
     for kind in PARTS:
         retire_parts(addons, kind)
     retire_legacy(addons, CHAT_FOLDER, (CHAT_DATA, CHAT_TOC))
@@ -890,6 +1011,7 @@ def write_history(addons, stream, catalog, rows, through, *, generation=0):
     name_text(stream)
     import game_data
     from repeats import SAME, Full, types
+    targets = repeat_targets(rows, through) if through and SAME in catalog and reads_v6(addons) else ()
     if SAME in catalog:      # the history holds every list in full: its readers need no second place to look
         catalog, rows = types(catalog), Full(rows)
     folder, chat = addons / FOLDER, addons / CHAT_FOLDER
@@ -917,7 +1039,7 @@ def write_history(addons, stream, catalog, rows, through, *, generation=0):
             game_data.refresh(addons, FOLDER)
         return None
     if reads_v6(addons):
-        return write_compact(addons, stream, catalog, rows, through, generation)
+        return write_compact(addons, stream, catalog, rows, through, generation, targets)
     if reads_v5(addons):
         return write_parts(addons, stream, catalog, rows, through, generation)
     retire_parts(addons, PARTS[0])
