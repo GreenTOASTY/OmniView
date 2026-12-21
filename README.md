@@ -42,7 +42,7 @@ The game limits how much an addon can store. The OmniView Companion runs outside
 - writes text files and a real SQLite database with every detail, ideal for an AI,
 - keeps backups.
 
-It works after WoW is closed. While you play it also refreshes the combat results every minute (a switch turns this off); they show up after `/reload`. Bug reports and suggestions are sent only when you send them yourself.
+It works after WoW is closed. While you play it also refreshes the combat results every minute (a switch turns this off); they show up after `/reload`. Feedback stays local until you email it yourself.
 
 - Download (starts at once): [OmniViewCompanion-windows.zip](https://github.com/GreenTOASTY/OmniView/releases/latest/download/OmniViewCompanion-windows.zip)
 - Unzip and start `OmniViewCompanion/OmniViewCompanion.exe`.
@@ -59,7 +59,7 @@ It works after WoW is closed. While you play it also refreshes the combat result
 
 ## Feedback
 
-Found a bug or missing something? Use "Report" in the addon window or the [issue tracker](https://github.com/GreenTOASTY/OmniView/issues).
+Found a bug or missing something? Email [omniview.feedback@proton.me](mailto:omniview.feedback@proton.me). Use "Report" in the add-on to save a draft. In Companion 86 or later, review it under "Errors & checks" and attach only the diagnostic ZIP yourself. Your mail app shares your sender address. Do not send raw logs or game files.
 
 Not affiliated with, endorsed by or supported by Blizzard Entertainment.
 

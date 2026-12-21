@@ -5,7 +5,7 @@ Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Com
 2. Ask once if it fits. On approval or a direct request for the import, give valid JSON immediately.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists. Fix import errors immediately.
 Answer me in the language of my wish in simple words. Titles, labels and headings use that language too.
-Add-on version 0.2.80. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it if you can browse and a field is missing here; this text wins.
+Add-on version 0.2.81. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it if you can browse and a field is missing here; this text wins.
 ## How it works
 A SOURCE (kills, money ...) has rows with time t. A QUERY filters (where), groups (group), and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws the result. Canvas combines text, values, tables, charts, buttons and figures. Displays refresh each second.
 Build queries without asking for my data. Elements show and filter data; they do not cast, buy, move, send or forecast.
@@ -179,7 +179,7 @@ list:item.reagent: num action itemID quantity slot; bool required
 list:item.sample: num container previous quantity size slot variantRef; text guid mode scope; bool bound
 list:item.tooltip: num item slot; text line link
 list:journal.recording: text reason type; bool all
-list:loot.rollresult: num itemID roll; text item key kind player source state winner; bool done
+list:loot.rollresult: num itemID roll state; text item key kind player source winner; bool done
 list:mail.pending: text sender; bool new
 list:merchant.offer: num available itemID npc stack; copper price; text merchant; bool extended
 list:minimap.tracking: text icon name

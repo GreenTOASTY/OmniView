@@ -10,7 +10,7 @@ local L=ns.Locale
 
 local TEXT={
     de={
-        TOUR_START="Rundgang starten",TOUR_STEP="Rundgang · Schritt %d von %d",TOUR_NEXT="Weiter",TOUR_BACK="Zurück",TOUR_WORKSPACE_RETURN="Wechsle jetzt von der Hilfe zurück zum markierten Workspace. Dort findest du oben den Zeitraum für alle Karten.",TOUR_SKIP="Überspringen",TOUR_END="Rundgang beenden",TOUR_DONE="Fertig",TOUR_LESSON="%s · Schritt %d von %d",TOUR_LESSON_END="Lektion beenden",
+        TOUR_START="Rundgang starten",TOUR_HEAD="Rundgang",TOUR_HEAD_TIP="Zeigt dir Schritt für Schritt jeden Menüpunkt und baut mit dir eine erste eigene Anzeige. Ein gelb blinkender Rahmen zeigt dir, wo du klicken musst.",TOUR_STEP="Rundgang · Schritt %d von %d",TOUR_NEXT="Weiter",TOUR_BACK="Zurück",TOUR_WORKSPACE_RETURN="Wechsle jetzt von der Hilfe zurück zum markierten Workspace. Dort findest du oben den Zeitraum für alle Karten.",TOUR_SKIP="Überspringen",TOUR_END="Rundgang beenden",TOUR_DONE="Fertig",TOUR_LESSON="%s · Schritt %d von %d",TOUR_LESSON_END="Lektion beenden",
         TOUR_intro="Zuerst zeige ich dir kurz, was jeder Menüpunkt macht. Danach bauen wir zusammen eine kleine Anzeige für deinen Bildschirm. Du klickst selbst, ein Rahmen zeigt dir, wo. Das dauert etwa fünf Minuten.",
         TOUR_JUMP="Gleich zum Bauen",
         TOUR_nav_hud="„HUD“: Anzeigen direkt auf deinem Spielbildschirm, zum Beispiel Gold pro Stunde beim Farmen. Auf dieser Seite siehst du alle und kannst sie ein- und ausblenden. Auf Wunsch erscheinen sie nur in der Stadt, auf dem Schlachtfeld oder nach einem Ereignis.",
@@ -41,7 +41,7 @@ local TEXT={
         TOUR_companion="Geschafft. Noch ein Tipp: Das Spiel kann nur eine begrenzte Menge Daten behalten. Der OmniView Companion für Windows sichert ältere Daten, wertet das Kampflog aus und schreibt alles in eine Datenbank für deine KI.\nAls Nächstes: kurze Lektionen zu jedem Diagramm und jeder Funktion, unter „Hilfe“ › „Rundgang und Lektionen“.",
     },
     en={
-        TOUR_START="Start the tour",TOUR_STEP="Tour · step %d of %d",TOUR_NEXT="Next",TOUR_BACK="Back",TOUR_WORKSPACE_RETURN="Return from Help to the highlighted Workspace tab. Its top bar sets the period for all cards.",TOUR_SKIP="Skip",TOUR_END="End the tour",TOUR_DONE="Done",TOUR_LESSON="%s · step %d of %d",TOUR_LESSON_END="End the lesson",
+        TOUR_START="Start the tour",TOUR_HEAD="Tour",TOUR_HEAD_TIP="Shows you every menu item step by step and builds a first display of your own with you. A flashing yellow frame shows you where to click.",TOUR_STEP="Tour · step %d of %d",TOUR_NEXT="Next",TOUR_BACK="Back",TOUR_WORKSPACE_RETURN="Return from Help to the highlighted Workspace tab. Its top bar sets the period for all cards.",TOUR_SKIP="Skip",TOUR_END="End the tour",TOUR_DONE="Done",TOUR_LESSON="%s · step %d of %d",TOUR_LESSON_END="End the lesson",
         TOUR_intro="First I briefly show you what each menu item does. Then we build a small display for your screen together. You do the clicking, a frame shows you where. It takes about five minutes.",
         TOUR_JUMP="Straight to building",
         TOUR_nav_hud="\"HUD\": displays right on your game screen, such as gold per hour while farming. This page lists them all, and you can show or hide them. If you like, they appear only in a city, on a battleground or after an event.",
@@ -203,20 +203,37 @@ local function build()
     w.jump:SetPoint("LEFT",w.back,"RIGHT",4,0)
     w.next=Theme.CreateButton(w,T("TOUR_NEXT"),120,22,"primary",function() Tour.Go(Tour.index+1) end)
     w.next:SetPoint("BOTTOMRIGHT",-10,10)
-    -- four bars around the target; they never take the mouse, so the click reaches the real button
+    -- four bars around the target and a soft glow; they never take the mouse, so the click reaches the real
+    -- button. R4-231 (owner 21.12.2026: "vielleicht gelb pulsierend, damit man das sieht"): the frame pulses.
     w.mark=CreateFrame("Frame",nil,UIParent)
     w.mark:SetFrameStrata("TOOLTIP"); w.mark:EnableMouse(false)
     local r,g,b=1,0.82,0.2
-    for i,p in ipairs({{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT"},{"TOPRIGHT","BOTTOMRIGHT"}}) do
+    local SIDES={{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT"},{"TOPRIGHT","BOTTOMRIGHT"}}
+    w.mark.glow={}
+    for i,p in ipairs(SIDES) do
+        -- the glow: a wide band outside the frame
+        local gl=w.mark:CreateTexture(nil,"ARTWORK")
+        gl:SetColorTexture(r,g,b,0.35)
+        if gl.SetBlendMode then gl:SetBlendMode("ADD") end
+        local dx=(p[1]:find("RIGHT") and 1 or -1)
+        if p[3] then
+            local dy=p[1]:find("TOP") and 1 or -1
+            gl:SetPoint(p[1],-8,dy*8); gl:SetPoint(p[2],8,dy*8); gl:SetHeight(8)
+        else
+            gl:SetPoint(p[1],dx*8,0); gl:SetPoint(p[2],dx*8,0); gl:SetWidth(8)
+        end
+        w.mark.glow[i]=gl
         local t=w.mark:CreateTexture(nil,"OVERLAY")
-        t:SetColorTexture(r,g,b,0.95)
+        t:SetColorTexture(r,g,b,1)
         t:SetPoint(p[1]); t:SetPoint(p[2])
-        if p[3] then t:SetHeight(3) else t:SetWidth(3) end
+        if p[3] then t:SetHeight(4) else t:SetWidth(4) end
         w.mark[i]=t
     end
     w.mark:Hide()
-    local waited=0
+    local waited,clock=0,0
     w:SetScript("OnUpdate",function(_,dt)
+        clock=clock+(dt or 0)
+        Tour.Pulse(w.mark,clock)
         waited=waited+(dt or 0)
         if waited<0.2 then return end
         waited=0
@@ -224,6 +241,14 @@ local function build()
     end)
     w:SetScript("OnHide",function() w.mark:Hide() end)
     return w
+end
+
+-- One beat per second: the frame goes from full to faint and back, the glow with it.
+function Tour.Pulse(mark,clock)
+    local k=0.5+0.5*math.cos(clock*2*math.pi)
+    if mark.SetAlpha then mark:SetAlpha(0.35+0.65*k) end
+    for _,gl in ipairs(mark.glow or {}) do if gl.SetAlpha then gl:SetAlpha(0.15+0.6*k) end end
+    return k
 end
 
 -- QA-070: the hint stands next to the marked place and never on it or on an open menu. Once the player has
@@ -329,7 +354,14 @@ function Tour.RefreshLanguage()
         Tour.Go(Tour.index,nil,true)
     end
 end
-function Tour.Start() return Tour.Run(nil,nil) end
+function Tour.Start()
+    if type(OmniViewDB)=="table" then
+        OmniViewDB.ui=type(OmniViewDB.ui)=="table" and OmniViewDB.ui or {}
+        OmniViewDB.ui.tourSeen=true
+    end
+    if S.MarkTour then S.MarkTour() end
+    return Tour.Run(nil,nil)
+end
 -- Runs a list of steps in the tour window; options: title, finished() after the last step.
 function Tour.Run(list,options)
     if type(CreateFrame)~="function" or not UIParent then return nil end

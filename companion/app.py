@@ -180,28 +180,20 @@ TEXT = {
         archive_folder="Archivordner öffnen",
         rep_title="Fehler & Prüfung",
         diagnostic_bundle="Fehlerbericht erstellen",
-        diagnostic_intro="Speichert eine Datei mit der Selbstprüfung des Add-ons, vorhandenen Fehlerberichten und "
-                         "technischen Angaben aus dem Protokoll. Für eine Rückmeldung brauchst du sie nicht: Dort "
-                         "geht der Bericht automatisch mit.",
+        diagnostic_intro="Erstellt eine lokale ZIP mit Selbstprüfung und technischen Fehlerdaten. Hänge nur die geprüfte ZIP an deine E-Mail an.",
         diagnostic_saved="Fehlerbericht gespeichert.",
         diagnostic_after_exit="Der Companion wurde unerwartet beendet. Möchtest du einen lokalen Fehlerbericht erstellen?",
         busy_diagnostic_bundle="Erstelle den lokalen Fehlerbericht …",
         diagnostic_queued="Der Fehlerbericht wird nach dem laufenden Vorgang erstellt.",
-        send_destination="Empfänger %s",
-        fb_auto_sent="%d Meldung(en) aus dem Spiel gesendet. Danke!",
-        busy_send_report="Sende Diagnose …",
-        fb_button="Rückmeldung", fb_title="Rückmeldung an den Entwickler",
-        fb_kind_bug="Fehler", fb_kind_idea="Vorschlag", fb_kind_crash="Absturz",
-        fb_text="Was ist passiert, oder was wünschst du dir?",
-        fb_log="Fehlerbericht mitschicken (Selbstprüfung, Fehler und Warnungen, ohne Namen und Pfade)",
-        fb_preview="Genau dieser Text wird gesendet:",
-        fb_large="Die Meldung ist zu groß (maximal 16 KiB einschließlich Diagnose). Bitte kürze sie oder sende sie in Teilen. Der Text bleibt erhalten.",
-        fb_send="Senden", fb_save="Als Datei speichern",
-        fb_none="Noch kein Empfänger eingerichtet. Speichere den Text als Datei und schicke ihn per Mail.",
-        fb_saved="Gespeichert im Ordner für Fehlerberichte.",
-        fb_sent="Danke! Deine Rückmeldung ist angekommen.",
-        fb_failed="Die Rückmeldung konnte nicht gesendet werden. Sie bleibt gespeichert, du kannst es später erneut versuchen.\n\n%s",
-        fb_auto_failed="%d Meldung(en) aus dem Spiel konnten nicht gesendet werden. Sie bleiben gespeichert; unter „Fehler & Prüfung“ kannst du es erneut versuchen.",
+        fb_button="Rückmeldung", fb_title="Feedback per E-Mail",
+        fb_copy="Adresse kopieren", fb_copied="Adresse kopiert", fb_mail="E-Mail vorbereiten",
+        fb_note="Deine Mail zeigt dem Empfänger deine Absenderadresse. Hänge nur die geprüfte ZIP selbst an. Bitte keine Kontodaten oder Namen anderer Spieler senden.",
+        fb_preview="ZIP-Inhalt · nur technische Angaben", fb_save="ZIP speichern",
+        fb_words="Dein Entwurf zum Kopieren · nicht in der ZIP",
+        fb_local="Hier wird nichts verschickt. Für einen Vorschlag reicht eine E-Mail. Bei Fehlern kannst du eine lokale Diagnose erstellen.",
+        fb_mail_error="Kein Mailprogramm geöffnet. Kopiere die Adresse und nutze dein Postfach.",
+        fb_saved="ZIP gespeichert. Bitte selbst anhängen.",
+        fb_report_missing="Die Diagnose konnte nicht erstellt werden.",
         checks_title="Selbstprüfung des Add-ons",
         checks_text="OmniView prüft sich im Spiel laufend selbst: Speichergröße, Ladezeit, Goldbilanz und Fehler. Der "
                     "Companion fasst die Ergebnisse in einer kurzen Datei zusammen, die bei der Fehlersuche hilft.",
@@ -252,8 +244,8 @@ TEXT = {
               "offen."),
              ("Verändert der Companion mein Spiel?",
               "Nein. Er sieht in der Windows-Prozessliste nur nach, ob WoW läuft, und liest eine Kopie der "
-              "OmniView-Spieldatei. Er greift nicht ins Spiel ein und liest keinen Spielspeicher. Ins Internet geht "
-              "nur, was du selbst abschickst: eine Rückmeldung hier oder ein Bericht mit „Senden“ im Spiel."),
+              "OmniView-Spieldatei. Er greift nicht ins Spiel ein und liest keinen Spielspeicher. Berichte bleiben lokal. "
+              "Die Updateprüfung bei GitHub kannst du abschalten."),
              ("Was ist ein Exportwunsch?",
               "Ein Auftrag, den du im Spiel unter KI-Export anlegst. Das Spiel darf keine Dateien schreiben, also "
               "erstellt der Companion die Datei nach dem Ausloggen."),
@@ -301,7 +293,7 @@ TEXT = {
         res_refused="WoW läuft. Bitte erst das Spiel beenden.", res_checks="Selbstprüfung: %s", checks_ok="alles in Ordnung.",
         checks_bad="%d Fehler im Add-on in den letzten 7 Tagen. Du musst nichts tun; Einzelheiten unter „Fehler & Prüfung“.",
         checks_state_ok="Alles in Ordnung: In den letzten 7 Tagen hat das Add-on keinen Fehler bemerkt. Die Selbstprüfung misst außerdem Speicher und Ladezeiten; diese Messwerte sind für die Entwicklung gedacht, du musst damit nichts tun.",
-        checks_state_bad="In den letzten 7 Tagen hat das Add-on %s Fehler bei sich bemerkt. Das liegt nicht an dir und ist für deinen PC und dein Spiel nicht gefährlich; einzelne Einträge können in der Aufzeichnung fehlen. Du musst nichts tun. Wenn du helfen willst, schick oben rechts eine „Rückmeldung“; der technische Bericht geht automatisch mit, ohne Namen und Spieldaten.",
+        checks_state_bad="In den letzten 7 Tagen hat das Add-on %s Fehler bei sich bemerkt. Das liegt nicht an dir und ist für deinen PC und dein Spiel nicht gefährlich; einzelne Einträge können in der Aufzeichnung fehlen. Du musst nichts tun. Über „Rückmeldung“ kannst du eine Diagnose als ZIP für deine E-Mail erstellen.",
         res_nochecks="Keine Selbstprüfungen in der Spieldatei.",
         res_error="Das hat nicht geklappt: %s. Details stehen im Protokoll.",
         res_crash="Die Arbeit wurde unerwartet abgebrochen (Code %s). Der Companion läuft weiter; Details stehen im "
@@ -414,7 +406,6 @@ TEXT = {
                      "Archiv, Kampflog und Farmkarten bleiben auch ohne sie aktuell.",
         gauge_events="%s Ereignisse in der Spieldatei",
         fb_report_wait="Der Fehlerbericht wird erstellt …",
-        fb_report_missing="Die Spieldatei war nicht lesbar. Gesendet wird, was oben steht.",
         export_names_tip="Ein einfacher Text wird zum Namensanfang; Datum, Zeitraum und Kontokennung ergänzt der "
                          "Companion.\n\nFür ein eigenes Muster kannst du diese Platzhalter verwenden: {datum}, {zeit}, "
                          "{zeitraum}, {konto}. Beispiel: {datum} Mein Export {konto}\n\nKontokennung und ein begrenzter "
@@ -587,27 +578,20 @@ TEXT = {
         archive_folder="Open archive folder",
         rep_title="Errors & checks",
         diagnostic_bundle="Create diagnostic report",
-        diagnostic_intro="Saves one file with the add-on self-check, available error reports and technical log "
-                         "details. You do not need it for feedback: the report is included there automatically.",
+        diagnostic_intro="Create a local ZIP with self-checks and technical error details. Attach only the reviewed ZIP to your email.",
         diagnostic_saved="Diagnostic report saved.",
         diagnostic_after_exit="The Companion ended unexpectedly. Would you like to create a local diagnostic report?",
         busy_diagnostic_bundle="Creating the local diagnostic report …",
         diagnostic_queued="The diagnostic report will be created after the current task.",
-        send_destination="Recipient %s",
-        fb_auto_sent="%d report(s) from the game sent. Thank you!",
-        busy_send_report="Sending diagnostic …",
-        fb_button="Feedback", fb_title="Feedback to the developer",
-        fb_kind_bug="Problem", fb_kind_idea="Suggestion", fb_kind_crash="Crash",
-        fb_text="What happened, or what would you like?",
-        fb_log="Include the diagnostic report (self-check, errors and warnings, without names and paths)",
-        fb_preview="Exactly this text is sent:",
-        fb_large="The report is too large (16 KiB including diagnostics). Shorten it or send it in parts. Your text is still here.",
-        fb_send="Send", fb_save="Save as file",
-        fb_none="No receiver set up yet. Save the text as a file and send it by mail.",
-        fb_saved="Saved in the error reports folder.",
-        fb_sent="Thank you! Your feedback has arrived.",
-        fb_failed="The feedback could not be sent. It stays saved; you can try again later.\n\n%s",
-        fb_auto_failed="%d report(s) from the game could not be sent. They stay saved; try again under \"Errors & checks\".",
+        fb_button="Feedback", fb_title="Feedback by email",
+        fb_copy="Copy address", fb_copied="Address copied", fb_mail="Prepare email",
+        fb_note="Your email reveals your sender address to the recipient. Attach only the reviewed ZIP yourself. Please omit account details and other players’ names.",
+        fb_preview="ZIP contents · technical details only", fb_save="Save ZIP",
+        fb_words="Your draft to copy · excluded from the ZIP",
+        fb_local="Nothing is sent here. For suggestions, just write an email. For errors, you can create a local diagnostic report.",
+        fb_mail_error="Could not open a mail app. Copy the address and use your mailbox.",
+        fb_saved="ZIP saved. Please attach it yourself.",
+        fb_report_missing="Could not create the diagnostic report.",
         checks_title="Add-on self-check",
         checks_text="OmniView checks itself in the game: storage size, loading time, gold balance and errors. The "
                     "Companion summarizes the results in a short file that helps with bug hunting.",
@@ -656,8 +640,8 @@ TEXT = {
               "No. It is needed after playing. With the automatic option, just leave it open and minimized."),
              ("Does the Companion change my game?",
               "No. It only checks the Windows process list for WoW and reads a copy of OmniView's save file. It does "
-              "not touch the game and reads no game memory. Only what you send yourself goes to the internet: "
-              "feedback from here or a report with \"Send\" in the game."),
+              "not touch the game and reads no game memory. Reports stay local. "
+              "You can disable update checks on GitHub."),
              ("What is an export order?",
               "An order you create in the game under AI export. The game may not write files, so the Companion creates "
               "the file after logout."),
@@ -705,7 +689,7 @@ TEXT = {
         res_refused="WoW is running. Please close the game first.", res_checks="Self-check: %s", checks_ok="all fine.",
         checks_bad="%d add-on error(s) in the last 7 days. Nothing to do for you; details under \"Errors & checks\".",
         checks_state_ok="All fine: the add-on noticed no error in the last 7 days. The self-check also measures memory and loading times; these measurements are meant for development, nothing to do for you.",
-        checks_state_bad="In the last 7 days the add-on noticed %s error(s) of its own. This is not your fault and not dangerous for your PC or your game; single entries can be missing in the recording. Nothing to do for you. If you want to help, send \"Feedback\" at the top right; the technical report goes along automatically, without names or game data.",
+        checks_state_bad="In the last 7 days the add-on noticed %s error(s) of its own. This is not your fault and not dangerous for your PC or your game; single entries can be missing in the recording. Nothing to do for you. Use Feedback to create a diagnostic ZIP for your email.",
         res_nochecks="No self-checks in the save file.",
         res_error="That did not work: %s. Details are in the log.",
         res_crash="The work stopped unexpectedly (code %s). The Companion keeps running; details are in the "
@@ -816,7 +800,6 @@ TEXT = {
                      "The archive, combat log and farm maps stay up to date without it.",
         gauge_events="%s events in the save file",
         fb_report_wait="Creating the diagnostic report …",
-        fb_report_missing="The save file could not be read. What you see above is sent.",
         export_names_tip="Plain text becomes the beginning of the name; the Companion adds date, period and account "
                          "identifier.\n\nFor your own pattern you can use these placeholders: {date}, {time}, {period}, "
                          "{account}. Example: {date} My export {account}\n\nThe account identifier and a limited period "
@@ -939,7 +922,8 @@ def widgets(tk):
             self.canvas = tk.Canvas(self, bg=C["panel"], highlightthickness=0, bd=0)
             self.bar = scrollbar(self, orient="vertical", command=self.canvas.yview, style="Dark.Vertical.TScrollbar")
             self.inner = tk.Frame(self.canvas, bg=C["panel"])
-            self.window = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+            # Until the first resize a hidden page must not size itself from wrapped text.
+            self.window = self.canvas.create_window(0, 0, window=self.inner, anchor="nw", width=1)
             self.canvas.configure(yscrollcommand=self.bar.set)
             self.canvas.pack(side="left", fill="both", expand=True)
             self.bar.pack(side="right", fill="y")
@@ -1307,12 +1291,6 @@ class App:
             return "error", t("c_error"), self.alert, C["danger"], [(t("b_log"), self.open_log)]
         if self.installs is not None and not self.installs and not self.game:
             return "warn", t("c_noinstall"), t("c_noinstall_sub"), C["warning"], []
-        # owner 12.12.2026: a report never blocks the state. Without a receiver nothing can be sent, so the
-        # compact window does not mention local reports at all (they stay in the report folder).
-        if self.report_paths and self.can_send():
-            path = self.report_paths[0]
-            return "warn", t("c_reports"), t("c_reports_sub"), C["warning"], [
-                (t("b_report"), lambda: self.open_report(path))]
         ready = bool(o and o.get("relief_ready"))
         if ready and self.running is False:
             # R3-23 (owner 13.12.2026): say plainly that the user can play; the prepared relief is a detail
@@ -1395,143 +1373,141 @@ class App:
                 tk.Frame(self.c_actions, bg=C["panel"], height=1).pack()
         self.c_last.configure(text=self.t("version") % applog.VERSION)
 
-    def can_send(self):
-        import feedback
-        return bool(feedback.endpoint(self.state))
-
     def open_log(self):
         self.alert = None
         self.open_path(applog.LOG)
         self.render_compact()
 
     def open_report(self, filename):
-        import feedback
+        import json
         from report_delivery import diagnosis, report_words
 
         path = Path(filename)
-        endpoint = feedback.endpoint(self.state)
-        if not endpoint:
-            self.open_path(path)
-            if filename in self.report_paths:
-                self.report_paths.remove(filename)
-            seen = dict(self.state.get("viewed_reports", {}))
-            seen[path.name] = True
-            self.remember(viewed_reports=seen)
-            self.render_compact()
-            return
         try:
             kind, words = report_words(path)
-            report = diagnosis(path)
+            report = json.loads(diagnosis(path))
         except (ValueError, OSError) as exc:
             self.note("error", str(exc))
             return
-        self.open_feedback(kind, words, report=report, report_name=path.name)
+        self.open_feedback(words=words, report=report if kind != "idea" else None, draft=path)
 
-    def open_feedback(self, kind="bug", words="", *, report=None, report_name=None):
-        """R4-114: one window: type, own words, log yes/no, the exact text below; one click sends."""
+    def open_feedback(self, *, words="", report=None, draft=None, saved=None):
+        """Keep free text separate from the archive and the mailto URL."""
         import feedback
-        from report_delivery import endpoint_host
+        import os
+        from tkinter.scrolledtext import ScrolledText
 
         tk = self.tk
-        endpoint = feedback.endpoint(self.state)
-        try:
-            host = endpoint_host(endpoint) if endpoint else None
-        except ValueError:
-            host = None
         modal = tk.Toplevel(self.root, bg=C["panel"])
         modal.title(self.t("fb_title"))
+        modal.minsize(self.px(540), self.px(260))
         modal.transient(self.root)
-        pad = self.px(14)
-        choice = tk.StringVar(value=kind if kind in feedback.KINDS else "bug")
+        pad = self.px(12)
+        top = tk.Frame(modal, bg=C["panel"])
+        top.pack(fill="x", padx=pad, pady=pad)
+        self.Para(top, feedback.ADDRESS, fg=C["accent"], font=self.f_bold, width=1).pack(side="left", fill="x", expand=True)
+
+        def copy_address():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(feedback.ADDRESS)
+            copy.configure(text=self.t("fb_copied"))
+
+        copy = self.Button(top, self.t("fb_copy"), copy_address)
+        copy.pack(side="right")
+        if words:
+            self.Para(modal, self.t("fb_words")).pack(fill="x", padx=pad)
+            comment = ScrolledText(modal, width=64, height=3, wrap="word", bg=C["card"], fg=C["text"],
+                                   font=self.f_small)
+            comment.insert("1.0", words)
+            comment.configure(state="disabled")
+            comment.pack(fill="x", padx=pad, pady=4)
+        label = self.Para(modal, self.t("fb_local"))
+        label.pack(fill="x", padx=pad)
+        preview = ScrolledText(modal, width=68, height=10, wrap="word", bg=C["card"], fg=C["text"],
+                               font=self.f_small, state="disabled")
+        preview.pack(fill="both", expand=True, padx=pad, pady=6)
+        note = self.Para(modal, self.t("fb_note"))
+        note.pack(fill="x", padx=pad)
+        status = self.Para(modal, "", fg=C["accent"])
+        status.pack(fill="x", padx=pad, pady=5)
         row = tk.Frame(modal, bg=C["panel"])
-        row.pack(fill="x", padx=pad, pady=(pad, 0))
-        for k in feedback.KINDS:
-            tk.Radiobutton(row, text=self.t("fb_kind_" + k), variable=choice, value=k, bg=C["panel"], fg=C["text"],
-                           selectcolor=C["card"], activebackground=C["panel"], activeforeground=C["text"],
-                           font=self.f_body, command=lambda: refresh()).pack(side="left", padx=(0, pad))
-        self.Para(modal, self.t("fb_text")).pack(fill="x", padx=pad, pady=(self.px(8), self.px(4)))
-        text = tk.Text(modal, width=70, height=5, wrap="word", bg=C["card"], fg=C["text"], insertbackground=C["text"],
-                       relief="flat", font=self.f_body)
-        text.insert("1.0", words or "")
-        text.pack(fill="x", padx=pad)
-        with_log = tk.BooleanVar(value=True)
-        current = {"payload": "", "diagnostic": None, "state": "waiting"}
-        tk.Checkbutton(modal, text=self.t("fb_log"), variable=with_log, bg=C["panel"], fg=C["text"],
-                       selectcolor=C["card"], activebackground=C["panel"], activeforeground=C["text"],
-                       font=self.f_small, wraplength=self.px(560), justify="left", anchor="w",
-                       command=lambda: refresh()).pack(fill="x", padx=pad, pady=(self.px(6), 0))
-        self.Para(modal, (self.t("send_destination") % host) if host else self.t("fb_none")).pack(
-            fill="x", padx=pad, pady=(self.px(8), 0))
-        self.Para(modal, self.t("fb_preview")).pack(fill="x", padx=pad, pady=(self.px(6), self.px(4)))
-        preview = tk.Text(modal, width=70, height=12, wrap="word", bg=C["card"], fg=C["muted"], relief="flat",
-                          font=self.f_small)
-        preview.pack(fill="both", expand=True, padx=pad)
+        row.pack(fill="x", padx=pad, pady=(0, pad))
 
-        def refresh(_event=None):
-            current["payload"] = feedback.build(choice.get(), text.get("1.0", "end"), with_log=with_log.get(),
-                                                report=report, diagnostic=current["diagnostic"])
-            waiting = with_log.get() and current["state"] == "waiting"
-            status.configure(text=self.t("fb_report_wait") if waiting else
-                             self.t("fb_report_missing") if with_log.get() and current["state"] == "missing" else "")
-            submit.set_enabled(not waiting)
+        def mail():
+            try:
+                os.startfile(feedback.MAILTO)
+            except (OSError, AttributeError):
+                status.configure(text=self.t("fb_mail_error"))
+
+        def show_saved(path):
+            status.configure(text=self.t("fb_saved") + " " + path.name)
+            action.configure(text=self.t("open_folder"))
+            action.command = lambda: self.open_folder(path.parent)
+
+        def save_zip(payload):
+            try:
+                path = feedback.save_zip(payload, self.core.output_folder("reports", self.state))
+            except OSError as exc:
+                status.configure(text=self.t("res_error") % applog.clean(exc))
+                return
+            show_saved(path)
+
+        def display(payload):
+            label.configure(text=self.t("fb_preview"))
             preview.configure(state="normal")
-            preview.delete("1.0", "end")
-            preview.insert("1.0", current["payload"])
+            preview.insert("1.0", payload)
             preview.configure(state="disabled")
+            action.configure(text=self.t("fb_save"))
+            action.command = lambda: save_zip(payload)
+            action.set_enabled(True)
 
-        # The tick is enough: the report is built in the work process and shown here before it is sent.
         def ready(data):
-            current.update(diagnostic=data, state="ready" if data else "missing")
-            if modal.winfo_exists():
-                refresh()
+            if not modal.winfo_exists():
+                return
+            action.set_enabled(True)
+            status.configure(text="" if data else self.t("fb_report_missing"))
+            if data:
+                display(feedback.preview(data))
 
         def request():
-            if not modal.winfo_exists() or current["state"] != "waiting":
-                return
-            if with_log.get() and not self.runner.current and not self.after_game_pending():
-                self.feedback_ready = ready
-                self.start("feedback_report", game=str(self.game) if self.game else None)
-            else:
-                modal.after(300, request)
-
-        def confirm():
-            refresh()
-            if with_log.get() and current["state"] == "waiting":
-                return
-            if endpoint and feedback.too_large(current["payload"]):
-                self.tell(self.t("fb_title"), self.t("fb_large"), error=True)
-                return
-            if not endpoint:
-                dest = feedback.save(current["payload"], self.core.output_folder("reports", self.state),
-                                     self.lang())
-                modal.destroy()
-                self.result("reports", "ok", self.t("fb_saved"),
-                            [(self.t("open_folder"), lambda: self.open_folder(dest.parent))])
-                return
             if self.runner.current:
-                self.tell(self.t("fb_title"), self.t("wait_busy"), error=True)
+                status.configure(text=self.t("wait_busy"))
                 return
+            self.feedback_ready = ready
+            action.set_enabled(False)
+            status.configure(text=self.t("fb_report_wait"))
+            self.start("feedback_report", game=str(self.game) if self.game else None)
+
+        def close():
+            if draft:
+                seen = dict(self.state.get("viewed_reports", {}))
+                seen[draft.name] = True
+                self.remember(viewed_reports=seen)
+                self.report_paths = [p for p in self.report_paths if Path(p) != draft]
+                self.render_busy()
             modal.destroy()
-            self.start("send_report", report_name=report_name or "", endpoint=endpoint, preview=current["payload"])
 
-        status = tk.Label(modal, bg=C["panel"], fg=C["muted"], font=self.f_small, anchor="w")
-        status.pack(side="left", padx=pad, pady=pad)
-        submit = self.Button(modal, self.t("fb_send") if endpoint else self.t("fb_save"), confirm, "primary")
-        submit.pack(side="right", padx=pad, pady=pad)
-        text.bind("<KeyRelease>", refresh)
-        refresh()
-        request()
-        modal.bind("<Escape>", lambda _: modal.destroy())
+        action = self.Button(row, self.t("diagnostic_bundle"), request, "primary")
+        action.pack(side="left")
+        self.Button(row, self.t("fb_mail"), mail).pack(side="right")
+        if saved:
+            display(saved["preview"])
+            show_saved(Path(saved["path"]))
+        elif report is not None:
+            display(feedback.preview(report))
+        else:
+            preview.pack_forget()
+
+            def reveal():
+                preview.pack(before=note, fill="both", expand=True, padx=pad, pady=6)
+                request()
+            action.command = reveal
+        modal.protocol("WM_DELETE_WINDOW", close)
+        modal.bind("<Escape>", lambda _: close())
         modal.grab_set()
-        text.focus_set()
-
-    def done_send_report(self, result):
-        self.report_paths = [p for p in self.report_paths if Path(p).name != result["name"]]
-        self.result("reports", "ok", self.t("fb_sent"))
-        self.tell(self.t("fb_title"), self.t("fb_sent"))
+        return modal
 
     def tell(self, title, text, error=False):
-        """R4-128 (owner 14.12.2026: sent twice because nothing visibly happened): a clear window after sending."""
         if getattr(self, "quiet_dialogs", False):
             return
         try:
@@ -3073,7 +3049,7 @@ class App:
             self.refresh_overview()
 
     def start(self, name, **kwargs):
-        if not self.game and name not in ("send_report", "diagnostic_bundle", "move_folder", "feedback_report",
+        if not self.game and name not in ("diagnostic_bundle", "move_folder", "feedback_report",
                                       "update_companion",
                                       "adopt_folders", "recycle_folders", "clear_cache", "export_contents", "trim_export", "split_export",
                                       "purge_removed"):
@@ -3119,10 +3095,7 @@ class App:
             elif name == "overview":
                 self.over, self.over_error = None, self.t("res_error") % text
             else:
-                result_key = "reports" if name == "send_report" else name
-                self.result(result_key, "error", self.t("res_error") % text)
-                if name == "send_report":
-                    self.tell(self.t("fb_title"), self.t("fb_failed") % text, error=True)
+                self.result(name, "error", self.t("res_error") % text)
                 self.alert = self.t("res_error") % text
         elif name == "feedback_report":
             self.done_feedback_report(dict(data=None))
@@ -3186,20 +3159,12 @@ class App:
                 self.offer_folder(r["files"])
         else:
             self.result("orders", "info", self.t("res_nojobs"), quiet=True)
-        if r.get("sent"):
-            self.note("info", self.t("fb_auto_sent") % r["sent"])
-            self.tell(self.t("fb_title"), self.t("fb_auto_sent") % r["sent"])
-        if r.get("send_failed"):
-            self.tell(self.t("fb_title"), self.t("fb_auto_failed") % r["send_failed"], error=True)
-        r = dict(r, reports=[rep for rep in r["reports"] if not rep.get("sent")])
         if r["reports"]:
             actions = [(f"{self.t('b_report')} ({rep['name'][-14:-4]})", lambda p=rep["path"]: self.open_report(p))
-                       for rep in r["reports"]] if self.can_send() else []
+                       for rep in r["reports"]]
             actions.append((self.t("open_folder"), lambda f=r["report_folder"]: self.open_folder(f)))
             self.result("reports", "ok", self.t("res_reports") % len(r["reports"]), actions)
-            if self.can_send():
-                self.report_paths = list(dict.fromkeys([rep["path"] for rep in r["reports"]] + self.report_paths))
-                self.show("reports")
+            self.report_paths = list(dict.fromkeys([rep["path"] for rep in r["reports"]] + self.report_paths))
         else:
             self.result("reports", "info", self.t("res_noreports"), quiet=True)
         if not r["files"] and not r["reports"]:
@@ -3246,8 +3211,7 @@ class App:
         self.result("diagnostic_bundle", "ok", self.t("diagnostic_saved"),
                     [(self.t("open_folder"), lambda: self.open_folder(r["folder"])),
                      (self.t("open_file"), lambda: self.open_path(r["path"]))])
-        if self.mode == "compact":
-            self.tell(self.t("diagnostic_bundle"), self.t("diagnostic_saved"))
+        self.open_feedback(saved=r)
 
     def done_pack_sqlite(self, r):
         self.result("pack_sqlite", "ok", self.t("pack_done") % r["name"],

@@ -249,16 +249,16 @@ function D.report(comment,at,kind)
 end
 
 -- Hand-over to the Companion: kept in OmniViewDB.reportJobs, written by the game at reload or logout.
--- The Companion adds a pseudonymized journal excerpt of the preceding time window to its local report.
--- R4-120: send=true is the player's "Senden" in the game, the consent for the Companion to send it after the game
-function D.queueReport(comment,at,kind,send)
+-- The Companion keeps the draft locally.
+-- Never give older Companions a delivery instruction.
+function D.queueReport(comment,at,kind)
     at=at or now()
     local text=D.report(comment,at,kind)
     OmniViewDB=OmniViewDB or {}
     local jobs=type(OmniViewDB.reportJobs)=="table" and OmniViewDB.reportJobs or {}
     OmniViewDB.reportJobs=jobs
     local J=ns.ReloadedJournal
-    local job={id="r"..tostring(at),created=at,from=at-1800,to=at,session=J and J.active,text=text,state="open",send=send==true or nil}
+    local job={id="r"..tostring(at),created=at,from=at-1800,to=at,session=J and J.active,text=text,state="open"}
     jobs[#jobs+1]=job
     while #jobs>D.REPORTS do table.remove(jobs,1) end
     D.info("report","report %s queued (%d bytes)",job.id,#text)
@@ -391,9 +391,9 @@ function D.queuedText(job)
     -- R4-13: the chosen OmniView language, else the client
     local de=(ns.Locale and ns.Locale.lang and ns.Locale.lang()=="de") or (not (ns.Locale and ns.Locale.lang) and type(GetLocale)=="function" and GetLocale()=="deDE")
     if de then
-        return "Bericht "..job.id.." angelegt. Nach /reload oder Ausloggen zeigt dir der Companion, was gesendet würde, und sendet ihn auf deinen Klick."
+        return "Bericht "..job.id.." angelegt. Nach /reload oder Ausloggen kannst du im Companion eine lokale Diagnose-ZIP erstellen."
     end
-    return "Report "..job.id.." created. After /reload or logout the Companion shows you what would be sent and sends it on your click."
+    return "Report "..job.id.." created. After /reload or logout you can create a local diagnostic ZIP in the Companion."
 end
 
 if type(CreateFrame)=="function" then

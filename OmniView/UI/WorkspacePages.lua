@@ -162,12 +162,12 @@ local TEXT={
         OPT_LOG="Kampflog beim Login: %s",OPT_LOG_ask="jedes Mal fragen",OPT_LOG_always="immer starten",OPT_LOG_never="nie starten",TIP_OPT_LOG="Legt fest, ob OmniView beim Einloggen nach dem Kampflog fragt. „Immer starten“ schaltet es sofort und bei jedem Login ein, „nie starten“ fragt nicht mehr. Gilt für diesen Charakter.",OPT_LOOK="Erscheinungsbild",OPT_MAIN="Hauptfarbe wählen",OPT_ACCENT="Akzentfarbe wählen",WS_DUP="Duplizieren",WS_ONLY_CHAR="Nur auf diesem Charakter",WS_ALL_CHARS="Auf allen Charakteren zeigen",WS_COPY="%s · Kopie",WS_NEW_EMPTY="Leerer Workspace",WS_MORE="Weitere Workspaces auswählen",WS_NEW_STARTER="Vorlage: %s",WS_DELETE="Workspace löschen?",WS_PACKAGE="Komponenten exportieren",
         OPT_LOOK_HINT="Presets setzen Haupt- und Akzentfarbe. Die Kugeln oben rechts öffnen denselben Farbwähler.",
         OPT_VIEW="Sprache und Ansicht",OPT_VIEW_HINT="Eine neue Sprache übernimmt OmniView beim nächsten Öffnen nach /reload.",OPT_MINIMAP_ON="Minimap-Knopf: an",OPT_MINIMAP_OFF="Minimap-Knopf: aus",
-        REP_TITLE="Fehler melden oder Vorschlag machen",REP_HINT="Was ist passiert? (optional, kurz)",REP_KIND_BUG="Art: Fehler",REP_KIND_IDEA="Art: Vorschlag",REP_HINT_IDEA="Dein Vorschlag (kurz)",
-        REP_TEXT="„Senden“ legt die Meldung mit dem Protokoll der letzten Aktionen und Fehler, Versionen und Speicherzustand ab, ohne Namen. Das Add-on selbst hat kein Netz: Nach dem Spiel schickt der Companion deine Worte und die Diagnose an den Entwickler, ohne weiteren Klick. Ohne Companion: „Kopieren“ und selbst schicken, z. B. auf GitHub.",
-        REP_SEND="Senden",REP_SENT="Gespeichert. Der Companion sendet die Meldung nach dem Spiel.",REP_OPEN="Melden",REP_OPEN_TIP="Fehler melden oder Vorschlag machen",REP_EMPTY="Bitte erst kurz beschreiben.",
-        REP_CONFIRM="Danke! Deine Meldung ist gespeichert.\n\nNach dem Spiel (Ausloggen oder Beenden) schickt der Companion sie automatisch an den Entwickler und bestätigt es dir dort noch einmal.",
-        REP_COMPANION="Tipp: Mit dem OmniView Companion geht das automatisch, ganz ohne Kopieren. Dazu sichert er deinen ganzen Verlauf dauerhaft, erstellt KI- und Datenbank-Exporte und holt die Kampflog-Daten ins Spiel. Download: %s",
-        REP_COPY="Bericht kopieren",REP_QUEUE="An Companion übergeben",REP_QUEUE_RELOAD="Übergeben und neu laden",
+        REP_TITLE="Fehler melden oder Vorschlag machen",REP_HINT="Was ist passiert? (kurz)",REP_KIND_BUG="Art: Fehler",REP_KIND_IDEA="Art: Vorschlag",REP_HINT_IDEA="Dein Vorschlag (kurz)",
+        REP_TEXT="Feedback an omniview.feedback@proton.me. Entwurf lokal vormerken, dann im Companion eine ZIP für deine E-Mail erstellen. Kein automatischer Versand.",
+        REP_SEND="Vormerken",REP_SENT="Lokal gespeichert.",REP_OPEN="Melden",REP_OPEN_TIP="Fehler melden oder Vorschlag machen",REP_EMPTY="Bitte erst kurz beschreiben.",
+        REP_CONFIRM="Entwurf lokal gespeichert. Nach dem Ausloggen im Companion unter „Fehler & Prüfung“ ansehen. Hänge die Diagnose-ZIP bei Bedarf selbst an deine E-Mail an.",
+        REP_COMPANION="Ohne Companion kannst du die Adresse kopieren und direkt schreiben. Companion für lokale Diagnosen: %s",
+        REP_COPY="Adresse kopieren",REP_QUEUE="An Companion übergeben",REP_QUEUE_RELOAD="Übergeben und neu laden",
         REP_STATE="Protokoll: %d Einträge, davon %d Fehler und %d Warnungen.",REP_DONE="Bericht %s angelegt. Nach dem Neuladen findet ihn der Companion unter „Fehlerberichte“.",
         REP_WINDOW="OmniView Fehlerbericht",
         CAUSE_merchant="Händler",CAUSE_auction="Auktionshaus",CAUSE_mail="Post",CAUSE_trade="Handel",
@@ -327,12 +327,12 @@ local TEXT={
         OPT_LOG="Combat log at login: %s",OPT_LOG_ask="ask every time",OPT_LOG_always="always start",OPT_LOG_never="never start",TIP_OPT_LOG="Sets whether OmniView asks about the combat log when you log in. \"Always start\" switches it on now and at every login, \"never start\" stops asking. Applies to this character.",OPT_LOOK="Appearance",OPT_MAIN="Choose main colour",OPT_ACCENT="Choose accent colour",WS_DUP="Duplicate",WS_ONLY_CHAR="Only on this character",WS_ALL_CHARS="Show on all characters",WS_COPY="%s · Copy",WS_NEW_EMPTY="Empty workspace",WS_MORE="Choose more workspaces",WS_NEW_STARTER="Template: %s",WS_DELETE="Delete workspace?",WS_PACKAGE="Export components",
         OPT_LOOK_HINT="Presets set main and accent colour. The orbs at the top right open the same colour picker.",
         OPT_VIEW="Language and view",OPT_VIEW_HINT="OmniView takes a new language the next time it opens after /reload.",OPT_MINIMAP_ON="Minimap button: on",OPT_MINIMAP_OFF="Minimap button: off",
-        REP_TITLE="Report a problem or suggest something",REP_HINT="What happened? (optional, short)",REP_KIND_BUG="Type: problem",REP_KIND_IDEA="Type: suggestion",REP_HINT_IDEA="Your suggestion (short)",
-        REP_TEXT="\"Send\" stores the report with OmniView's log of recent actions and errors, versions and storage state, without names. The add-on has no network: after the game the Companion sends your words and the diagnosis to the developer, without a further click. Without the Companion: \"Copy\" and send it yourself, e.g. on GitHub.",
-        REP_SEND="Send",REP_SENT="Stored. The Companion sends it after the game.",REP_OPEN="Report",REP_OPEN_TIP="Report an error or make a suggestion",REP_EMPTY="Please describe it briefly first.",
-        REP_CONFIRM="Thank you! Your report is saved.\n\nAfter the game (logout or exit) the Companion sends it to the developer automatically and confirms it there once more.",
-        REP_COMPANION="Tip: with the OmniView Companion this happens automatically, no copying. It also keeps your whole history safe for good, creates AI and database exports and brings combat log data into the game. Download: %s",
-        REP_COPY="Copy report",REP_QUEUE="Hand to Companion",REP_QUEUE_RELOAD="Hand over and reload",
+        REP_TITLE="Report a problem or suggest something",REP_HINT="What happened? (briefly)",REP_KIND_BUG="Type: problem",REP_KIND_IDEA="Type: suggestion",REP_HINT_IDEA="Your suggestion (short)",
+        REP_TEXT="Email omniview.feedback@proton.me. Save a draft and create a ZIP in the Companion to attach yourself. Nothing is sent automatically.",
+        REP_SEND="Save draft",REP_SENT="Saved locally.",REP_OPEN="Report",REP_OPEN_TIP="Report an error or make a suggestion",REP_EMPTY="Please describe it briefly first.",
+        REP_CONFIRM="Draft saved locally. After logout, review it in the Companion under Errors & checks. Attach the diagnostic ZIP to your email if needed.",
+        REP_COMPANION="Without the Companion, copy the address and email us directly. Companion for local diagnostics: %s",
+        REP_COPY="Copy address",REP_QUEUE="Hand to Companion",REP_QUEUE_RELOAD="Hand over and reload",
         REP_STATE="Log: %d entries, %d errors and %d warnings.",REP_DONE="Report %s created. After the reload the Companion finds it under \"Error reports\".",
         REP_WINDOW="OmniView error report",
         CAUSE_merchant="Merchant",CAUSE_auction="Auction house",CAUSE_mail="Mail",CAUSE_trade="Trade",
@@ -8162,14 +8162,14 @@ local function optionsBuild(view)
     text:SetText(T("REP_TEXT"))
     local function queue()
         if not (box:GetText() or ""):find("%S") then view.repState:SetText(T("REP_EMPTY")); return end
-        ns.Diag.queueReport(box:GetText(),nil,kind,true)
+        ns.Diag.queueReport(box:GetText(),nil,kind)
         box:SetText("")
         view.repState:SetText(T("REP_SENT"))
         S.ConfirmReport()
     end
     view.repCopy=Theme.CreateButton(rep,T("REP_COPY"),160,24,"default",function()
-        local report=ns.Diag.report(box:GetText(),nil,kind)
-        if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW")) end
+        local report="omniview.feedback@proton.me"
+        if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then ns.UI.CopyWindow:ShowText(report,T("REP_COPY")) end
     end)
     view.repCopy:SetPoint("BOTTOMLEFT",12,10)
     view.repQueue=Theme.CreateButton(rep,T("REP_SEND"),160,24,"primary",queue)
@@ -8186,7 +8186,7 @@ function S.ConfirmReport()
 end
 
 -- R4-119/120 (owner 14.12.2026: the report card was not found): a small report window, opened from the
--- header of every page. "Senden" stores the report with send=true; the Companion sends it after the game.
+-- header of every page. Store local drafts only, including for older Companions.
 function S.OpenReport()
     local Theme,C=ns.Theme,ns.WorkspaceChrome
     local d=rawget(S,"reportDialog")
@@ -8232,15 +8232,15 @@ function S.OpenReport()
         d.state=Theme.CreateText(d,"GameFontHighlightSmall","good")
         d.state:SetPoint("BOTTOMLEFT",14,46); d.state:SetPoint("RIGHT",-14,0); d.state:SetJustifyH("LEFT")
         d.copy=Theme.CreateButton(d,T("REP_COPY"),150,24,"default",function()
-            local report=ns.Diag.report(box:GetText(),nil,d.kind)
+            local report="omniview.feedback@proton.me"
             if ns.UI.CopyWindow and ns.UI.CopyWindow.ShowText then
-                ns.UI.CopyWindow:ShowText(report,T("REP_WINDOW"),ns.UI.CompanionNote.offer() and T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true) or nil)
+                ns.UI.CopyWindow:ShowText(report,T("REP_COPY"),ns.UI.CompanionNote.offer() and T("REP_COMPANION",ns.constants.COMPANION_URL or "").."\n"..ns.UI.CompanionNote.text(true) or nil)
             end
         end)
         d.copy:SetPoint("BOTTOMLEFT",14,12)
         d.send=Theme.CreateButton(d,T("REP_SEND"),150,24,"primary",function()
             if not (box:GetText() or ""):find("%S") then d.state:SetText(T("REP_EMPTY")); return end
-            ns.Diag.queueReport(box:GetText(),nil,d.kind,true)
+            ns.Diag.queueReport(box:GetText(),nil,d.kind)
             box:SetText(""); box:ClearFocus()
             d.state:SetText(T("REP_SENT"))
             d:Hide()

@@ -2,7 +2,7 @@
 
 Windows program that goes with the World of Warcraft addon OmniView. It runs outside the game, reads copies of the addon's save files and the game's own combat log, and writes exports, an archive and data files for the addon. It never changes the game's save files and never touches the running game.
 
-Its only network connection is the feedback form, and only when you send a report yourself (`feedback.py`).
+Update checks use GitHub and can be disabled. Reports stay local. Attach the reviewed diagnostic ZIP to an email to omniview.feedback@proton.me yourself.
 
 - Code: this folder and the modules in [`tools`](../tools). Standard library only.
 - Start: `pythonw companion/app.py` from the top folder (Python 3.13 or newer, Windows)

@@ -7,8 +7,7 @@ Passive and local only. The Companion
 - carries out export orders the add-on left in OmniViewDB.exportJobs and writes OMNIVIEW-AI/1 files,
 - builds local SQLite snapshots combining journals with the official combat logs,
 - can relieve the game's save file through tools/journal_offload.py (only while WoW is closed),
-- turns error reports the add-on left in OmniViewDB.reportJobs into files with a pseudonymized journal
-  excerpt and builds the address of the GitHub issue page (opened only by the user's click),
+- saves local feedback drafts without collecting journal excerpts,
 - summarizes the add-on's automatic self-checks (OmniViewDB.diag) after every game.
 """
 from contextlib import closing
@@ -1249,27 +1248,19 @@ def open_reports(roots, state):
             and isinstance(j.get("text"), str) and str(j.get("id")) not in done]
 
 
-def run_reports(game, out=None, state_path=None, archive=None, lang="de", *, snapshots=None, cache=None):
-    """Writes every open error report with a pseudonymized journal excerpt (from .. to of the order).
-    Returns the local files and their row counts."""
+def run_reports(game, out=None, state_path=None, lang="de", *, snapshots=None):
+    """Save local drafts. No journal extraction, even for legacy send requests."""
     state_path = state_path or STATE
     state = load_state(state_path)
-    out = out or output_folder("reports", state)
-    if archive is None:
-        archive = backup_paths.journal_archive(data_folder("backups", state, available=True))
+    out_dir = Path(out or output_folder("reports", state))
     written = []
-    for path, roots, stream, catalog, rows in journals(game, archive, snapshots=snapshots, cache=cache,
-                                                        wanted=lambda roots: open_reports(roots, state)):
+    for _, roots in account_snapshots(game) if snapshots is None else snapshots:
         for job in open_reports(roots, state):
-            lo, hi = job.get("from"), job.get("to")
-            excerpt, info = ai_export(catalog, rows, None, (None, None), True, lang, game,
-                                      window=(lo, hi) if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) else None)
-            out_dir = Path(out)
             out_dir.mkdir(parents=True, exist_ok=True)
-            dest = out_dir / f"{REPORT_NAMES[lang]}-{datetime.now():%Y%m%d-%H%M%S}-{job.get('id')}.txt"
-            dest.write_text(job["text"].rstrip("\n") + "\n\n" + excerpt, encoding="utf-8", newline="\n")
-            # R4-120: "Senden" in the game is the player's consent; the Companion then sends without a click
-            info = dict(info, bytes=dest.stat().st_size, send=job.get("send") is True)
+            dest = out_dir / f"{REPORT_NAMES[lang]}-{datetime.now():%Y%m%d-%H%M%S-%f}.txt"
+            dest.write_text(job["text"].partition("\nOMNIVIEW-AI/1")[0].rstrip() + "\n",
+                            encoding="utf-8", newline="\n")
+            info = dict(bytes=dest.stat().st_size)
             state.setdefault("reports", {})[str(job.get("id"))] = dict(
                 file=dest.name, at=datetime.now().isoformat(timespec="seconds"))
             written.append((dest, info))

@@ -299,8 +299,13 @@ local function header(frame)
     h.report=Theme.CreateButton(h,T("REP_OPEN"),70,20,"default",function() S.OpenReport() end)
     h.report:SetPoint("RIGHT",lang,"LEFT",-10,0)
     Theme.SetTip(h.report,function() return T("REP_OPEN_TIP") end,"ANCHOR_BOTTOM")
+    -- R4-231 (owner 21.12.2026): "die Tour muss wesentlich besser zu finden sein": always in the title bar,
+    -- glowing until it has been started once
+    h.tour=Theme.CreateButton(h,T("TOUR_HEAD"),86,20,"primary",function() ns.UI.Tour.Start() end)
+    h.tour:SetPoint("RIGHT",h.report,"LEFT",-8,0)
+    Theme.SetTip(h.tour,function() return T("TOUR_HEAD_TIP") end,"ANCHOR_BOTTOM")
     h.status=C.text(h,"meta","good")
-    h.status:SetPoint("RIGHT",h.report,"LEFT",-14,0); h.status:SetJustifyH("RIGHT"); h.status:SetJustifyV("MIDDLE")
+    h.status:SetPoint("RIGHT",h.tour,"LEFT",-14,0); h.status:SetJustifyH("RIGHT"); h.status:SetJustifyV("MIDDLE")
     h.tabs={}
     h.workspaceMenu=false
     -- M8: "+" offers an empty standard workspace or a starter for an archetype
@@ -312,6 +317,13 @@ local function header(frame)
     ns.Theme.SetTip(h.more,T("WS_MORE"))
     h.more:Hide()
     return h
+end
+
+-- the tour button glows until the tour has been started once
+function S.MarkTour()
+    local h=S.header
+    local ui=type(OmniViewDB)=="table" and type(OmniViewDB.ui)=="table" and OmniViewDB.ui or {}
+    if h and h.tour then ns.Theme.SetPulse(h.tour,not ui.tourSeen) end
 end
 
 local function applyStarter(ws,id)
@@ -421,7 +433,7 @@ function S.RefreshTabs()
         if ws.id==n.active then activeIndex=i end
     end
     local width=S.frame and S.frame:GetWidth() or S.WIDTH
-    local right=width-250-(h.status:GetStringWidth() or 0)
+    local right=width-344-(h.status:GetStringWidth() or 0)
     local allowNew=S.workspaceRoom()
     local plusWidth=allowNew and h.add:GetWidth()+4 or 0
     local overflow=x+total+plusWidth>right
@@ -573,6 +585,7 @@ local function build()
     S.frame=frame
     restorePosition(frame)
     S.header=header(frame)
+    S.MarkTour()
     S.footer=footer(frame)
     local nav=Theme.CreatePanel(frame,"header","none")
     nav:SetPoint("TOPLEFT",1,-S.TITLE-1)

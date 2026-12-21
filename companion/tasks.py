@@ -104,48 +104,14 @@ def orders(game, lang="de", *, snapshots=None, cache=None):
     core = _core()
     snapshots = list(core.account_snapshots(game)) if snapshots is None else snapshots
     cache = {} if cache is None else cache
-    reports = core.run_reports(Path(game), lang=lang, snapshots=snapshots, cache=cache)
-    sent, failed = auto_send([p for p, info in reports if info.get("send")])
+    reports = core.run_reports(Path(game), lang=lang, snapshots=snapshots)
     waiting = []
     written = core.run_jobs(Path(game), lang=lang, snapshots=snapshots, cache=cache, waiting=waiting,
                             game_open=core.wow_running() is not False)
-    log.info("orders files=%d reports=%d sent=%d failed=%d waiting=%d", len(written), len(reports), len(sent),
-             len(failed), len(waiting))
-    return dict(files=_files(written), waiting=len(waiting), reports=[dict(name=p.name, path=str(p), sent=p.name in sent)
-                                                for p, _ in reports], sent=len(sent), send_failed=len(failed),
+    log.info("orders files=%d reports=%d waiting=%d", len(written), len(reports), len(waiting))
+    return dict(files=_files(written), waiting=len(waiting),
+                reports=[dict(name=p.name, path=str(p)) for p, _ in reports],
                 folder=str(core.output_folder("exports")), report_folder=str(core.output_folder("reports")))
-
-
-def auto_send(paths, *, sender=None):
-    """R4-120 (owner 14.12.2026): reports the player sent in the game go out after the game without a further
-    click. The same text as the feedback window would send (kind, own words, diagnosis, Companion warnings);
-    the journal excerpt stays on the computer. Returns (sent names, failed names); a failure keeps the
-    report for the manual button."""
-    import feedback
-    from report_delivery import diagnosis, report_words, send
-    core = _core()
-    state = core.load_state()
-    endpoint = feedback.endpoint(state)
-    sent, failed = [], []
-    if not endpoint or not paths:
-        return sent, [Path(p).name for p in paths]
-    for path in paths:
-        path = Path(path)
-        try:
-            kind, words = report_words(path)
-            payload = feedback.build(kind, words, report=diagnosis(path))
-            (sender or send)(endpoint, payload)
-            sent.append(path.name)
-        except Exception as exc:  # noqa: BLE001 - one failure must not stop the rest
-            log.warning("auto send %s failed: %s", path.name, applog.clean(f"{type(exc).__name__}: {exc}"))
-            failed.append(path.name)
-    if sent:
-        state = core.load_state()
-        stamp = datetime.now().isoformat(timespec="seconds")
-        for name in sent:
-            state.setdefault("sent_reports", {})[name] = stamp
-        core.save_state(state)
-    return sent, failed
 
 
 def full_export(game, pseudonymize=False, lang="de", *, days=None, dates=None):
@@ -354,17 +320,12 @@ def self_checks(game, lang="de", *, snapshots=None):
 
 
 def diagnostic_data(game=None):
-    """Counts, versions and code positions for the developer: no names, no paths, no journal data. Neither
-    marks an in-game report handled nor sends anything."""
-    import json
-
+    """General self-check, without prior report contents or account identifiers."""
     import feedback
-    from report_delivery import MAX_DIAGNOSTIC_BYTES, addon_frames, diagnostic_header, diagnosis
+    from report_delivery import addon_frames
 
     core = _core()
-    state = core.load_state()
-    folder = core.output_folder("reports", state)
-    checks, reports = [], []
+    checks = []
     source = "no-installation"
     if game:
         try:
@@ -374,37 +335,18 @@ def diagnostic_data(game=None):
             snapshots = []
             source = "snapshot-unreadable"
         for _, roots in snapshots:
-            diag = (roots.get("OmniViewDB") or {}).get("diag")
-            if isinstance(diag, dict):
+            if isinstance((roots.get("OmniViewDB") or {}).get("diag"), dict):
                 summary = core.self_check(roots)
                 checks.append({
                     "checks": summary["checks"], "warnings": sum(summary["warnings"].values()),
                     "entries": summary["entries"], "errors": summary["errors"],
                     "last": {key: value for key, value in summary["last"].items()
-                             if type(value) in (int, float, bool)},
+                             if key in core.CHECK_KEYS and type(value) in (int, float, bool)},
                     "frames": addon_frames(summary["error_lines"]),
-                    "rejected": summary["rejected"],
                 })
-            for report in core.open_reports(roots, state):
-                if len(reports) == 10:
-                    break
-                try:
-                    reports.append(diagnostic_header(report["text"][:MAX_DIAGNOSTIC_BYTES]))
-                except ValueError:
-                    continue
-
-    for path in core.report_files(folder):
-        if len(reports) == 10:
-            break
-        try:
-            header = json.loads(diagnosis(path))
-        except (OSError, ValueError):
-            continue
-        if header not in reports:
-            reports.append(header)
     return {
         "format": "OMNIVIEW-LOCAL-DIAGNOSTIC/1", "companion": applog.VERSION,
-        "saved_addon_status": source, "addon_checks": checks, "addon_reports": reports,
+        "saved_addon_status": source, "addon_checks": checks,
         "companion_log": feedback.diagnostic_log(applog.LOG),
         "companion_crash_log": feedback.diagnostic_log(applog.CRASH, crash=True),
     }
@@ -416,29 +358,11 @@ def feedback_report(game=None):
 
 
 def diagnostic_bundle(game=None, lang="en"):
-    """The diagnostic report as one local file."""
-    import json
-    from tempfile import NamedTemporaryFile
-
-    core = _core()
-    data = diagnostic_data(game)
-    folder = core.output_folder("reports")
-    folder.mkdir(parents=True, exist_ok=True)
-    name = "OmniView-Diagnose" if lang == "de" else "OmniView-Diagnostics"
-    target = folder / f"{name}-{datetime.now():%Y-%m-%d_%H-%M-%S_%f}.json"
-    pending = None
-    try:
-        with NamedTemporaryFile("w", dir=folder, prefix=".omniview-", suffix=".tmp",
-                                encoding="utf-8", newline="\n", delete=False) as handle:
-            pending = Path(handle.name)
-            json.dump(data, handle, indent=2, ensure_ascii=False)
-            handle.write("\n")
-        pending.replace(target)
-    finally:
-        if pending is not None:
-            pending.unlink(missing_ok=True)
-    return dict(name=target.name, path=str(target), folder=str(folder), reports=len(data["addon_reports"]),
-                checks=len(data["addon_checks"]))
+    """Local attachment for the self-check and crash recovery actions."""
+    import feedback
+    payload = feedback.preview(diagnostic_data(game))
+    target = feedback.save_zip(payload, _core().output_folder("reports"))
+    return dict(name=target.name, path=str(target), folder=str(target.parent), preview=payload)
 
 
 def adopt_folders():
@@ -565,19 +489,8 @@ def update_addon(game, offer):
     return dict(result, version=offer.get("version"), running=core.wow_running() is not False)
 
 
-def send_report(report_name, endpoint, preview):
-    from report_delivery import send
-    core = _core()
-    send(endpoint, preview)
-    state = core.load_state()
-    if report_name:
-        state.setdefault("sent_reports", {})[report_name] = datetime.now().isoformat(timespec="seconds")
-    core.save_state(state)
-    return dict(name=report_name)
-
-
 TASKS = dict(overview=overview, orders=orders, full_export=full_export, database_export=database_export,
-             send_report=send_report, diagnostic_bundle=diagnostic_bundle,
+             diagnostic_bundle=diagnostic_bundle,
              feedback_report=feedback_report, adopt_folders=adopt_folders, recycle_folders=recycle_folders,
              relieve=relieve, self_checks=self_checks,
              after_game=after_game, pack_sqlite=pack_sqlite, combatlog_vault=combatlog_vault, live_combat=live_combat,

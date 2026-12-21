@@ -149,13 +149,11 @@ Abbrechen|Schließt ohne zu speichern.|Closes without saving.
 Schließen|Schließt dieses Fenster.|Closes this window.
 Zurück|Einen Schritt zurück.|One step back.
 Weiter|Zum nächsten Schritt.|To the next step.
-Später|Jetzt nichts ändern. Du kannst das jederzeit nachholen.|Change nothing now. You can do it any time.
 Löschen|Löscht diesen Eintrag.|Deletes this entry.
 Entfernen|Nimmt diesen Eintrag heraus.|Takes this entry out.
 Hinzufügen|Fügt diesen Eintrag hinzu.|Adds this entry.
 Leeren|Macht das Feld wieder leer.|Empties the field.
 Prüfen|Prüft den eingefügten Text und zeigt, was er enthält. Gespeichert wird noch nichts.|Checks the pasted text and shows what it holds. Nothing is saved yet.
-Senden|Schickt es ab.|Sends it.
 Setzen|Übernimmt den Wert.|Applies the value.
 Duplizieren|Legt eine Kopie an, die du unabhängig ändern kannst.|Makes a copy you can change on its own.
 Alles|Nimmt alles.|Takes everything.
@@ -231,7 +229,8 @@ Layout bearbeiten|Danach kannst du Karten verschieben und ihre Größe ändern.|
 Bedienelemente=Controls|Schalter, Auswahl, Zahl und Text, mit denen du Karten steuerst.|Switch, choice, number and text to steer cards.
 Neues Bedienelement|Legt einen Schalter, eine Auswahl oder ein Eingabefeld an.|Creates a switch, a choice or an input field.
 Beenden beim Verlassen des Gebiets|Die Stoppuhr hält an, sobald du das Gebiet verlässt.|The stopwatch stops when you leave the zone.
-Bericht kopieren|Zeigt einen Bericht ohne Namen, den du kopieren und weitergeben kannst.|Shows a report without names you can copy and pass on.
+Adresse kopieren=Copy address|Öffnet die Feedback-Adresse zum Kopieren mit Strg+C.|Opens the feedback email address for copying with Ctrl+C.
+Vormerken=Save draft|Speichert einen lokalen Entwurf für den Companion. Du verschickst die E-Mail selbst.|Saves a local draft for the Companion. You send the email yourself.
 Beschriftung|Der Text, der am Element steht.|The text shown on the element.
 Beute (aus Muster erschlossen)|Goldzuwachs, den OmniView aus dem Ablauf als Beute erkennt, obwohl das Spiel ihn nicht so meldet.|Money OmniView recognises as loot from the sequence, although the game does not report it as such.
 Checkliste*|Liste zum Abhaken.|List to tick off.
@@ -265,7 +264,6 @@ Ganz nach vorn|Schiebt das Teil vor alle anderen.|Moves the part in front of all
 Eigener Weg=Own trail|Zeigt, wo du entlanggelaufen bist.|Shows where you walked.
 Eigene Zeitspannen (alle)|Alle Zeitspannen, die du selbst angelegt hast.|All time spans you created yourself.
 Lektion beenden|Beendet diese Lektion. Was du schon gebaut hast, bleibt.|Ends this lesson. What you have built stays.
-Lektionen ansehen|Öffnet kurze Übungen zu jedem Diagramm und jeder wichtigen Funktion.|Opens short exercises for every chart and every important feature.
 Lektionen öffnen|Öffnet kurze Übungen zu jedem Diagramm und jeder wichtigen Funktion.|Opens short exercises for every chart and every important feature.
 Entsperren|Danach lässt sich die Anzeige wieder verschieben.|Lets you move the display again.
 Sperren|Hält die Anzeige an ihrem Platz fest.|Keeps the display in place.
@@ -362,8 +360,6 @@ Rechts|Rechtsbündig.|Aligned right.
 Rechts ausrichten|Setzt den Text an den rechten Rand.|Puts the text at the right edge.
 Oben|Am oberen Rand.|At the top.
 Unten|Am unteren Rand.|At the bottom.
-Maus kurz ruhig halten|Erklärungen erscheinen, wenn die Maus kurz auf einer Stelle ruht.|Explanations appear when the mouse rests for a moment.
-Mittlere Maustaste drücken|Erklärungen erscheinen nur, wenn du die mittlere Maustaste drückst.|Explanations appear only when you press the middle mouse button.
 Minimap-Knopf*=Minimap button*|Zeigt oder versteckt den OmniView-Knopf an der Minikarte. /omniview öffnet das Fenster immer.|Shows or hides the OmniView button at the minimap. /omniview always opens the window.
 Name (für Filter und Formeln)|Unter diesem Namen findest du das Bedienelement bei Filtern und Formeln wieder.|You find the control under this name in filters and formulas.
 Nicht mehr fragen (Auswahl für diesen Charakter merken)=Do not ask again (remember the choice for this character)|Merkt sich deine Antwort für diesen Charakter. Unter „Optionen“ änderbar.|Remembers your answer for this character. Change it under "Options".

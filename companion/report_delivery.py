@@ -1,22 +1,12 @@
-"""Consent-driven delivery of minimal, previewable bug diagnostics."""
+"""Read local add-on reports. Never include a journal excerpt in diagnostics."""
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_DIAGNOSTIC_BYTES = 16_384
 STACK = re.compile(
     r"(?i)(?:^|[\\/])OmniView[\\/]((?:[a-z][a-z0-9_-]*[\\/])*[a-z][a-z0-9_-]*\.lua):(\d{1,6})"
 )
-
-
-def endpoint_host(endpoint):
-    parts = urlsplit(endpoint or "")
-    if (parts.scheme != "https" or not parts.hostname or parts.username is not None
-            or parts.password is not None or parts.fragment or parts.query):
-        raise ValueError("Sending needs an HTTPS address.")
-    return parts.hostname
 
 
 def report_words(path):
@@ -73,31 +63,3 @@ def addon_frames(errors):
     frames = dict.fromkeys(f"{path.replace(chr(92), chr(47))}:{number}"
                            for message in errors for path, number in STACK.findall(message))
     return list(frames)[:12]
-
-
-def _version():
-    try:
-        import applog
-        return applog.VERSION
-    except Exception:  # noqa: BLE001 - only a label
-        return "unknown"
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-def send(endpoint, preview, *, opener=None, limit=MAX_DIAGNOSTIC_BYTES):
-    """The exact UTF-8 bytes approved in the preview are the only request body."""
-    endpoint_host(endpoint)
-    raw = preview.encode("utf-8")
-    if not 0 < len(raw) <= limit:
-        raise ValueError("Invalid report size.")
-    request = Request(endpoint, data=raw, method="POST",
-                      headers={"Content-Type": "application/json", "Accept": "application/json",
-                               # the receiver's firewall refuses Python's default client name (real test 14.12.2026)
-                               "User-Agent": "OmniView-Companion/" + _version()})
-    with (opener or build_opener(NoRedirect())).open(request, timeout=12) as response:
-        if not 200 <= response.status < 300:
-            raise OSError("The receiving service did not confirm the report.")
