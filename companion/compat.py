@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 # the add-on interface levels this Companion reads
-ADDON_LEVELS = (1, 1)
+ADDON_LEVELS = (1, 2)   # 2: running clocks and the rest of long meter texts (add-on 0.2.82)
 # outputs of export orders this Companion writes
 ORDER_OUTPUTS = (None, "sqlite")
 # the line in the notes of a Companion release that names its range (read by older Companions before an update)

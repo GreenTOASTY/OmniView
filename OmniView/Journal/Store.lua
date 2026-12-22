@@ -513,7 +513,9 @@ end
 
 -- pause (optional): called every 32 rows so a caller running in a coroutine can spread the work over frames
 -- skip (optional, R4-225): skip(kind) = true leaves out everything behind the four header values of such a row.
-local function decodeAll(s, pause, skip)
+-- pool (optional, R4-224): rows of an earlier decode that nobody uses any more; their tables are filled again. The index
+-- opens hundreds of segments one after the other, new tables for each were 165 MB of waste.
+local function decodeAll(s, pause, skip, pool)
     if sub(s, 1, #ZIP_TAG) == ZIP_TAG then s = expand(s, pause) end
     if sub(s, 1, #PACK_TAG) ~= PACK_TAG then error("pack") end
     -- R4-225: half of the time until the displays are ready went into this loop. The frequent kinds of value are read
@@ -522,7 +524,9 @@ local function decodeAll(s, pause, skip)
     while pos <= len do
         if pause and n % 32 == 31 then pause() end
         -- made in the usual size at once; growing step by step took three times as long
-        local row, k = {nil, nil, nil, nil, nil, nil, nil, nil}, 0
+        local row, k = pool and pool[n + 1], 0
+        if row then for i in pairs(row) do row[i] = nil end
+        else row = {nil, nil, nil, nil, nil, nil, nil, nil} end
         local c = byte(s, pos)
         while c ~= B_BAR do
             k = k + 1
@@ -571,7 +575,7 @@ unpackRows = function(s)
 end
 Store.unpackRows = function(s) return unpackRows(s) end
 -- For callers inside a coroutine: pauses while decoding, raises an error for a damaged text.
-Store.decode = function(s, pause, skip) return decodeAll(s, pause, skip) end
+Store.decode = function(s, pause, skip, pool) return decodeAll(s, pause, skip, pool) end
 
 local function packRows(self, rows, pause)
     local out = {PACK_TAG}

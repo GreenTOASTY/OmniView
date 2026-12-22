@@ -86,6 +86,13 @@ end
 function V.who(model)
     if model.who=="self" then return call(UnitGUID,"player"),call(UnitName,"player") end
     if model.who=="name" then
+        -- R4-238: a row click may choose the player by the lasting number (GUID) as well
+        if type(model.name)~="string" or model.name=="" then return nil end
+        if model.name:find("^Player%-") then
+            for _,p in ipairs(V.players()) do if p.guid==model.name then return p.guid,p.name end end
+            local seen=ns.WorkspaceProvider.state.players[model.name]
+            return model.name,seen and seen.name
+        end
         local want=model.name:lower()
         for _,p in ipairs(V.players()) do if p.name and p.name:lower()==want then return p.guid,p.name end end
         return nil,model.name
@@ -302,6 +309,8 @@ function V.create(parent,t,menu,card)
         local b=card and rawget(card,"box") and rawget(card.box,id)
         if not b and card and rawget(card,"box") then b=CreateFrame("Frame",nil,card); card.box[id]=b end
         if not b then b=CreateFrame("Frame",nil,parent); b:SetSize(80,14); b:SetPoint("TOPLEFT",0,0) end
+        view.seats=view.seats or {}
+        view.seats[b]=true
         return b
     end
     V.views[#V.views+1]=view

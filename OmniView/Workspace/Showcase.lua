@@ -16,7 +16,7 @@ end
 local function rate(query) return {op="per_hour",args={{query=query}}} end
 local function one(query) return {query=query} end
 local function text(x,y,w,h,s,size,color,align) return {type="text",x=x,y=y,w=w,h=h,text=s,size=size,color=color,align=align or "LEFT"} end
-local function value(x,y,w,h,formula,size,color,align) return {type="value",x=x,y=y,w=w,h=h,formula=formula,size=size,color=color,align=align or "LEFT"} end
+local function value(x,y,w,h,formula,size,color,align) return {type="value",x=x,y=y,w=w,h=h,formula=formula,size=size,color=color,align=align or "LEFT",empty="–"} end
 local function box(kind,x,y,w,h,fill,stroke,width,radius)
     return {type="shape",role="background",shape=kind,x=x,y=y,w=w,h=h,fill=fill,stroke=stroke,width=width,radius=radius}
 end
@@ -71,7 +71,7 @@ W.LEADS={
         local items={
             -- R4-230: Stop keeps the run's value with the prices of that moment (own entries, "Ziele" tab)
             {type="control",control="stopwatch",display="icons",var=run.run,category="Farm",x=24,y=19,w=430,h=78,size=19,color=light,
-                onStop={{record="Farmrunden",text=t("Runde","Run"),value=S.copy(revenue)}}},
+                onStop={{record="Farmrunden",text={var="farm_name"},value=S.copy(revenue)}}},
             value(548,19,341,78,hourly(revenue),20,gold,"CENTER"),
             {type="control",control="fold",var="farm_fold",x=902,y=19,w=74,h=78,style={shape="rect"}},
             {type="control",control="cycle",display="tabs",var="farm_view",value="loot",x=24,y=379,w=952,h=65,
@@ -148,7 +148,14 @@ W.LEADS={
         local duration=history("max","seconds")
         local order=history("max","start").query
         order.limit,order.sort=500,"value"
-        put({type="table",x=24,y=474,w=952,h=500,size=12,color=light,query=order,sortable=true,
+        -- R4-238: name of the run (kept with its value) and short runs left out of the list
+        order.where=S.copy(finished)
+        order.where[#order.where+1]={"seconds","ge",{var="farm_least"}}
+        put({type="control",control="text",var="farm_name",label=t("Name der Runde","Name of the run"),value=t("Runde","Run"),
+            x=24,y=474,w=470,h=60,size=12,color=light},"runs")
+        put({type="control",control="number",var="farm_least",label=t("Ab Sekunden","From seconds"),value=0,min=0,max=36000,step=60,
+            x=506,y=474,w=470,h=60,size=12,color=light},"runs")
+        put({type="table",x=24,y=544,w=952,h=430,size=12,color=light,query=order,sortable=true,
             columns={{show="formula",title=t("Datum","Date"),width=224,format="start",formula=history("max","start")},
                 {show="formula",title=t("Startgebiet","Start zone"),width=208,formula=history("latest","zone")},
                 {show="formula",title=t("Dauer","Duration"),width=145,formula=duration},
@@ -186,7 +193,7 @@ W.LEADS={
     -- R4-230 (owner 21.12.2026: "die Vorlagen komplett überarbeiten, außer dem Farm-Tracker"): every lead shows other
     -- building blocks: tabs, buttons with actions, a row click that filters, own entries, warnings, celebrations, a fold.
     -- an account book: overview with a gold reserve, causes with a drilldown, own bookings
-    {id="show-trader",de="Kontobuch",en="Account book",canvas=function(t)
+    {id="show-trader",de="Kontobuch, schmal",en="Account book, narrow",canvas=function(t)
         local light,soft,plus,minus,gold="#eaf3ec","#8fb39a","#7ddc93","#f0907a","#c9a24a"
         local items={
             box("rect",0,0,1000,110,gold),
@@ -370,7 +377,7 @@ W.LEADS={
         add(text(450,200,100,140,":",30,light,"CENTER"),"duel")
         add(text(560,130,400,60,t("Verloren","Lost"),15,soft,"CENTER"),"duel")
         add(value(560,190,400,180,one(q("duels",nil,nil,lost)),40,blue,"CENTER"),"duel")
-        add({type="table",x=40,y=400,w=920,h=560,query=grouped(q("duels"),"opponent","value",100),color=light,header=true,sortable=true,
+        add({type="table",x=40,y=400,w=920,h=560,query=grouped(q("duels",nil,nil,{{"stage","eq","result"}}),"opponent","value",100),color=light,header=true,sortable=true,
             columns={{show="key",title=t("Gegner","Opponent"),width=460},{show="value",title=t("Duelle","Duels"),width=180},
                 {show="formula",title=t("Siege","Won"),width=180,formula=one(q("duels",nil,nil,won))},
                 {show="formula",title=t("Niederlagen","Lost"),width=180,formula=one(q("duels",nil,nil,lost))}}},"duel")
@@ -404,64 +411,161 @@ end
 
 -- Further ready-made parts with words of their own: a notepad and the way of the gold as a flow.
 W.EXTRAS={
-    -- R4-230: notes are own entries: pin one, tick it off, throw it away; the free text stays below
+    -- R4-248 (owner 22.12.2026: "account book, notizblock und die statistiken/diagramme … nochmal überarbeiten"): a writing pad
+    -- with three lists behind coloured tabs, a ring that shows how much is done, and room for free words. Notes are own entries.
     {id="show-notes",de="Notizblock",en="Notepad",view="canvas",canvas=function(t)
-        local ink,red="#2a2a33","#c9463d"
-        local items={box("rect",0,0,1000,110,red),text(50,18,900,80,t("Notizen","Notes"),18,"#ffffff"),line(120,110,120,1000,"#e8a09a",2)}
-        for i=1,7 do items[#items+1]=line(0,110+i*118,1000,110+i*118,"#c9d6e6",1) end
-        items[#items+1]={type="control",control="text",var="note_new",label=t("Neue Notiz","New note"),x=150,y=130,w=560,h=70,size=12,color=ink}
-        items[#items+1]={type="control",control="button",var="note_pin",label=t("Anheften","Pin"),x=725,y=130,w=245,h=70,
-            style={icon="plus"},actions={{record="Notizblock",text={var="note_new"}},{reset="note_new"}},enabled={variable="note_new"}}
-        local notes=q("own_entries",nil,nil,{{"list","eq","Notizblock"}})
-        notes.group,notes.sort,notes.limit,notes.range="id","key",200,{last="all"}
-        items[#items+1]={type="table",x=150,y=215,w=820,h=470,query=notes,color=ink,size=12,
-            columns={{show="entry_done",width=110},{show="key",width=770},{show="delete_entry",width=120}}}
-        items[#items+1]=text(150,710,820,260,t("Platz für eigene Gedanken (Doppelklick zum Schreiben)","Room for your own thoughts (double-click to write)"),13,"#6a6f80")
-        -- heading and free text can be changed on a fixed display too
-        items[2].editable,items[#items].editable=true,true
-        return {background={shape="rect",color="#fffbe8",border="#d8cfa8",borderWidth=1},
-            buttons={shape="round",radius=4,fill=red,border="#a8352d",text="#ffffff",borderWidth=1,size=12,disabled={fill="#e3b4ae"}},items=items}
+        local ink,soft,red="#33302a","#8c8064","#b8442f"
+        local LISTS={{"Notizblock",t("Merken","Notes"),"#e7a93b"},{"Einkaufen",t("Einkaufen","Shopping"),"#6fae5c"},{"Vorhaben",t("Vorhaben","Plans"),"#5c8fc4"}}
+        local items={box("round",30,70,940,910,"#d8c98f",nil,nil,6),box("round",18,58,940,910,"#fdf3bf","#d9c67f",1,6),box("rect",18,58,940,88,"#7a3b26")}
+        for i=0,10 do
+            items[#items+1]=box("circle",62+i*84,18,26,60,"#c9ced6","#6d727a",1)
+            items[#items+1]=box("circle",60+i*84,84,30,26,"#3a1c12")
+        end
+        items[#items+1]=line(40,830,936,830,"#e6d694",1)
+        items[#items+1]=line(150,404,150,960,"#e3a79a",1)
+        local title={type="text",x=60,y=158,w=560,h=88,text=t("Notizen","Notes"),size=26,color=red,align="LEFT",font="quest",editable=true}
+        items[#items+1]=title
+        local open=q("own_entries",nil,nil,{{"list","eq",{var="note_tab"}},{"done","eq",false}}); open.range={last="all"}
+        local all=q("own_entries",nil,nil,{{"list","eq",{var="note_tab"}}}); all.range={last="all"}
+        local ready=q("own_entries",nil,nil,{{"list","eq",{var="note_tab"}},{"done","eq",true}}); ready.range={last="all"}
+        items[#items+1]={type="value",x=800,y=150,w=130,h=100,formula=one(ready),barMax=one(all),look="ring",thick=true,number=false,color="#6fae5c",track="#e6d694",size=11,align="CENTER",empty="–"}
+        items[#items+1]={type="value",x=620,y=158,w=90,h=84,formula=one(open),size=20,color=ink,align="RIGHT",font="quest",empty="0"}
+        items[#items+1]=text(714,170,82,64,t("offen","open"),11,soft)
+        local options={}
+        for i,l in ipairs(LISTS) do options[i]={label=l[2],value=l[1]} end
+        items[#items+1]={type="control",control="cycle",display="tabs",var="note_tab",value="Notizblock",options=options,x=40,y=250,w=896,h=60,size=12,
+            style={shape="round",radius=4,fill="#efe0a0",border="#d9c67f",text=ink,active={fill=red,border=red,text="#ffffff"}}}
+        items[#items+1]={type="control",control="text",var="note_new",label=t("Neu","New"),x=40,y=322,w=690,h=66,size=12,color=ink,style={fill="#fffbe0",border="#d9c67f",text=ink}}
+        for i,l in ipairs(LISTS) do
+            items[#items+1]={type="control",control="button",var=i==1 and "note_pin" or "note_pin"..i,label=t("Anheften","Pin"),x=742,y=324,w=194,h=62,visible={variable="note_tab",equals=l[1]},
+                style={icon="plus",fill=l[3],border=l[3]},actions={{record=l[1],text={var="note_new"}},{reset="note_new"}},enabled={variable="note_new"}}
+        end
+        local rows=q("own_entries",nil,nil,{{"list","eq",{var="note_tab"}}})
+        rows.group,rows.sort,rows.limit,rows.range="id","key",200,{last="all"}
+        items[#items+1]={type="table",x=40,y=400,w=896,h=420,query=rows,color=ink,size=13,lines=false,header=false,
+            columns={{show="entry_done",width=120},{show="key",width=780},{show="delete_entry",width=100}}}
+        items[#items+1]=text(166,838,770,120,t("Platz für eigene Gedanken (Doppelklick zum Schreiben)","Room for your own thoughts (double-click to write)"),13,soft)
+        items[#items].editable=true
+        return {background={shape="none"},
+            buttons={shape="round",radius=4,fill=red,border="#8f3222",text="#ffffff",borderWidth=1,size=12,disabled={fill="#e3cf9a",text="#a3966c"}},items=items}
+    end},
+    -- an open ledger: income on the left page, expenses on the right one, bars behind the names, below them what is left
+    {id="show-ledger",de="Kontobuch",en="Account book",view="canvas",canvas=function(t)
+        local ink,soft,plus,minus,gold,rule="#3b2a1a","#8a7350","#2f7d46","#a83a2c","#b07a1c","#cdb98c"
+        local items={box("round",22,28,474,944,"#efe2c4",rule,1,6),box("round",504,28,474,944,"#f6ecd3",rule,1,6),
+            box("rect",484,30,8,940,"#d9c79c"),box("rect",492,24,16,952,"#5a3820"),box("rect",508,30,8,940,"#e6d8b2")}
+        items[#items+1]={type="icon",symbol="goldcoin",x=40,y=48,w=44,h=78}
+        items[#items+1]={type="text",x=92,y=44,w=390,h=88,text=t("Kontobuch","Account book"),size=26,color=ink,align="LEFT",font="quest",editable=true}
+        items[#items+1]={type="control",control="cycle",display="tabs",var="book_tab",value="sum",x=524,y=52,w=434,h=74,size=12,
+            options={{label=t("Übersicht","Overview"),value="sum"},{label=t("Ursachen","Causes"),value="cause"},{label=t("Buchungen","Bookings"),value="own"}}}
+        local function add(piece,tab) piece.visible={variable="book_tab",equals=tab}; items[#items+1]=piece end
+        local function side(x,name,field,color,pale)
+            add({type="text",x=x+18,y=140,w=240,h=76,text=name,size=18,color=color,align="LEFT",font="quest"},"sum")
+            add(value(x+200,136,256,84,one(q("money","sum",field)),20,color,"RIGHT"),"sum")
+            local list=grouped(q("money","sum",field,{{field,"gt",0}}),"cause","value",8)
+            add({type="table",x=x+18,y=228,w=438,h=434,query=list,color=ink,size=12,header=false,lines=false,
+                columns={{show="key",width=620},{show="value",width=380,bar=true,barColor=pale,barWide=true}}},"sum")
+        end
+        side(22,t("Einnahmen","Income"),"income",plus,"#bcd9ae"); side(504,t("Ausgaben","Expenses"),"expense",minus,"#eebfa9")
+        add(line(40,684,480,684,gold,2),"sum"); add(line(40,694,480,694,gold,1),"sum")
+        add({type="text",x=40,y=706,w=220,h=80,text=t("Unterm Strich","Bottom line"),size=17,color=ink,align="LEFT",font="quest"},"sum")
+        add(value(240,702,240,84,one(q("money","sum","amount")),22,ink,"RIGHT"),"sum")
+        add({type="control",control="number",var="book_reserve",label=t("Gold-Reserve (0 = aus)","Gold reserve (0 = off)"),value=0,min=0,
+            step=100000,unit="copper",x=40,y=800,w=440,h=70,size=12,color=ink},"sum")
+        add(text(40,884,440,70,t("Hast du weniger, leuchtet das Buch rot.","With less, the book glows red."),11,soft),"sum")
+        add({type="chart",x=522,y=690,w=438,h=264,query=grouped(q("money","sum","amount"),"day","key",14),color=gold,line=rule,width=3,bars=true,
+            title=t("Je Tag","Per day")},"sum")
+        -- causes: a click on the left page shows its course on the right one
+        add({type="text",x=40,y=140,w=440,h=76,text=t("Wofür? Klick auf eine Zeile.","What for? Click a line."),size=16,color=ink,align="LEFT",font="quest"},"cause")
+        add({type="table",x=40,y=228,w=438,h=724,query=grouped(q("money","sum","amount"),"cause","value",14),color=ink,size=12,select="book_cause",
+            sortable=true,header=true,lines=false,columns={{show="key",title=t("Ursache","Cause"),width=600},{show="value",title=t("Summe","Total"),width=400}}},"cause")
+        add({type="control",control="select",var="book_cause",label=t("Verlauf für","Course for"),x=522,y=146,w=438,h=66,size=12,color=ink},"cause")
+        add({type="chart",x=522,y=240,w=438,h=700,query=grouped(q("money","sum","amount",{{"cause","eq",{var="book_cause"}}}),"day","key",14),
+            color=gold,line=rule,width=3,bars=true,title=t("Je Tag","Per day")},"cause")
+        -- own bookings: what the game does not see (a deal in the trade channel, a loan to a friend)
+        add({type="text",x=40,y=140,w=440,h=76,text=t("Selbst eintragen","Write it down"),size=18,color=ink,align="LEFT",font="quest"},"own")
+        add({type="control",control="text",var="book_what",label=t("Wofür","What for"),x=40,y=232,w=438,h=76,size=12,color=ink},"own")
+        add({type="control",control="number",var="book_amount",label=t("Betrag","Amount"),value=0,min=0,step=10000,unit="copper",
+            x=40,y=322,w=438,h=76,size=12,color=ink},"own")
+        add({type="control",control="button",var="book_in",label=t("+ Einnahme","+ Income"),x=40,y=420,w=212,h=80,style={fill=plus,border=plus,text="#ffffff"},
+            actions={{record="Kontobuch",text={var="book_what"},value={var="book_amount"}},{reset="book_what"}},enabled={variable="book_what"}},"own")
+        add({type="control",control="button",var="book_out",label=t("− Ausgabe","− Expense"),x=266,y=420,w=212,h=80,style={fill=minus,border=minus,text="#ffffff"},
+            actions={{record="Kontobuch",text={var="book_what"},value={op="neg",args={{var="book_amount"}}}},{reset="book_what"}},enabled={variable="book_what"}},"own")
+        local booked=q("own_entries","sum","value",{{"list","eq","Kontobuch"}})
+        add({type="text",x=40,y=540,w=440,h=70,text=t("Zusammen","Together"),size=17,color=ink,align="LEFT",font="quest"},"own")
+        local total=value(200,534,278,84,one(booked),22,ink,"RIGHT")
+        total.unit="copper"
+        add(total,"own")
+        add(text(40,640,440,80,t("Für alles, was das Spiel nicht sieht:","For everything the game cannot see:"),12,soft),"own")
+        add(text(40,700,440,80,t("Schulden, Absprachen, Anteile.","debts, deals, shares."),12,soft),"own")
+        local list=S.copy(booked)
+        list.group,list.sort,list.limit="id","key",200
+        add({type="table",x=522,y=150,w=438,h=800,query=list,color=ink,size=12,header=true,lines=false,
+            columns={{show="key",title=t("Buchung","Booking"),width=400},
+                {show="formula",title=t("Wann","When"),width=230,format="start",formula=one(q("own_entries","max","t"))},
+                {show="value",title=t("Betrag","Amount"),unit="copper",width=270},{show="delete_entry",width=100}}},"own")
+        return {background={shape="round",color="#4a2d1a",border="#2b190d",borderWidth=5,radius=10},
+            buttons={shape="round",radius=4,fill="#e2d2a6",border="#b99f66",text=ink,borderWidth=1,size=12,
+                active={fill="#5a3820",border="#5a3820",text="#f6ecd3"},hover={border=gold},disabled={fill="#ddd0ae",text="#a8977a"}},items=items},
+            {{when={value={game="money"},op="lt",to={var="book_reserve"}},
+                style={border="#e0453a",icon="coin",caption=t("Gold unter der Reserve","Gold below the reserve"),sound="warning"}}}
     end},
     {id="show-flow",de="Woher das Gold kommt, wohin es geht",en="Where the gold comes from and goes",view="sankey",flows=function(t)
         local purse={label=t("Geldbeutel","Purse")}
-        return {{stage=1,from="cause",to=purse,query=q("money","sum","income",{{"income","gt",0}})},
-            {stage=2,from=purse,to="cause",query=q("money","sum","expense",{{"expense","gt",0}})}}
+        -- R4-261: outside what it was exactly (item, quest, repair …), then the cause, in the middle the purse
+        return {{stage=1,from="what",to="cause",query=q("money","sum","income",{{"income","gt",0}})},
+            {stage=2,from="cause",to=purse,query=q("money","sum","income",{{"income","gt",0}})},
+            {stage=3,from=purse,to="cause",query=q("money","sum","expense",{{"expense","gt",0}})},
+            {stage=4,from="cause",to="what",query=q("money","sum","expense",{{"expense","gt",0}})}}
     end},
+    -- R4-253/R4-254: one map with a menu for everything, and the hero's path
+    {id="show-map",de="Karte für alles",en="Map for everything",view="map",def=function()
+        return {mapViews=ns.WorkspaceMapViews.all(),mapPlay=true,mapArea="world"} end},
+    {id="show-map-here",de="Karte zum Mitlaufen",en="Map to follow along",view="map",def=function()
+        return {mapViews=ns.WorkspaceMapViews.all(),mapPlay=true,mapArea="zone"} end},
+    {id="show-hero",de="Heldenpfad",en="Hero's path",view="map",def=function()
+        return {mapViews={"hero","diary","stay","speed","fights"},mapPlay=true,mapArea="world",style={mapTone="soft"}} end},
 }
+-- R4-248: simple statistics in the colours of their page; every one can be switched to another form at the element
+local GREEN={background="#13201a",border="#3f6b52",accent="#e7b84a",text="#f1ead2",grid="#294136"}
+local RED={background="#1f1417",border="#6b2b2f",accent="#e2574c",text="#f6e3dd",grid="#432529"}
+local LEAF={background="#141f17",border="#3c6a45",accent="#7fd08a",text="#e3f3e2",grid="#27402c"}
+local BLUE={background="#131b27",border="#35577c",accent="#5fb0ff",text="#dfeaf7",grid="#26384e"}
+local VIOLET={background="#1a1628",border="#5a4694",accent="#a98bff",text="#e9e3ff",grid="#352c55"}
+local function look(colors,more)
+    local out=S.copy(colors)
+    out.borderWidth,out.cornerRadius=1,10
+    for k,v in pairs(more or {}) do out[k]=v end
+    return out
+end
+W.PAINT={green=GREEN,red=RED,leaf=LEAF,blue=BLUE,violet=VIOLET}
+local function stat(id,de,en,view,query,style) W.EXTRAS[#W.EXTRAS+1]={id=id,de=de,en=en,view=view,def=function() return {query=S.copy(query),style=S.copy(style)} end} end
+stat("stat-income","Woher mein Gold kommt","Where my gold comes from","pie",grouped(q("money","sum","income",{{"income","gt",0}}),"cause","value",7),
+    look(GREEN,{colors={"#e7b84a","#6fcf97","#5fb0ff","#e07b52","#b98be8","#d9d2a0","#57c7c2"}}))
+stat("stat-gold-what","Wofür ich Gold bekam","What I got gold for","table",grouped(q("money","sum","income",{{"income","gt",0}}),"what","value",100),look(GREEN))
+stat("stat-gold-day","Gold je Tag","Gold per day","bar",grouped(q("money","sum","amount"),"day","key",14),look(GREEN,{valueLabels=false}))
+stat("stat-loot","Beutewert nach Warenart","Loot value by item type","pie",grouped(q("loot","sum","value"),"className","value",7),
+    look(GREEN,{colors={"#ffb84a","#7fd08a","#5fb0ff","#e07b52","#b98be8","#57c7c2","#d9d2a0"}}))
+stat("stat-loot-day","Beutewert je Tag","Loot value per day","line",grouped(q("loot","sum","value"),"day","key",30),look(GREEN,{lineWidth=3}))
+stat("stat-gather","Was ich gesammelt habe","What I gathered","pie",grouped(q("gather"),"node","value",8),
+    look(LEAF,{colors={"#7fd08a","#f0a3c8","#e7c14a","#6fb7e8","#c08be0","#e88b5a","#9fd6c4","#c9c39a"}}))
+stat("stat-mobs","Meine häufigsten Gegner","My most frequent enemies","bar",grouped(q("kills"),"name","value",10),look(RED))
+stat("stat-kinds","Gegner nach Art","Enemies by kind","pie",grouped(q("kills"),"creatureType","value",7),
+    look(RED,{colors={"#e2574c","#f0a35e","#ffd166","#c77dff","#6fb7e8","#8fd694","#d9c2b8"}}))
+stat("stat-kills-day","Kills je Tag","Kills per day","line",grouped(q("kills"),"day","key",14),look(RED,{lineWidth=3}))
+stat("stat-deaths","Wo ich gestorben bin","Where I died","bar",grouped(q("life",nil,nil,{{"state","eq","dead"}}),"map","value",8),look(RED,{colors={"#d9c2b8"}}))
+stat("stat-xp","Erfahrung je Tag","Experience per day","line",grouped(q("xp","sum","amount"),"day","key",14),look(VIOLET,{lineWidth=3}))
+stat("stat-xp-from","Woher meine Erfahrung kommt","Where my experience comes from","pie",grouped(q("xp","sum","amount"),"trigger","value",6),
+    look(VIOLET,{colors={"#a98bff","#ff8fb3","#6fd3ff","#ffd166","#8fe3a1","#c9c0ea"}}))
+stat("stat-when","Wann ich spiele","When I play","bar",grouped(q("activity","sum"),"weekday","key",7),look(BLUE))
 for _,extra in ipairs(W.EXTRAS) do
     local byLang={}
     for _,lang in ipairs({"de","en"}) do
         local function pick(de,en) return lang=="en" and en or de end
         byLang[lang]={omniview=S.FORMAT2,id=extra.id,title=extra[lang],view=extra.view,builtin=true,
-            titles={de=extra.de,en=extra.en},canvas=extra.canvas and extra.canvas(pick),flows=extra.flows and extra.flows(pick)}
+            titles={de=extra.de,en=extra.en},flows=extra.flows and extra.flows(pick)}
+        if extra.canvas then byLang[lang].canvas,byLang[lang].rules=extra.canvas(pick) end
+        for k,v in pairs(extra.def and extra.def() or {}) do byLang[lang][k]=v end
     end
     S.addLocalized(byLang)
 end
-
--- Prepared workspaces: {library id, x, y, w, h, look?} on the 24 column grid. Owner 16.12.2026: they show the
--- range of tools. R4-230 (owner 21.12.2026: "die hässlichen und nicht nützlichen Schaltflächen aus den Templates
--- entfernen"): no more row of small single numbers in special shapes; the large displays fill the page.
-local AREA={area=true}
-local function starter(id,de,en,range,items)
-    return {id=id,de=de,en=en,range=range,items=items}
-end
-S.STARTERS={
-    starter("farmer","Farmer","Farmer","week",{
-        {"show-farmer",0,0,9,20},{"pre-loot-type",9,0,8,10},{"pre-top-mobs",17,0,7,20},
-        {"pre-loot-heat",9,10,8,10},{"pre-map-loot",0,20,13,14,AREA},{"pre-gather-node",13,20,11,14}}),
-    starter("trader","Händler","Trader","week",{
-        {"show-trader",0,0,9,20},{"show-flow",9,0,15,10},{"pre-income-pie",9,10,8,10},{"pre-gold-day",17,10,7,10},
-        {"pre-bag-items",0,20,14,10},{"show-notes",14,20,10,10}}),
-    starter("pve","PvE und Leveln","PvE and levelling","week",{
-        {"show-pve",0,0,14,10},{"pre-top-mobs",14,0,10,10},{"pre-damage-time",0,10,14,9},{"pre-damage-ability",14,10,10,9},
-        {"pre-map-kills",0,19,12,14,AREA},{"pre-xp-day",12,19,12,14}}),
-    starter("traveller","Reisender","Traveller","week",{
-        {"show-traveller",0,0,14,12},{"current-zone",14,0,10,4},{"zone-changes",14,4,10,8},
-        {"pre-map-routes",0,12,12,14},{"pre-map-speed",12,12,12,14,AREA},{"pre-loot-heat",0,26,12,10},{"show-notes",12,26,12,10}}),
-    starter("collector","Sammler","Collector","week",{
-        {"show-collector",0,0,13,14},{"pre-loot-type",13,0,11,14},{"pre-look-latest",0,14,8,14},{"pre-gather-map",8,14,16,14,AREA},
-        {"pre-gather-node",0,28,13,10},{"show-notes",13,28,11,10}}),
-    starter("pvp","Spieler gegen Spieler","Player versus player","week",{
-        {"show-pvp",0,0,13,12},{"pre-look-target",13,0,11,12},{"pre-map-encounters",0,12,14,14,AREA},{"pvp-match-honor",14,12,10,14},
-        {"pre-death-killer",0,26,13,9},{"pre-damage-time",13,26,11,9}}),
-}

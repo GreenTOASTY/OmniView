@@ -221,16 +221,19 @@ function H.PrefetchLight(seq,pause)
     local s=open()
     local index=math.floor((seq-1)/ns.JournalStore.SEGMENT)+1
     s.lightTried=index
+    -- the rows of the segment before are done with: H.light starts and H.forget ends their use
+    local pool=s.lightRows
+    s.lightRows,s.lightIndex=nil,nil
     local block,cache=prepared(s,index)
     local text=block and ns.WorkspaceHistoryCodec.unpack(block,pause)
     local rows
     if text then
-        rows=ns.JournalStore.decode(text,pause,s.skip)
+        rows=ns.JournalStore.decode(text,pause,s.skip,pool)
         if #rows~=ns.JournalStore.SEGMENT then rows=nil end
         -- The prepared data is disposable. Future queries use the exact original rows.
         cache[index]=nil
     end
-    if not rows then rows=ns.JournalStore.decode(segmentText(s,index),pause,s.skip) end
+    if not rows then rows=ns.JournalStore.decode(segmentText(s,index),pause,s.skip,pool) end
     s.lightIndex,s.lightRows,s.lightTried=index,rows,nil
 end
 -- The opened segment itself: its rows, the number before its first row and its last number.
@@ -435,7 +438,14 @@ function H.track(day,seq)
 end
 
 -- Row of the history in the shape of Store:Get, or nil.
--- light: for the index (see H.light); second result true: only the header was read.
+-- light: for the index (see H.light); third result true: only the header was read.
+-- The index is done with a row before it asks for the next: it gets the same table every time, and for the kinds
+-- P.passing names also the same table of values. Two new tables per row were 350 MB of waste per build (R4-224).
+local onceRow,onceFields={},{}
+local function answer(out,s,seq,row,fields)
+    out.stream,out.seq,out.type,out.observedAt,out.session,out.actor,out.fields=s.data.stream,seq,row[1],row[2] or nil,row[3],row[4],fields
+    return out
+end
 function H.Get(seq,headerOnly,light)
     local s=open()
     if not s or type(seq)~="number" or seq<1 or seq>s.data.through or seq~=math.floor(seq) then return nil end
@@ -450,7 +460,16 @@ function H.Get(seq,headerOnly,light)
     local row=rows and rows[(seq-1)%SEGMENT+1]
     local names=row and s.schemas[row[1]]
     if not names then return nil end
-    local fields={}
+    local fields,out
+    if light then
+        local P=ns.WorkspaceProvider
+        out=onceRow
+        if P and P.passing and P.passing(row[1]) then
+            fields=onceFields
+            for k in pairs(fields) do fields[k]=nil end
+        end
+    end
+    fields,out=fields or {},out or {}
     local split=s.data.version>=2 and s.data.version<5 and row[1]=="chat.message@1"
     if split and not headerOnly then
         local full,reason=chatRow(s,index,row)
@@ -463,7 +482,7 @@ function H.Get(seq,headerOnly,light)
     if hint then
         if headerOnly then
             if hint~="" then fields[hint]=row[6] end
-            return {stream=s.data.stream,seq=seq,type=row[1],observedAt=row[2] or nil,session=row[3],actor=row[4],fields=fields}
+            return answer(out,s,seq,row,fields)
         end
         local full,reason=rawRow(s,index,row)
         if not full then return nil,reason end
@@ -481,7 +500,7 @@ function H.Get(seq,headerOnly,light)
             fields.data=data
         end
     end
-    return {stream=s.data.stream,seq=seq,type=row[1],observedAt=row[2] or nil,session=row[3],actor=row[4],fields=fields}
+    return answer(out,s,seq,row,fields)
 end
 
 -- Releases the decoded segments (the provider keeps only its own compact records).

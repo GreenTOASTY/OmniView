@@ -319,14 +319,15 @@ local function start(again)
     end
     local function step()
         if mine~=job then return end
-        local began=clock and clock()
+        local P=ns.WorkspaceProvider
+        local till=clock and P.stopAt()
         repeat
             if piece() then return end
-        until clock and clock()-began>=E.FRAME_MS
-        timer(0,step)
+        until clock and clock()>=till
+        if clock then P.later(step,"combat log") else timer(0,step) end
     end
     -- never inside the calculation of an element
-    if timer then timer(0,step) else step() end
+    if timer and clock then ns.WorkspaceProvider.later(step,"combat log") elseif timer then timer(0,step) else step() end
 end
 
 -- Called with every evaluation of an element on this source; only a wider request starts a new run.

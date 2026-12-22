@@ -124,9 +124,9 @@ on.CHAT_MSG_SYSTEM=function(message)
     message=open(message)
     if type(message)~="string" then return end
     local first,second=winner(message)
-    if not first or first~=call(UnitName,"player") then return end
+    if not first or not ns.WorkspaceProvider.isMe(open(call(UnitName,"player")),first) then return end
     local target=call(UnitName,"target")
-    local guid=target and target==second:match("^[^%-]+") and call(UnitGUID,"target") or nil
+    local guid=target and ns.WorkspaceProvider.isMe(open(target),second) and call(UnitGUID,"target") or nil
     Tr.fire("player-kill",defeated(guid,second))
 end
 on.CHAT_MSG_LOOT=function(message)

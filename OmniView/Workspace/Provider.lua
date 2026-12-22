@@ -13,7 +13,7 @@ local function num(v) if type(v)=="number" and v==v and v~=math.huge and v~=-mat
 -- for coverage (recording state) only.
 P.sources={
     kills={types={"combat.kill@1"},label={"Kills","Kills"},unit="count",
-        fields={npc={"int"},name={"text"},map={"int"},x={"number"},y={"number"},killer={"text"},signal={"text"},credit={"text"},actor={"int"},
+        fields={npc={"int"},name={"text"},map={"int"},x={"number"},y={"number"},killer={"text"},signal={"text"},credit={"text"},isPlayer={"bool"},actor={"int"},
             targetLevel={"int"},levelDiff={"int"},classification={"text"},creatureType={"text"},
             -- Zuordnung 13.12.2026: the quest whose objective advanced right after this kill (within 2 s)
             quest={"int"},questName={"text"},lootQuest={"int"},lootQuestName={"text"}}},
@@ -24,7 +24,7 @@ P.sources={
             -- loot money with the creature it dropped from (loot window -> money slot source -> unit)
             npc={"int"},target={"text"},targetLevel={"int"},levelDiff={"int"},map={"int"},x={"number"},y={"number"},
             -- what the money was for: sold/bought item, quest of a reward
-            item={"text"},itemID={"int"},quest={"int"},questName={"text"},
+            item={"text"},itemID={"int"},quest={"int"},questName={"text"},what={"text"},
             -- Zuordnung 13.12.2026: the sold item was crafted by the player before
             crafted={"bool"},killSeq={"int"},lootQuest={"int"},lootQuestName={"text"},trackedQuest={"bool"}}},
     xp={types={"player.xp@1"},label={"Erfahrung","Experience"},unit="count",
@@ -36,7 +36,9 @@ P.sources={
     -- R4-82 (14.12.2026): ammunition with the real use per shot. Every drop of the count is spent, unless a
     -- merchant, bank, mail, trade or auction window is open (then it was moved); a rise is a refill.
     ammo={types={"item.ammo@1"},label={"Munition","Ammunition"},unit="count",
-        fields={quantity={"int"},spent={"int","count"},refill={"int","count"},moved={"int","count"},inCombat={"bool"},actor={"int"}}},
+        fields={quantity={"int"},spent={"int","count"},refill={"int","count"},moved={"int","count"},inCombat={"bool"},
+            -- R4-238: which ammunition lay in the slot
+            item={"int"},actor={"int"}}},
     -- 16.12.2026: one row per harvested plant, vein, skinned creature or opened chest, at the moment the own
     -- cast succeeded. The name of the node is the cast target the client reports.
     gather={types={"player.cast@1","player.cast@2","player.casttarget@1","item.lootsource@1","item.lootposition@1"},label={"Sammeln","Gathering"},
@@ -68,7 +70,7 @@ P.sources={
         fields={start={"int"},seconds={"int","seconds"},instanceName={"text"},instance={"text"},instanceId={"int"},difficulty={"int"},
             map={"int"},copy={"int"},fresh={"bool"},freeAt={"int"},inside={"bool"},actor={"int"}}},
     movement={types={"movement.block@1","movement.block@2"},label={"Bewegung","Movement"},unit="count",
-        fields={map={"int"},zone={"text"},samples={"int"},actor={"int"},yards={"number"},jumps={"int"},glideSeconds={"number","seconds"}}},
+        fields={map={"int"},zone={"text"},samples={"int"},actor={"int"},yards={"number"},jumps={"int"},longFalls={"int"},airSeconds={"number","seconds"},glideSeconds={"number","seconds"}}},
     pvp_week={types={"pvp.week@1"},label={"PvP-Wochenstände","Weekly PvP snapshots"},unit="count",
         fields={thisHonor={"int"},thisHK={"int"},lastHonor={"int"},lastHK={"int"},lastDK={"int"},lastStanding={"int"},
             rank={"int"},progress={"int"},actor={"int"}}},
@@ -95,7 +97,13 @@ P.sources={
         fields={meterKind={"text"},name={"text"},class={"int"},own={"bool"},npc={"int"},amount={"int"},fight={"int"},seconds={"number","seconds"},current={"bool"},actor={"int"}}},
     -- ANFORDERUNGSKATALOG A39: duel course and the client's own result line (local only)
     duels={types={"duel.state@1","game.notice@2"},label={"Duelle","Duels"},unit="count",
-        fields={stage={"text"},opponent={"text"},result={"text"},actor={"int"}}},
+        fields={stage={"text"},opponent={"text"},result={"text"},seconds={"number","seconds"},actor={"int"}}},
+    -- R4-238: one row per roll and player, built from the client's own loot lines. Each line carries the number of its
+    -- roll, so two rolls for the same item at the same time stay apart.
+    rolls={types={"loot.message@1","loot.message@2","loot.message@3"},label={"Würfelrunden","Loot rolls"},
+        tip={"Wer um welchen Gegenstand gewürfelt hat: Bedarf, Gier oder gepasst, die gewürfelte Zahl und der Gewinner. Ein gewonnener Wurf ist noch kein Beleg, dass der Gegenstand auch angekommen ist.",
+            "Who rolled for which item: need, greed or passed, the number rolled and the winner. A won roll is not yet proof that the item arrived."},unit="count",
+        fields={rollID={"int"},item={"int"},quality={"int"},player={"text"},own={"bool"},rollChoice={"text"},rolled={"int"},won={"bool"},actor={"int"}}},
     -- A17.01/A19.02: one record per nameplate sighting of another player, with the last seen details (local only)
     players={types={"combat.presence@1","combat.player@1","combat.player@2"},label={"Spielerbegegnungen","Player encounters"},unit="count",
         fields={name={"text"},guid={"text"},faction={"text"},class={"int"},race={"text"},sex={"int"},level={"int"},guild={"text"},map={"int"},
@@ -147,7 +155,9 @@ P.sources={
     -- R4-230 Block 39: the player's own entries (Workspace/OwnEntries.lua); value stays as it was at the click
     own_entries={types={},own=true,label={"Eigene Einträge","Own entries"},unit="count",
         tip={"Einträge, die du selbst per Knopf anlegst: Aufgaben, Notizen, festgehaltene Werte.","Entries you add yourself with buttons: tasks, notes, values kept at a moment."},
-        fields={id={"int"},list={"text"},text={"text"},value={"number"},done={"bool"},changed={"int","datetime"},actor={"int"}}},
+        fields={id={"int"},list={"text"},text={"text"},value={"number"},done={"bool"},changed={"int","datetime"},goal={"number"},progress={"number"},percent={"number"},reached={"int","datetime"},
+            -- R4-238: the item or ability an entry stands for, so own lists line up with bags, buffs and cooldowns
+            item={"int"},spell={"int"},actor={"int"}}},
     span_time={types={},own=true,label={"Zeit in Zeitspannen","Time in time spans"},unit="seconds",fields={}},
     -- Grundfunktion Zuordnung: every looted item with the creature it came from and the place
     loot={types={"item.action@1","item.lootsource@1","item.variant@1","item.detail@1","price.external@1"},label={"Beute","Loot"},unit="count",
@@ -166,6 +176,13 @@ P.sources={
             itemClass={"int"},itemSubclass={"int"},className={"text"},subclassName={"text"},
             vendorValue={"int","copper"},auctionValue={"int","copper"},marketValue={"int","copper"},priceSource={"text"},
             bound={"bool"},actor={"int"}}},
+    -- R4-238: items really used (a potion drunk, food eaten), confirmed by the client. Selling, trading or destroying
+    -- an item is no use. The value is the price of the used piece.
+    item_use={types={"item.action@1","item.variant@1","item.detail@1","price.external@1"},label={"Benutzte Gegenstände","Used items"},
+        tip={"Jeder Gegenstand, den du wirklich benutzt hast, z. B. Trank, Essen oder Verband, mit seinem Preis. Verkaufen, Handeln und Zerstören zählt nicht.",
+            "Every item you really used, e.g. a potion, food or a bandage, with its price. Selling, trading and destroying do not count."},unit="count",
+        fields={item={"int"},name={"text"},quality={"int"},quantity={"int"},spell={"int"},map={"int"},zone={"text"},itemClass={"int"},itemSubclass={"int"},className={"text"},
+            subclassName={"text"},vendorValue={"int","copper"},auctionValue={"int","copper"},marketValue={"int","copper"},priceSource={"text"},bound={"bool"},actor={"int"}}},
     -- Zuordnung 13.12.2026: quest objective progress over time; gain is the step since the last state
     quest_objectives={types={"quest.objective@1","quest.state@1"},label={"Questziele","Quest objectives"},unit="count",
         fields={quest={"int"},questName={"text"},index={"int"},text={"text"},have={"int"},need={"int"},done={"bool"},
@@ -236,6 +253,7 @@ local SHELF={
     craft_materials={"t","seq","actor","session","recipe","itemID","item","slot","required","quantity",
         "optionCount","craftSeq","actionSeq","slotCount","capturedSlots"},
     key_bindings={"t","seq","actor","session","key","command","bound","complete"},
+    auras={"t","seq","actor","session","state","spell","harmful","stacks","duration","endsAt"},
 }
 P.SHELF=SHELF
 local listsOf={}
@@ -545,7 +563,7 @@ local function genericId(kind,f)
     -- one source per query: "GetX(target)" and "GetX[3]" / "GetX[0,5]" are the fields unit, index, bag/slot
     local unit,index,id
     if p=="st" then
-        local base,arg=name:match("^(.-)%[([%w,%-]+)%]$")
+        local base,arg=name:match("^(.-)%[([^%[%]]+)%]$")
         if base then name,index=base,arg end
         local base3,i=name:match("^(.-)%{(%d+)%}$")
         if base3 then name,id=base3,tonumber(i) end
@@ -578,18 +596,37 @@ local function fieldName(name)
 end
 local KINDS={n="number",b="bool",t="text"}
 local unitQueries={}
-local function genericSource(id,p,name)
-    local src=P.sources[id]
-    if src then return src end
+-- R4-224 (22.12.2026): about 4,800 of these sources exist from the start and took 13 to 15 MB, although a session
+-- shows a handful of them. Names, groups and fields of a source are worked out when something first asks for them.
+-- The name comes apart from the fields: lists of all sources need only the names.
+local NAMES={label=true,groupKey=true,groupLabel=true}
+local LAZY={fields=true,spec=true,alias=true,entryFields=true,unitQuery=true}
+local function lazily(name,fill)
+    return {__index=function(src,key)
+        local work
+        if NAMES[key] then work=rawget(src,"label")==nil and name
+        elseif LAZY[key] then work=rawget(src,"fields")==nil and fill end
+        if not work then return nil end
+        work(src)
+        return rawget(src,key)
+    end}
+end
+local function documented(src)
     local CF=ns.ClientFields or {}
-    local spec=(p=="ev" and CF.events or CF.calls or {})[name]
+    return (src.generic=="ev" and CF.events or CF.calls or {})[src.genericName]
+end
+local genericFill=lazily(function(src)
+    local p,name,spec=src.generic,src.genericName,documented(src)
     local de,en=p=="ev" and "Ereignis: " or "Zustand: ",p=="ev" and "Event: " or "State: "
     local W=ns.WorkspaceWords
     local say=function(lang) return W and W.source(name,p=="ev",lang) or name end
-    src={types=p=="ev" and EVENT_TYPES or STATE_TYPES,label={de..say("de"),en..say("en")},unit="count",
-        fields={},generic=p,genericName=name,spec={},groupKey=p..":"..(spec and spec[1] or "Other"),
-        groupLabel={(P.GENERIC_GROUPS[p][1]).." · "..(spec and spec[1] or (p=="st" and "Alte Abfragen" or "Sonstige")),
-            (P.GENERIC_GROUPS[p][2]).." · "..(spec and spec[1] or (p=="st" and "Old queries" or "Other"))}}
+    src.label={de..say("de"),en..say("en")}
+    src.groupKey=p..":"..(spec and spec[1] or "Other")
+    src.groupLabel={(P.GENERIC_GROUPS[p][1]).." · "..(spec and spec[1] or (p=="st" and "Alte Abfragen" or "Sonstige")),
+        (P.GENERIC_GROUPS[p][2]).." · "..(spec and spec[1] or (p=="st" and "Old queries" or "Other"))}
+end,function(src)
+    local p,name,spec=src.generic,src.genericName,documented(src)
+    src.fields,src.spec={},{}
     for i=2,#(spec or {}) do
         local n,k=spec[i]:match("^(.-):(%a)$")
         if n then
@@ -616,7 +653,7 @@ local function genericSource(id,p,name)
         if not src.fields[n] then src.fields[n]={meta[1],meta[2] or P.unitOf(path,meta[1]),meta[3]} end
     end
     src.entryFields=entries
-    if p=="st" then src.fields.reason={"text"}; src.fields.unit={"text"}; src.fields.index={"int"}; src.fields.current={"bool"} end
+    if p=="st" then src.fields.reason={"text"}; src.fields.unit={"text"}; src.fields.index={"int"}; src.fields.askedFor={"text"}; src.fields.current={"bool"} end
     if p=="st" then
         -- one pass over the list instead of one per query (this was the whole cost of setting up the sources)
         if unitQueries.of~=ns.ClientGetters then
@@ -625,29 +662,62 @@ local function genericSource(id,p,name)
         end
         src.unitQuery=unitQueries[name] or nil
     end
+end)
+local function genericSource(id,p,name)
+    local src=P.sources[id]
+    if src then return src end
+    src=setmetatable({types=p=="ev" and EVENT_TYPES or STATE_TYPES,unit="count",generic=p,genericName=name},genericFill)
+    local _,entries=E.shape((p=="ev" and "e:" or "c:")..name)
     P.sources[id]=src
     if entries then P.genericList(id) end
     return src
 end
+local listFill=lazily(function(src)
+    local base=P.sources[src.listOf]
+    src.label={base.label[1].." · Einträge",base.label[2].." · entries"}
+    src.groupKey,src.groupLabel=base.groupKey,base.groupLabel
+end,function(src)
+    local base=P.sources[src.listOf]
+    src.fields={}
+    for _,v in pairs(base.spec) do src.fields[v[1]]=base.fields[v[1]] end
+    src.unitQuery=base.unitQuery
+    for path,meta in pairs(base.entryFields or {}) do src.fields[fieldName(path)]={meta[1],meta[2] or P.unitOf(path,meta[1]),meta[3]} end
+    for name,t in pairs({list="text",entry="int",parent="int",key="text",keyID="int",current="bool"}) do src.fields[name]={t} end
+    if base.generic=="st" then src.fields.reason,src.fields.unit,src.fields.index,src.fields.askedFor={"text"},{"text"},{"int"},{"text"} end
+end)
 -- R4-189: the source of the list entries inside the answers of a query or event ("list:st.<query>")
 function P.genericList(id)
     local base=P.sources[id]
     if not base or not base.generic then return nil end
     local lid=P.LIST..id:sub(#P.RAW+1)
     if P.sources[lid] then return P.sources[lid] end
-    local src={types=base.types,label={base.label[1].." · Einträge",base.label[2].." · entries"},unit="count",fields={},
-        generic=base.generic,genericName=base.genericName,listOf=id,groupKey=base.groupKey,groupLabel=base.groupLabel,
-        unitQuery=base.unitQuery}
-    for _,v in pairs(base.spec) do src.fields[v[1]]=base.fields[v[1]] end
-    for path,meta in pairs(base.entryFields or {}) do src.fields[fieldName(path)]={meta[1],meta[2] or P.unitOf(path,meta[1]),meta[3]} end
-    for name,t in pairs({list="text",entry="int",parent="int",key="text",keyID="int",current="bool"}) do src.fields[name]={t} end
-    if base.generic=="st" then src.fields.reason,src.fields.unit,src.fields.index={"text"},{"text"},{"int"} end
+    local src=setmetatable({types=base.types,unit="count",generic=base.generic,genericName=base.genericName,listOf=id},listFill)
     P.sources[lid]=src
     listsOf[id]=listsOf[id] or {}
     table.insert(listsOf[id],lid)
     P.state.records[lid]=P.state.records[lid] or {}
     P.rawFieldRevision=P.rawFieldRevision+1
     return src
+end
+-- The names of all sources cost about a tenth of a second the first time a list shows them. Once the window is open they
+-- are worked out ahead, about 1 ms per frame, so that opening the library does not stutter.
+function P.nameSources()
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    local now=type(debugprofilestop)=="function" and debugprofilestop
+    if P.naming or not timer or not now then return end
+    P.naming=true
+    local ids,i={},0
+    for id,src in pairs(P.sources) do if src.generic and rawget(src,"label")==nil then ids[#ids+1]=id end end
+    local function tick()
+        local till=P.stopAt(1)
+        repeat
+            i=i+1
+            local src=ids[i] and P.sources[ids[i]]
+            local _=src and src.label
+        until i>=#ids or now()>=till
+        if i<#ids then P.later(tick,"names") else P.naming=nil end
+    end
+    P.later(tick,"names")
 end
 local function inferred(text)
     if text=="true" then return true,"bool" end
@@ -736,8 +806,11 @@ function P.stateRows(f,base,fn)
             local values=cache[a]
             if values==nil then
                 local text=dict[tonumber(a)]
+                -- a running clock (Journal/StateStream.lua, CLOCKS) depends on the time of the row
+                local runs=type(text)=="string" and text:find("\5",1,true)
+                if runs and ns.StateStream then text=ns.StateStream.unclock(text,at) end
                 values=type(text)=="string" and split(text) or {}
-                cache[a]=values
+                if not runs then cache[a]=values end
             end
             fn(name..arg,values,at,REASONS[flag])
         end
@@ -955,6 +1028,12 @@ function genericDecode(src,list,seq,kind,f,at,session,actor)
         local query,ref=nil,nil
         if values==nil and type(f.reason)=="string" then query,ref=f.reason:match("^same:(.+)@(%d+)$") end
         if ref then values=P.sameAnswer(seq,query,tonumber(ref)) end
+        -- a running clock in an answer too long for a block
+        if values and ns.StateStream and ns.StateStream.CLOCKS[src.genericName] then
+            local plain={}
+            for i,text in ipairs(ns.StateStream.join(values)) do plain[i]=ns.StateStream.unclock(text,at) end
+            values=plain
+        end
         local rec=genericRecord(src,list,values,at,seq,session,actor)
         rec.reason=f.reason
         local _,_,_,unit,index,id=genericId(kind,f)
@@ -967,6 +1046,8 @@ function genericDecode(src,list,seq,kind,f,at,session,actor)
                 src.fields.bag,src.fields.slot=src.fields.bag or {"int"},src.fields.slot or {"int"}
             else
                 rec.index=tonumber(index)
+                -- a name, e.g. of an add-on or a setting (before 22.12.2026 those with "_" were sources of their own)
+                if not rec.index then rec.askedFor=index end
             end
         end
         -- R4-189: the newest answer to this very question (function and arguments) is the current state
@@ -1000,8 +1081,16 @@ local COMPUTED={bag_items=true,activity=true,combat_time=true,span_time=true,int
 -- A value that changes whenever the result of a query on this source can change; nil if only the overall
 -- version says so (raw rows, time spans, computed durations, links to other sources).
 function P.stamp(q)
-    if q.joins or q.span or COMPUTED[q.source] or onDemand(q.source) or P.isSpans(q.source) then return nil end
+    if q.joins or q.span or COMPUTED[q.source] or P.isSpans(q.source) then return nil end
     local s=P.state
+    if onDemand(q.source) then
+        -- R4-224: a source read from the journal changes with its own rows; before, every row of any kind had each such
+        -- display worked out again.
+        local src=P.sources[q.source]
+        local seqs=src and not src.meter and q.source~="raw:movement.block" and not SHELF[q.source] and s.rawSeq[feedOf(q.source)]
+        if not seqs then return nil end
+        return s.generation..":"..s.common..":"..K.count(seqs)..":"..tostring(s.rawFrom[q.source])
+    end
     return s.generation..":"..s.common..":"..(s.revision[q.source] or 0)
 end
 
@@ -1022,7 +1111,7 @@ local generation=0
 local function fresh()
     generation=generation+1
     local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
-        xp={},place={},own={},ownGuid={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
+        mailFrom={},mailSent={},mailOrder={},xp={},place={},own={},ownGuid={},duel={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawLast={},nowRows={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
     s.records.combat_time=s.records.combat_intervals
@@ -1039,18 +1128,23 @@ end
 -- readers get a view whose Get answers those rows from the history and every other row from the store.
 local function rows(st)
     local H=ns.WorkspaceHistory
-    local covered=st.base>0 and H and H.through(st.data.stream) or 0
+    -- 22.12.2026: everything the history holds is read from there, also rows still in the game file. The game removes
+    -- those about 20 s after the login, often while the index is being built: before, rows not yet indexed by then were
+    -- missing until the next /reload, and two whole volumes (47 MB) were opened for the rows they refer to.
+    local covered=H and H.through(st.data.stream) or 0
+    -- a history that does not fit this file (see Offload.lua, "mismatch") counts only for rows the file no longer has
+    if covered>st.size or H and H.differs then covered=math.min(covered,st.base) end
     if covered<=0 then return st,0,1 end
     local first=H.first()
     local view=setmetatable({},{__index=st})
     function view:Get(seq,headerOnly,light)
-        if type(seq)=="number" and seq>=first and seq<=st.base and seq<=covered then
+        if type(seq)=="number" and seq>=first and seq<=covered then
             local row,reason,head=H.Get(seq,headerOnly,light)
-            if row or reason then return row,reason,head end
+            if row or reason and seq<=st.base then return row,reason,head end
         end
         return st:Get(seq)
     end
-    local function old(seq) return seq>=first and seq<=st.base and seq<=covered end
+    local function old(seq) return seq>=first and seq<=covered end
     function view:NeedsDecode(seq,full,light)
         if light and old(seq) then return H.NeedsLight(seq) end
         if old(seq) then return H.NeedsDecode(seq,full) end
@@ -1061,7 +1155,7 @@ local function rows(st)
         if old(seq) then return H.Prefetch(seq,pause,full) end
         return st:Prefetch(seq,pause)
     end
-    return view,math.min(covered,st.base),first
+    return view,covered,first
 end
 P.rows=rows
 
@@ -1196,7 +1290,7 @@ readers["combat.kill@1"]=function(seq,f,at,st,session)
     local u=guid and s.units[guid]
     local level=u and u.level or f.npc and s.npcLevels[f.npc]
     local own=s.xp[s.actor or 0]
-    local rec={t=at,seq=seq,npc=f.npc,name=name,map=f.map,x=num(f.x),y=num(f.y),killer=f.killer,signal=f.signal,credit=c,
+    local rec={t=at,seq=seq,npc=f.npc,name=name,map=f.map,x=num(f.x),y=num(f.y),killer=f.killer,signal=f.signal,credit=c,isPlayer=type(guid)=="string" and guid:find("^Player%-")~=nil or false,
         targetLevel=level,levelDiff=level and own and own.level and level-own.level or nil,
         classification=u and u.classification,creatureType=u and u.creatureType}
     if s.lastKill then s.lastKill.lootRows=nil end
@@ -1232,11 +1326,15 @@ end
 -- session with full evidence and without any match stays "unknown".
 P.CAUSES={"merchant","auction","mail","trade","trainer","taxi","quest","loot"}
 P.CLAIM,P.GRACE,P.MODEL=5,3,10
+P.BOUGHT,P.BIDDING=900,3*86400
 local CAUSE_RANK={}
 for i,c in ipairs(P.CAUSES) do CAUSE_RANK[c]=i end
 local RECEIPTS={["loot-money-message"]={1,"loot"},["loot-money-share"]={1,"loot"},["quest-reward"]={1,"quest"},
     ["repair-request"]={-1,"merchant"},["taxi-request"]={-1,"taxi"},["trainer-request"]={-1,"trainer"},
     ["vendor-buyback-added"]={1,"merchant"},["vendor-buyback-request"]={-1,"merchant"}}
+
+local CAUSE_WORD={merchant=true,auction=true,mail=true,trade=true,trainer=true,taxi=true,quest=true,loot=true,["loot-model"]=true,early=true,unknown=true}
+local WHAT={["repair-request"]="repair",["taxi-request"]="flight",["trainer-request"]="training",["vendor-buyback-added"]="sold",["vendor-buyback-request"]="buyback"}
 
 local function trim(list,keep) while #list>keep do table.remove(list,1) end end
 
@@ -1245,13 +1343,30 @@ local function detailed(rec,detail)
     if not detail then return end
     for k,v in pairs(detail) do if rec[k]==nil then rec[k]=v end end
 end
+-- R4-261 (owner 22.12.2026: "könnte man nicht aufschlüsseln wodurch das Geld was durch Mail eingenommen wurde kommt?"):
+-- what a money change was for in one word or name: the item, the quest, the creature, else a word for the kind.
+local function specify(rec)
+    local c,w=rec.cause,rec.what
+    if w and CAUSE_WORD[w] then w=nil end
+    local item=rec.item
+    if type(item)=="string" then item=item:match("|h%[(.-)%]|h") or item~="" and not item:find("|",1,true) and item or nil else item=nil end
+    if c=="quest" then w=rec.questName or w or "reward"
+    elseif c=="loot" or c=="loot-model" then w=rec.target or w
+    elseif c=="auction" then w=item or w or (rec.amount<0 and "bid" or "sale")
+    elseif c=="mail" then w=w or (rec.amount<0 and "sent" or "post")
+    elseif c=="merchant" then w=item or w or (rec.amount<0 and "purchase" or "sold")
+    end
+    rec.what=w or c
+end
+-- Money of a sold auction arrives while the mailbox is open: its receipt knows better than the window.
+local function fits(cause,receipt) return not cause or cause==receipt or cause=="mail" and receipt=="auction" end
 local function claim(at,amount,cause,session,detail)
     local s=P.state
     if type(amount)~="number" or amount==0 then return end
     for _,rec in ipairs(s.pending) do
         if rec.cause=="unknown" and rec.session==session and rec.amount==amount and math.abs(rec.t-at)<=P.CLAIM then
             rec.cause=cause
-            detailed(rec,detail)
+            detailed(rec,detail); specify(rec)
             touch(s)
             return
         end
@@ -1261,8 +1376,10 @@ local function claim(at,amount,cause,session,detail)
         local list=s.records.money
         for i=#list,math.max(1,#list-7),-1 do
             local rec=list[i]
-            if rec.session==session and rec.amount==amount and rec.cause==cause and not rec.detailed and math.abs(rec.t-at)<=P.CLAIM then
-                detailed(rec,detail); rec.detailed=true
+            if rec.session==session and rec.amount==amount and fits(rec.cause,cause) and not rec.detailed and math.abs(rec.t-at)<=P.CLAIM then
+                if rec.cause~=cause then rec.cause,rec.what=cause,nil end
+                if detail.item or detail.questName then rec.what=nil end
+                detailed(rec,detail); rec.detailed=true; specify(rec)
                 touch(s)
                 return
             end
@@ -1285,7 +1402,7 @@ readers["economy.interaction@1"]=function(seq,f,at,_,session)
         trim(s.windows,16)
         -- changes reported shortly before the window closed but after it opened
         for _,rec in ipairs(s.pending) do
-            if rec.session==w.session and (w.kind~="loot" or rec.amount>0) and rec.cause=="unknown" and rec.t>=w.open-1 and rec.t<=at then rec.cause=w.kind; touch(s) end
+            if rec.session==w.session and (w.kind~="loot" or rec.amount>0) and rec.cause=="unknown" and rec.t>=w.open-1 and rec.t<=at then rec.cause=w.kind; specify(rec); touch(s) end
         end
     end
 end
@@ -1299,6 +1416,7 @@ readers["economy.receipt@1"]=function(seq,f,at,_,session)
         if detail.itemID and s.craftedItems[detail.itemID] then detail.crafted=true end
     end
     if f.quest then detail={quest=num(f.quest),questName=s.questNames[f.quest]} end
+    if WHAT[f.kind] then detail=detail or {}; detail.what=WHAT[f.kind] end
     if spec and type(f.amount)=="number" then
         claim(at,spec[1]*f.amount,spec[2],session,detail)
     elseif f.kind=="vendor-purchase-request" and type(f.amount)=="number" then
@@ -1314,14 +1432,32 @@ readers["economy.trade@1"]=function(seq,f,at,_,session)
 end
 readers["economy.mail@1"]=function(seq,f,at,_,session)
     local s=P.state
-    if type(f.amount)=="number" and f.amount>0 then s.mails[seq]=f.amount end
+    if f.state=="visible" then
+        local order=s.mailOrder
+        order[#order+1]=seq
+        if #order>1024 then
+            for i=1,512 do s.mails[order[i]],s.mailFrom[order[i]],s.mailSent[order[i]]=nil,nil,nil end
+            local keep={}
+            for i=513,#order do keep[#keep+1]=order[i] end
+            s.mailOrder=keep
+        end
+        -- a mail lives 30 days, so the rest of its life tells when it was sent
+        if type(f.days)=="number" and f.days<=30 then s.mailSent[seq]={at=at+math.floor((f.days-30)*86400),visit=f.context} end
+    end
+    if type(f.amount)=="number" and f.amount>0 then
+        s.mails[seq]=f.amount
+        s.mailFrom[seq]={what=f.returned and "returned" or f.counterparty and "own" or nil}
+    end
     if (f.state=="take-money-request" or f.state=="take-all-request") and f.basis and s.mails[f.basis] then
         -- Zuordnung 13.12.2026: money from an auction sale invoice is an auction income with the item sold
         local inv=s.invoices[f.basis]
-        if inv and (inv.role=="seller" or inv.role=="seller_temp") then
-            claim(at,s.mails[f.basis],"auction",session,{item=inv.itemName,crafted=inv.itemName and s.craftedNames[inv.itemName] or nil})
+        local from=s.mailFrom[f.basis] or {}
+        local seller=inv and (inv.role=="seller" or inv.role=="seller_temp")
+        if seller or from.sold then
+            local item=seller and inv.itemName or from.item
+            claim(at,s.mails[f.basis],"auction",session,{what="sale",item=item,crafted=item and s.craftedNames[item] or nil})
         else
-            claim(at,s.mails[f.basis],"mail",session)
+            claim(at,s.mails[f.basis],"mail",session,{what=from.what or "post"})
         end
     elseif f.state=="draft" and type(f.amount)=="number" and type(f.postage)=="number" and f.postage>=f.amount then
         P.state.mailDraft={seq=seq,context=f.context,session=session,total=f.postage}
@@ -1337,9 +1473,43 @@ readers["economy.mail@1"]=function(seq,f,at,_,session)
         P.state.mailRequest=nil
     end
 end
-readers["economy.invoice@1"]=function(seq,f)
+-- The invoice of a purchase names the item of an amount paid at the auction house. The same mail is seen again at every
+-- visit, so an invoice only counts when this visit shows more of its kind than already found their payment.
+local function bought(s,f,session)
+    local sent=s.mailSent[f.mail]
+    local price=num(f.bid)
+    if not (sent and price and price>0 and type(f.itemName)=="string" and f.itemName~="") then return end
+    if s.boughtVisit~=sent.visit then s.boughtVisit,s.boughtSeen=sent.visit,{} end
+    local key=f.itemName.."/"..price
+    local shown={}
+    for _,at in ipairs(s.boughtSeen[key] or {}) do if math.abs(at-sent.at)<=P.BOUGHT then shown[#shown+1]=at end end
+    s.boughtSeen[key]=s.boughtSeen[key] or {}
+    table.insert(s.boughtSeen[key],sent.at)
+    local list,found,open=s.records.money,0,nil
+    for i=#list,1,-1 do
+        local rec=list[i]
+        if rec.t<sent.at-P.BIDDING then break end
+        if rec.amount==-price and rec.cause=="auction" then
+            if rec.item==f.itemName and rec.sentAt and math.abs(rec.sentAt-sent.at)<=P.BOUGHT then found=found+1
+            elseif not rec.item and rec.t<=sent.at+P.BOUGHT and not open then open=rec end
+        end
+    end
+    if open and #shown+1>found then
+        open.item,open.sentAt,open.what=f.itemName,sent.at,nil
+        specify(open)
+        touch(s)
+    end
+end
+readers["economy.mailorigin@1"]=function(_,f)
+    local from=P.state.mailFrom[f.mail]
+    if not from then return end
+    from.what=f.notice=="outbid" and "outbid" or from.what or (f.system and "system" or "player")
+    from.item,from.sold=f.itemName,f.notice=="sold" or nil
+end
+readers["economy.invoice@1"]=function(seq,f,_,_,session)
     if f.mail then
         local s=P.state
+        if f.role=="buyer" then bought(s,f,session) end
         if s.invoices[f.mail]==nil then s.invoiceOrder[#s.invoiceOrder+1]=f.mail end
         s.invoices[f.mail]={role=f.role,itemName=type(f.itemName)=="string" and f.itemName or nil}
         while #s.invoiceOrder>256 do s.invoices[table.remove(s.invoiceOrder,1)]=nil end
@@ -1348,7 +1518,9 @@ end
 readers["economy.auction@1"]=function(seq,f,at,_,session)
     local amount=(f.state=="post-request" and f.depositQuote) or (f.state=="bid-request" and f.bid)
         or (f.state=="commodity-quote" and f.buyout)
-    if type(amount)=="number" then claim(at,-amount,"auction",session) end
+    if type(amount)=="number" then
+        claim(at,-amount,"auction",session,{what=f.state=="post-request" and "deposit" or f.state=="bid-request" and "bid" or "purchase",itemID=num(f.itemID)})
+    end
 end
 local lootParts
 local function npcOf(guid)
@@ -1455,8 +1627,31 @@ readers["economy.delta@1"]=function(seq,f,at,_,session)
     end
     local detail
     for i,c in ipairs(s.claims) do
-        if c.session==session and c.amount==d and math.abs(c.t-at)<=P.CLAIM and (not cause or c.cause==cause) then
-            cause=cause or c.cause; detail=c.detail; table.remove(s.claims,i); break
+        if c.session==session and c.amount==d and math.abs(c.t-at)<=P.CLAIM and fits(cause,c.cause) then
+            cause=c.cause; detail=c.detail; table.remove(s.claims,i); break
+        end
+    end
+    -- several mails taken in one go arrive as one amount: the row of receipts that adds up to it names each of them
+    if not detail and d>0 and (not cause or cause=="mail") then
+        local list={}
+        for i,c in ipairs(s.claims) do
+            if c.session==session and c.amount>0 and (c.cause=="mail" or c.cause=="auction") and math.abs(c.t-at)<=P.CLAIM then list[#list+1]=i end
+        end
+        for a=1,#list do
+            local sum=0
+            for b=a,#list do
+                sum=sum+s.claims[list[b]].amount
+                if sum>d then break end
+                if sum==d and b>a then
+                    for i=b,a,-1 do
+                        local c=table.remove(s.claims,list[i])
+                        local rec={t=at,seq=seq,amount=c.amount,income=c.amount,expense=0,trigger=f.trigger,cause=c.cause,session=session}
+                        detailed(rec,c.detail); rec.detailed=true; specify(rec)
+                        push("money",rec)
+                    end
+                    return
+                end
+            end
         end
     end
     if not cause then
@@ -1478,11 +1673,13 @@ readers["economy.delta@1"]=function(seq,f,at,_,session)
             r.npc,r.target,r.targetLevel,r.levelDiff,r.map=part.npc,part.target,part.targetLevel,part.levelDiff,part.map
             if part.pos then r.x,r.y=part.pos.x,part.pos.y end
             linkLootKill(r,part.guid)
+            specify(r)
             push("money",r)
             first=false
         end
         return
     end
+    specify(rec)
     push("money",rec)
     if not cause then
         local pending=s.pending
@@ -1502,6 +1699,7 @@ local function closeSession(previous)
                 for _,at in ipairs(signals) do if math.abs(at-rec.t)<=P.MODEL then near=true; break end end
             end
             rec.cause=near and "loot-model" or "early"
+            specify(rec)
             touch(s)
         end
     end
@@ -1889,7 +2087,12 @@ readers["item.ammo@1"]=function(seq,f,at,_,session)
     local who=s.actor or 0
     local prev=s.ammo[who]
     s.ammo[who]=q
-    local rec={t=at,seq=seq,quantity=q,spent=0,refill=0,moved=0}
+    local item=f.variant and s.variants[f.variant] and s.variants[f.variant].item or nil
+    -- R4-238: another kind of ammunition in the slot is a change, not a shot and not a refill
+    local kind="item"..who
+    if item and s.ammo[kind] and s.ammo[kind]~=item then prev=nil end
+    if item then s.ammo[kind]=item end
+    local rec={t=at,seq=seq,quantity=q,spent=0,refill=0,moved=0,item=item}
     if prev and q<prev then
         local open=false
         for _,w in pairs(s.interactions) do
@@ -2112,6 +2315,16 @@ readers["item.action@1"]=function(seq,f,at)
         push("quest_items",rec)
         return
     end
+    if f.kind=="use" and f.state=="cast-succeeded" then
+        local s=P.state
+        local v=f.variant and s.variants[f.variant] or {}
+        local place=s.place[s.actor or 0]
+        local rec={t=at,seq=seq,item=v.item or num(f.itemID),name=v.name,quality=v.quality,quantity=1,spell=num(f.spell),variantRef=f.variant,
+            map=place and place.map,zone=place and place.zone}
+        indexLoot(rec)
+        push("item_use",rec)
+        return
+    end
     if f.kind~="loot" or f.state~="cleared" then return end
     local s=P.state
     local v=f.variant and s.variants[f.variant] or {}
@@ -2250,21 +2463,108 @@ end
 readers["pvp.objective@1"]=function(seq,f,at)
     push("pvp_objective",{t=at,seq=seq,text=f.text,value=f.value,max=f.max,left=f.left,right=f.right,map=f.map})
 end
-readers["duel.state@1"]=function(seq,f,at)
-    push("duels",{t=at,seq=seq,stage=f.stage,opponent=f.opponent})
+-- R4-238: WoW Forever writes first name and surname in its messages, UnitName("player") gives the first name alone.
+-- Before, no duel won or lost and no own roll was ever recognised there.
+function P.isMe(me,name)
+    if type(me)~="string" or type(name)~="string" or me=="" then return false end
+    if name==me then return true end
+    local after=name:sub(1,#me)==me and name:sub(#me+1,#me+1)
+    return after==" " or after=="-"
 end
+-- A duel begins with the countdown of the client. It ended without a result when no winner is named within a few
+-- seconds; a request that was turned down never began and gets no result at all.
+P.DUEL_LAG=5
+readers["duel.state@1"]=function(seq,f,at)
+    local s=P.state
+    local rec={t=at,seq=seq,stage=f.stage,opponent=f.opponent}
+    local who=s.actor or 0
+    local d=s.duel[who]
+    if f.stage=="requested" then s.duel[who]={opponent=f.opponent}
+    elseif f.stage=="finished" and d then
+        if d.start and not d.result then
+            rec.result,rec.seconds="none",math.max(0,at-d.start)
+            rec.opponent=rec.opponent or d.opponent
+            d.open=rec
+        end
+        d.start=nil
+    end
+    push("duels",rec)
+end
+-- R4-238: LOOT_ROLL_* lines. A choice, the number rolled and the win arrive as separate lines with the same roll number;
+-- they become one row per roll and player. Older rows kept the roll number as "roll".
+local ROLL_CHOICE={NEED="need",GREED="greed",PASSED="pass",DISENCHANT="disenchant",ROLLED_NEED="need",ROLLED_GREED="greed",ROLLED_DE="disenchant",
+    WON_NO_SPAM_NEED="need",WON_NO_SPAM_GREED="greed",WON_NO_SPAM_DE="disenchant"}
+local LINK_QUALITY={["9d9d9d"]=0,ffffff=1,["1eff00"]=2,["0070dd"]=3,a335ee=4,ff8000=5}
+P.ROLL_SECONDS=300
+local function lootRoll(seq,f,at)
+    local what=type(f.kind)=="string" and f.kind:match("^LOOT_ROLL_(.+)$")
+    if not what or what=="ALL_PASSED" then return end
+    local s=P.state
+    local own=what:match("_SELF$")~=nil or what=="YOU_WON"
+    what=what:gsub("_SELF$","")
+    local me=s.own[s.actor]
+    local player=not own and type(f.player)=="string" and f.player or nil
+    if player and P.isMe(me,player) then own=true end
+    if own then player=me end
+    local link=type(f.item)=="string" and f.item or ""
+    local item=num(f.itemID) or tonumber(link:match("|Hitem:(%d+)"))
+    local id,rolled=num(f.rollID),num(f.roll)
+    if rolled and rolled>1000 then id,rolled=id or rolled,nil end
+    if not (player or own) or not (item or id) then return end
+    local list=s.records.rolls
+    local rec
+    for i=#list,math.max(1,#list-400),-1 do
+        local r=list[i]
+        if at-r.t>P.ROLL_SECONDS then break end
+        if r.player==player and r.own==own and r.actor==s.actor then
+            if id and r.rollID==id or not (id and r.rollID) and r.item==item and not r.won then rec=r; break end
+        end
+    end
+    if not rec then
+        local quality=tonumber(link:match("|cnIQ(%d)")) or LINK_QUALITY[(link:match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
+        rec={t=at,seq=seq,rollID=id,item=item,quality=quality,player=player,own=own,won=false}
+        push("rolls",rec)
+    else touch(s) end
+    rec.rollChoice=ROLL_CHOICE[what] or rec.rollChoice
+    rec.rolled=rolled or rec.rolled
+    if what:find("WON",1,true) then rec.won=true end
+end
+readers["loot.message@1"],readers["loot.message@2"],readers["loot.message@3"]=lootRoll,lootRoll,lootRoll
 -- DUEL_WINNER, DUEL_WINNER_KNOCKOUT, DUEL_WINNER_RETREAT: values = winner, loser
 local DUEL_FORMATS={DUEL_WINNER="win",DUEL_WINNER_KNOCKOUT="knockout",DUEL_WINNER_RETREAT="retreat"}
 readers["game.notice@2"]=function(seq,f,at)
-    local how=DUEL_FORMATS[f.format]
     local v=f.values
+    if f.format=="DUEL_COUNTDOWN" and type(v)=="table" and tonumber(v[1]) then
+        local who=P.state.actor or 0
+        local d=P.state.duel[who]
+        if not d or d.result or d.open then d={opponent=d and not (d.result or d.open) and d.opponent or nil}; P.state.duel[who]=d end
+        d.start=at+tonumber(v[1])
+        return
+    end
+    local how=DUEL_FORMATS[f.format]
     if not how or type(v)~="table" then return end
+    -- the names stand in the order of the line; the client may name the loser first ("%2$s has fled from %1$s")
+    local format=_G[f.format]
+    if type(format)=="string" and (format:find("%2$s",1,true) or 1e9)<(format:find("%1$s",1,true) or 0) then v={v[2],v[1]} end
     local me=P.state.own[P.state.actor]
     local result,opponent="unknown",nil
-    if me and v[1]==me then result,opponent="won",v[2]
-    elseif me and v[2]==me then result,opponent=how=="retreat" and "fled" or "lost",v[1] end
+    if P.isMe(me,v[1]) then result,opponent="won",v[2]
+    elseif P.isMe(me,v[2]) then result,opponent=how=="retreat" and "fled" or "lost",v[1] end
     if result=="unknown" then return end -- someone else's duel nearby
-    push("duels",{t=at,seq=seq,stage="result",opponent=opponent,result=result})
+    local who=P.state.actor or 0
+    local d=P.state.duel[who]
+    local seconds
+    if d then
+        seconds=d.start and math.max(0,at-d.start) or nil
+        if d.open and at-d.open.t<=P.DUEL_LAG then
+            -- the winner was named after the end: that end has its result after all
+            seconds=d.open.seconds
+            d.open.result,d.open.seconds=nil,nil
+            touch(P.state)
+        end
+    end
+    P.state.duel[who]={result=true}
+    push("duels",{t=at,seq=seq,stage="result",opponent=opponent,result=result,seconds=seconds})
 end
 readers["player.xp@1"]=function(seq,f,at)
     local s=P.state
@@ -2367,12 +2667,16 @@ end
 -- Taxi flights, missing positions and jumps over 200 yards between two rows (portals, teleports) do not count.
 -- R4-43: jumps are the moments the client starts reporting "falling" on foot (not flying, swimming or on a
 -- taxi). Falling off a ledge counts too; the client does not tell a jump apart.
+-- R4-87: a jump on level ground lasts up to about one second (measured 22.12.2026: 397 of 467 episodes); from
+-- LONG_FALL on it was a ledge, a long way down or a slow fall.
 local TAXI=2^6
+local LONG_FALL=1500
 local function bit(flags,value) return flags%(2*value)>=value end
 local function movementSums(data)
     if type(data)~="string" then return 0,0 end
     local wx,wy,px,py=nil,nil,nil,nil
     local total,jumps,air=0,0,false
+    local airMs,episode,long=0,0,0
     local glideMs,previousGlide,glideMeasured=0,false,false
     for line in data:gmatch("[^;]+") do
         local dt,_,_,dx,dy,_,_,fl=line:match("^([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*)")
@@ -2388,6 +2692,11 @@ local function movementSums(data)
         previousGlide=gliding
         local falling=bit(flags,1) and not bit(flags,2) and not bit(flags,4) and not taxi
         if falling and not air and not gliding then jumps=jumps+1 end
+        if air then
+            local ms=tonumber(dt) or 0
+            airMs=airMs+ms; episode=episode+ms
+            if not falling then if episode>=LONG_FALL then long=long+1 end episode=0 end
+        end
         air=falling
         if dx and dy and wx and wy and not taxi then
             if px then
@@ -2399,7 +2708,8 @@ local function movementSums(data)
             px,py=nil,nil
         end
     end
-    return math.floor(total*10+0.5)/10,jumps,glideMeasured and glideMs/1000 or nil
+    if episode>=LONG_FALL then long=long+1 end
+    return math.floor(total*10+0.5)/10,jumps,glideMeasured and glideMs/1000 or nil,airMs/1000,long
 end
 function P.blockYards(data) return (movementSums(data)) end
 
@@ -2419,7 +2729,7 @@ function P.blockJumps(data) local _,jumps=movementSums(data); return jumps end
 local function block(seq,f,at,_,session)
     local place=P.state.place[P.state.actor or 0]
     local rec={t=at,seq=seq,map=f.map,zone=place and place.zone,samples=f.samples or 0,session=session,trackDay=f.trackDay}
-    if not f.trackDay then rec.yards,rec.jumps,rec.glideSeconds=movementSums(f.data) else P.state.trackRange=nil end
+    if not f.trackDay then rec.yards,rec.jumps,rec.glideSeconds,rec.airSeconds,rec.longFalls=movementSums(f.data) else P.state.trackRange=nil end
     push("movement",rec)
     P.lastMovement=rec
 end
@@ -2471,6 +2781,13 @@ end
 -- shows them (R4-225).
 local function headerOnly(kind) return not readers[kind] and not GENERIC[kind] and kind~="chat.message@1" end
 P.headerOnly=headerOnly
+-- Rows whose values nobody keeps while the index is being built: queries and events without a reader of their own.
+local PASSING={}
+function P.passing(kind)
+    local v=PASSING[kind]
+    if v==nil then v=GENERIC[kind]~=nil and not readers[kind]; PASSING[kind]=v end
+    return v
+end
 local ONE,NONE={false},{}
 local sessionKind=setmetatable({},{__index=function(t,kind) local v=kind:sub(1,8)=="session."; t[kind]=v; return v end})
 local function index(seq,kind,fields,at,session,st,actor)
@@ -2528,8 +2845,10 @@ local function index(seq,kind,fields,at,session,st,actor)
     end
     if rid then
         local seqs=s.rawSeq[rid]
-        if not seqs then seqs={}; s.rawSeq[rid]=seqs; s.rawFirst[rid]=at end
+        if not seqs then seqs={}; s.rawSeq[rid]=seqs; s.rawFirst[rid]=at; s.rawLast[rid]={} end
         K.add(seqs,seq)
+        s.rawLast[rid][actor or 0]=seq
+        if s.ready and fields and not s.building then P.keepCurrent(rid,actor or 0,seq,at,session,fields) end
         local list=s.rawRec[rid]
         if list then list[#list+1]=rawRecord(seq,fields,at,session,actor,P.sources[rid]) end
         for _,lid in ipairs(listsOf[rid] or NONE) do
@@ -2558,7 +2877,7 @@ end
 -- Live rows from Runtime:Emit. Ignored until the first build ran (it then catches up).
 function P.add(seq,kind,fields,at,session,actor)
     local s=P.state
-    if not s.ready then return end
+    if not s.ready or s.frozen then return end
     if seq~=s.upto+1 then
         -- R4-148 a: a row was missed (it failed or came in between). Before, every later row was ignored
         -- until the next /reload; now the index catches up on the next frame.
@@ -2630,20 +2949,63 @@ P.STALL_SECONDS=5
 -- R4-224 (21.12.2026, "die elemente sollten so schnell es geht laden"): up to 3 instead of 2 ms on a fast frame; a
 -- frame of the game itself plus OmniView's share still stays within FRAME_AIM
 -- R4-224 (21.12.2026, dev7: "die elemente laden immernoch genauso langsam", "performance muss trotzdem besser werden"):
--- while the character stands still (usual after /reload) up to FRAME_STILL; walking keeps FRAME_MAX. Always within
--- FRAME_AIM together with the game's own time of the frame, so the frame rate stays at 60 or above.
-P.FRAME_MIN,P.FRAME_MAX,P.FRAME_AIM,P.COMBAT_MS,P.FRAME_STILL=0.5,3,1000/60,0.5,8
-function P.still()
-    if type(GetUnitSpeed)~="function" then return false end
-    local ok,speed=pcall(GetUnitSpeed,"player")
-    return ok and speed==0
-end
+-- 22.12.2026 (owner, picture with 61 %: "die cpu immernoch stark belastet"): the game's figure is OmniView's share of
+-- the last 60 frames. Loading took up to 10 ms of a frame, and every loading job took its own few milliseconds on
+-- top. All of them now wait in one queue (P.later) and share one budget: SHARE of the frame, SHARE_OPEN while the
+-- window is open and somebody waits for it, minus what OmniView already used in this frame.
+P.FRAME_MIN,P.FRAME_MAX,P.FRAME_AIM,P.COMBAT_MS=0.5,3,1000/60,0.5
+P.SHARE,P.SHARE_OPEN,P.FRAME_OPEN,P.FLOOR=0.25,0.5,6,0.06
 function P.frameMs(gap,used)
     if type(InCombatLockdown)=="function" and InCombatLockdown() then return P.COMBAT_MS end
     if not gap or not used or gap>250 then return P.FRAME_MIN end
-    local gameTime=math.max(0,gap-used)
-    local most=P.still() and P.FRAME_STILL or P.FRAME_MAX
-    return math.max(P.FRAME_MIN,math.min(most,P.FRAME_AIM-gameTime))
+    local game=math.max(0,gap-used)
+    local S=ns.UI and ns.UI.Standalone
+    local open=S and S.IsShown and S.IsShown()
+    local share=open and P.SHARE_OPEN or P.SHARE
+    local most=math.min(open and P.FRAME_OPEN or P.FRAME_MAX,game*share/(1-share),P.FRAME_AIM-game)
+    -- a computer that never reaches 60 frames still gets on: a small part of its long frames
+    most=math.max(most,math.min(2,game*P.FLOOR))
+    local E=ns.Economy
+    return math.max(P.FRAME_MIN,most-(E and E.frameLoad and E.frameLoad() or 0)/1000)
+end
+-- The queue: P.later(step,name) runs step once in one of the next frames. A step works until P.stopAt() and queues
+-- itself again when something is left; the others get their turn first. Needs C_Timer and debugprofilestop.
+local queue,sliceEnd,pumpedBy,pumpAt,pumpUsed={},nil,nil,nil,nil
+function P.stopAt(ms) return sliceEnd or debugprofilestop()+(ms or 1) end
+local function pump()
+    pumpedBy=nil
+    if type(debugprofilestop)~="function" then      -- no clock: every waiting step once
+        for _=1,#queue do table.remove(queue,1)[1]() end
+        if #queue>0 then P.wake() end
+        return
+    end
+    local begin=debugprofilestop()
+    local stop=begin+P.frameMs(pumpAt and begin-pumpAt,pumpUsed)
+    pumpAt=begin
+    local E=ns.Economy
+    local at=begin
+    for _=1,#queue do
+        local job=table.remove(queue,1)
+        sliceEnd=stop
+        local ok,err=pcall(job[1])
+        sliceEnd=nil
+        local t=debugprofilestop()
+        if E and E.tally then E.tally("load:"..job[2],math.floor((t-at)*1000)) end
+        at=t
+        if not ok and geterrorhandler then geterrorhandler()(err) end
+        if at>=stop then break end
+    end
+    pumpUsed=at-begin
+    if E and E.cost then E.cost("loading",begin,at) end
+    if #queue>0 then P.wake() end
+end
+function P.wake()
+    local after=C_Timer and C_Timer.After
+    if after and pumpedBy~=after then pumpedBy=after; after(0,pump) end
+end
+function P.later(step,name)
+    queue[#queue+1]={step,name or "other"}
+    if not sliceEnd then P.wake() end
 end
 -- How much of the rows is read, 0..1 (nil: not building). Until the first row it is 0.
 function P.progress()
@@ -2671,7 +3033,7 @@ function P.ensure()
     if not st then return false end
     if s.stream~=st.data.stream then P.state=fresh(); s=P.state; s.stream=st.data.stream end
     P.syncRaw(st)
-    if s.ready and s.upto>=st.size then return true end
+    if s.ready and (s.upto>=st.size or s.frozen) then return true end
     local clockNow=type(GetTime)=="function" and GetTime() or nil
     if s.building then
         -- R4-148 a: a build whose frame chain ended (error in a frame, lost timer) restarts after a few seconds
@@ -2686,6 +3048,22 @@ function P.ensure()
     local started=type(debugprofilestop)=="function" and debugprofilestop() or nil
     local src,covered,first=rows(st)
     s.view=src
+    -- R4-225: the index of the last session is opened and only the rows after it are read (Workspace/Snapshot.lua)
+    local Kept=ns.WorkspaceSnapshot
+    if Kept and s.upto==0 and not s.snapshotTried and not s.refsDone then
+        s.snapshotTried=true
+        local kept=Kept.usable(st,src,covered,first)
+        if kept then
+            P.watch(C_Timer and C_Timer.After and true)
+            local reading
+            Kept.restore(s,kept,function()
+                if P.state~=s or s.buildId~=buildId then return end
+                s.building,reading=false,true
+                P.ensure()
+            end)
+            return reading and s.ready or false
+        end
+    end
     if s.upto<st.base and s.upto>=covered then s.upto=st.base end
     -- only the newest parts of a long history are loaded (see Workspace/History.lua)
     if s.upto<first-1 then s.upto=first-1 end
@@ -2697,6 +3075,7 @@ function P.ensure()
     if light then ns.WorkspaceHistory.light(headerOnly) end
     s.refs=first>1 and not s.refsDone and (s.refs or 1) or nil
     P.watch(timer and true)
+    if timer then P.keepTidy() end
     local step
     local function work()
         local cur=store()
@@ -2705,14 +3084,14 @@ function P.ensure()
         while s.refs do
             local list=ns.WorkspaceHistory.refs(s.refs)
             if list then indexRefs(list,first); s.refs=s.refs+1 else s.refs,s.refsDone=nil,true end
-            if list and timer then timer(0,step); return end
+            if list and timer then P.later(step,"index"); return end
         end
         -- 14.12.2026 (real session: 30 s of low frame rate after login): with a clock the batch ends after
         -- FRAME_MS per frame instead of after a fixed 400 rows (packed rows cost far more than plain ones).
         local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
         local begin=clock and clock()
-        if begin then s.budget=P.frameMs(s.lastBegin and begin-s.lastBegin,s.lastUsed); s.lastBegin=begin end
-        local function again() s.lastUsed=begin and clock()-begin; timer(0,step) end
+        if begin then s.budget=P.stopAt()-begin end
+        local function again() P.later(step,"index") end
         local stop=clock and st.size or math.min(st.size,s.upto+P.BATCH)
         -- 14.12.2026: the next packed segment is decoded over several frames first (see Store:Prefetch)
         if clock and s.decoder then
@@ -2747,10 +3126,10 @@ function P.ensure()
             if begin and pass>1 and clock()-begin>=s.budget then break end
             if seq>opened then
                 if not prefetch(seq) then break end
-                if light and seq<=covered and seq<=st.base then
+                if light and seq<=covered then
                     local last
                     heads,before,last,schemas=H.lightSegment(seq)
-                    if heads then opened=math.min(last,covered,st.base) end
+                    if heads then opened=math.min(last,covered) end
                 end
             end
             if seq<=opened then
@@ -2766,7 +3145,7 @@ function P.ensure()
             local row,_,head=src:Get(seq,true,light)
             -- Format 4 kept only the header of bag samples. The batch reader needs the slot arrays.
             if not head and row and row.type=="item.sample@1" and row.fields.scope==nil
-                and light and seq<=covered and seq<=st.base and H.needsBagDetails(seq) then
+                and light and seq<=covered and H.needsBagDetails(seq) then
                 if not prefetch(seq,true) then break end
                 local reason
                 row,reason=src:Get(seq)
@@ -2787,6 +3166,7 @@ function P.ensure()
         end
         if s.upto<st.size then
             if timer then again() else step() end
+        elseif P.fillCurrent() and timer then again()
         else
             s.building=false; s.ready=true
             if covered>0 and ns.WorkspaceHistory then
@@ -2795,7 +3175,8 @@ function P.ensure()
             end
             if st.ForgetCache then st:ForgetCache() end
             if started then P.buildMs=math.floor(debugprofilestop()-started) end
-            if timer then P.tidy() end
+            local function rest() if timer then P.tidy() end; if s.upto<st.size then P.ensure() end end
+            if Kept and not s.keptOnce then s.keptOnce=true; Kept.keep(s,st,src,covered,first,rest) else rest() end
             if ns.Diag then ns.Diag.info("provider","index ready upto=%d kills=%d money=%d ms=%s",s.upto,
                 #s.records.kills,#s.records.money,tostring(P.buildMs)) end
         end
@@ -2885,39 +3266,88 @@ end
 -- through memory and keeps about a tenth. The game clears the rest only much later, so the add-on list showed it as
 -- OmniView's memory. After the build, and once the maps have loaded, OmniView finishes two collection cycles in
 -- small steps of about TIDY_MS per frame (never in combat). Nothing is removed that is still in use.
+-- 22.12.2026: once was not enough. The game's own readings show 283 to 388 MB after a while with about 120 MB in use,
+-- and 294 MB in the seconds around the build. OmniView therefore looks every TIDY_LOOK seconds, from the start of the
+-- build on, and finishes a cycle once TIDY_GROW MB have piled up since the last one: at most every TIDY_REST seconds
+-- afterwards, while building as soon as TIDY_BUILD MB are reached and with TIDY_BUILD_MS per frame.
 P.TIDY_MS,P.TIDY_DELAY,P.TIDY_MAX,P.TIDY_CYCLES=1,5,120,2
-function P.tidy()
+P.TIDY_LOOK,P.TIDY_GROW,P.TIDY_REST,P.TIDY_LOGS=2,30,10,10
+P.TIDY_BUILD,P.TIDY_BUILD_MS,P.TIDY_KB=40,2,64
+local function collect(cycles,delay,finished)
     local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
     local now=type(debugprofilestop)=="function" and debugprofilestop
-    if P.tidying or P.tidied or not timer or not now or type(collectgarbage)~="function" then return end
-    local t={kb=16,steps=0,ms=0,maxMs=0,cycles=0,start=heap()}
+    if P.tidying or P.noTidy or not timer or not now or type(collectgarbage)~="function" then return false end
+    local t={kb=P.TIDY_KB,steps=0,ms=0,maxMs=0,cycles=0,start=heap()}
     P.tidying=t
     local function tick()
         if P.tidying~=t then return end
-        local trail=P.state and P.state.trail
-        if type(InCombatLockdown)=="function" and InCombatLockdown() or trail and trail.running then timer(0.5,tick); return end
+        if type(InCombatLockdown)=="function" and InCombatLockdown() then timer(0.5,tick); return end
         t.at=t.at or now()
         local a=now()
-        local ok,done=pcall(collectgarbage,"step",t.kb)
-        local d=now()-a
-        t.steps,t.ms=t.steps+1,t.ms+d
+        local most=P.state and P.state.building and P.TIDY_BUILD_MS or P.TIDY_MS
+        most=math.min(most,P.stopAt(most)-a)
+        -- many small steps until the share of this frame is used up: one big step cannot be stopped half way
+        local ok,done,d
+        repeat
+            ok,done=pcall(collectgarbage,"step",t.kb)
+            t.steps=t.steps+1
+            if not ok then P.tidying,P.noTidy=nil,true; return end
+            if done then t.cycles=t.cycles+1 end
+            d=now()-a
+        until done or d>=most
+        t.ms=t.ms+d
         if d>t.maxMs then t.maxMs=d end
-        if not ok then P.tidying,P.tidied=nil,true; return end
-        if done then t.cycles=t.cycles+1 end
-        if d>P.TIDY_MS*1.5 and t.kb>1 then t.kb=math.max(1,math.floor(t.kb/2))
-        elseif d<P.TIDY_MS*0.5 and t.kb<4096 then t.kb=t.kb*2 end
-        if t.cycles>=P.TIDY_CYCLES or now()-t.at>P.TIDY_MAX*1000 then
-            if ns.Diag then
-                ns.Diag.info("provider","tidy cycles=%d steps=%d ms=%.0f stepMax=%.1f | MB before=%.0f after=%.0f",
-                    t.cycles,t.steps,t.ms,t.maxMs,t.start/1024,heap()/1024)
-            end
-            P.lastTidy,P.tidying,P.tidied=t,nil,true
-            P.weigh()
+        if t.cycles>=cycles or now()-t.at>P.TIDY_MAX*1000 then
+            P.lastTidy,P.tidying=t,nil
+            t.stop=heap()
+            finished(t)
             return
         end
-        timer(0,tick)
+        P.later(tick,"tidy")
     end
-    timer(P.TIDY_DELAY,tick)
+    timer(delay,function() P.later(tick,"tidy") end)
+    return true
+end
+-- One look at a time for the whole session.
+function P.keepTidy()
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    local now=type(debugprofilestop)=="function" and debugprofilestop
+    if P.looking or not timer or not now then return end
+    P.looking=true
+    local base,rested=heap(),now()
+    local function look()
+        if P.noTidy then P.looking=nil; return end
+        local building=P.state and P.state.building
+        if not P.tidying then
+            local last=P.lastTidy
+            if last and last~=P.seenTidy then P.seenTidy,base,rested=last,last.stop,now() end
+            local kb=heap()
+            if kb<base then base=kb end
+            if building and kb-base>=P.TIDY_BUILD*1024 or not building and kb-base>=P.TIDY_GROW*1024 and now()-rested>=P.TIDY_REST*1000 then
+                collect(1,0,function(t)
+                    P.tidies=(P.tidies or 0)+1
+                    P.tidyMs,P.tidyMax=(P.tidyMs or 0)+t.ms,math.max(P.tidyMax or 0,t.maxMs)
+                end)
+            end
+        end
+        timer(building and 0.25 or P.TIDY_LOOK,look)
+    end
+    timer(0.25,look)
+end
+-- After the build: two whole cycles, then the sizes of the parts once.
+function P.tidy()
+    if P.tidied then return end
+    local timer=C_Timer and type(C_Timer.After)=="function" and C_Timer.After
+    if not timer or P.noTidy then return end
+    if P.tidying then timer(0.5,P.tidy); return end
+    collect(P.TIDY_CYCLES,P.TIDY_DELAY,function(t)
+        P.tidied=true
+        if ns.Diag then
+            ns.Diag.info("provider","tidy cycles=%d steps=%d ms=%.0f stepMax=%.1f | MB before=%.0f after=%.0f | while building %d times, %.0f ms, stepMax=%.1f",
+                t.cycles,t.steps,t.ms,t.maxMs,t.start/1024,t.stop/1024,P.tidies or 0,P.tidyMs or 0,P.tidyMax or 0)
+        end
+        P.weigh()
+    end)
 end
 
 -- R4-224 (21.12.2026): the game shows 341 MB for OmniView where a copy on the PC keeps about 106 MB. Once per session,
@@ -2967,9 +3397,9 @@ function P.weigh()
         end
     end)
     local function tick()
-        till=now()+P.WEIGH_MS
+        till=math.min(now()+P.WEIGH_MS,P.stopAt(P.WEIGH_MS))
         local ok,err=coroutine.resume(worker)
-        if ok and coroutine.status(worker)~="dead" then timer(0,tick); return end
+        if ok and coroutine.status(worker)~="dead" then P.later(tick,"weigh"); return end
         seen=nil
         if not ok then if ns.Diag then ns.Diag.error("provider","weigh: %s",tostring(err):sub(1,160)) end return end
         table.sort(parts,function(a,b) return a[2]>b[2] end)
@@ -2981,10 +3411,11 @@ function P.weigh()
         P.lastWeigh=parts
         if ns.Diag then ns.Diag.info("provider","memory parts MB total=%.0f | %s",total/1048576,table.concat(out,", ")) end
     end
-    timer(0,tick)
+    P.later(tick,"weigh")
 end
 
 function P.reset() P.state=fresh() end
+P.inside={combo=combo,genericSource=genericSource,rawSource=rawSource}      -- for Workspace/Snapshot.lua
 
 -- Coverage of a source for [from,to]: status ok | partial | archived | off | empty | indexing
 local RAW_TRACK="raw:movement.block"
@@ -3003,12 +3434,12 @@ function movementRows(s,from,to,untilAt)
     local missing,failed=false,{}
     local timer=s.ready and C_Timer and type(C_Timer.After)=="function" and C_Timer.After
     local clock=timer and type(debugprofilestop)=="function" and debugprofilestop
-    local stop=clock and (untilAt or clock()+2*P.FRAME_MS)
+    local stop=clock and (untilAt or P.stopAt())
     for _,r in ipairs(s.records.movement) do
         if r.trackDay and not r.yards and inRange(r,from,to) then
             local data=not failed[r.trackDay] and ns.WorkspaceHistory.track(r.trackDay,r.seq)
             if data then
-                r.yards,r.jumps,r.glideSeconds=movementSums(data)
+                r.yards,r.jumps,r.glideSeconds,r.airSeconds,r.longFalls=movementSums(data)
                 s.trackNew=true
                 if stop and clock()>=stop then
                     local job=s.trackJob
@@ -3017,10 +3448,10 @@ function movementRows(s,from,to,untilAt)
                         s.trackJob=job
                         local function tick()
                             if P.state~=s then return end
-                            local _,_,busy=movementRows(s,job.from,job.to,clock()+P.FRAME_MS)
-                            if busy then timer(0,tick) else s.trackJob=nil; P.touch() end
+                            local _,_,busy=movementRows(s,job.from,job.to,P.stopAt())
+                            if busy then P.later(tick,"movement") else s.trackJob=nil; P.touch() end
                         end
-                        timer(0,tick)
+                        P.later(tick,"movement")
                     else
                         -- a second element with another period joins the running work
                         if not from or job.from and from<job.from then job.from=from end
@@ -3094,7 +3525,7 @@ local function rawRows(id,from)
     end)
     local function step()
         if P.state~=s or s.rawJobs[id]~=job then return true end
-        job.deadline=clock and clock()+P.FRAME_MS
+        job.deadline=clock and P.stopAt()
         local ok,err=coroutine.resume(worker)
         if ok and coroutine.status(worker)~="dead" then return false end
         s.rawJobs[id]=nil
@@ -3109,10 +3540,106 @@ local function rawRows(id,from)
     end
     if step() then return s.rawRec[id] or {},false end
     local function tick()
-        if not step() then timer(0,tick) elseif P.state==s then P.touch() end
+        if not step() then if clock then P.later(tick,"rows") else timer(0,tick) end elseif P.state==s then P.touch() end
     end
-    timer(0,tick)
+    if clock then P.later(tick,"rows") else timer(0,tick) end
     return list or {},true
+end
+
+-- R4-224: "the latest value" needs the newest rows only. One such number over "everything" opened a history package of
+-- 23 MB, which the game never unloads. Returns the time from which the newest part of a raw source's rows lies; every
+-- row not older than that is found by reading from there. nil: no shorter way.
+function P.recentFrom(id)
+    local s,src=P.state,P.sources[id]
+    if not src or not P.isRaw(id) or src.meter or src.listOf or id==RAW_TRACK or SHELF[id] then return end
+    if s.rawRec[id] and s.rawFrom[id]==0 then return end
+    local list=s.rawSeq[feedOf(id)]
+    local seq=list and (list[#list-7] or list.blocks and list.starts[#list.blocks] or list[1])
+    local before=seq and s.segLast[math.floor(seq/P.PART)-1]
+    return before and before+1 or nil
+end
+
+-- R4-224: what is current of a list (Entries.lua, field "current") is the newest row of every character, e.g. the
+-- instance lockouts of all of them. Of an alt that row lies far back, so short ones are kept here.
+P.NOW_ENTRIES,P.NOW_TEXT=60,3000
+local function nowable(rid)
+    local id=(listsOf[rid] or NONE)[1]
+    local src=id and P.sources[id]
+    return src and src.entries and not src.entries.key and not src.fields.part or false
+end
+local function shortCopy(fields)
+    local copy,n,size={},0,0
+    for k,v in pairs(fields) do
+        if type(v)=="table" then
+            local list={}
+            for i,x in pairs(v) do
+                if type(x)=="table" then return end
+                n=n+1; size=size+(type(x)=="string" and #x or 0)
+                if n>P.NOW_ENTRIES or size>P.NOW_TEXT then return end
+                list[i]=x
+            end
+            v=list
+        elseif type(v)=="string" then size=size+#v end
+        copy[k]=v
+    end
+    return size<=P.NOW_TEXT and copy or nil
+end
+function P.keepCurrent(rid,actor,seq,at,session,fields)
+    if not nowable(rid) then return end
+    local s=P.state
+    local rows=s.nowRows[rid]
+    if not rows then rows={}; s.nowRows[rid]=rows end
+    rows[actor]={seq=seq,at=at,session=session,fields=shortCopy(fields)}
+end
+-- After the index was built: the newest rows the build did not keep, over several frames. True while some are left.
+function P.fillCurrent()
+    local s=P.state
+    if s.fill==nil then
+        local jobs={}
+        for rid,last in pairs(s.rawLast) do
+            if nowable(rid) then
+                for actor,seq in pairs(last) do
+                    local row=(s.nowRows[rid] or NONE)[actor]
+                    if not row or row.seq~=seq then jobs[#jobs+1]={rid,actor,seq} end
+                end
+            end
+        end
+        if #jobs==0 then return false end
+        table.sort(jobs,function(a,b) return a[3]<b[3] end)
+        local clock=C_Timer and type(C_Timer.After)=="function" and type(debugprofilestop)=="function" and debugprofilestop
+        local function pause() if clock and clock()>=s.fillUntil then coroutine.yield() end end
+        s.fill=coroutine.create(function()
+            local view=s.view or store()
+            for _,job in ipairs(jobs) do
+                while clock and view.NeedsDecode and view:NeedsDecode(job[3],true) do view:Prefetch(job[3],pause,true) end
+                local row=view:Get(job[3])
+                if row and row.fields then P.keepCurrent(job[1],job[2],job[3],row.observedAt,row.session,row.fields) end
+                pause()
+            end
+        end)
+    end
+    s.fillUntil=type(debugprofilestop)=="function" and debugprofilestop()+P.FRAME_MS or 0
+    local ok,err=coroutine.resume(s.fill)
+    if ok and coroutine.status(s.fill)~="dead" then return true end
+    if not ok and ns.Diag then ns.Diag.info("provider","current lists: %s",tostring(err)) end
+    s.fill=nil
+    return false
+end
+-- The records of the current lists of all characters without opening older rows; nil when a long one is among them.
+function P.currentRows(id)
+    local s,src=P.state,P.sources[id]
+    local last=src and src.listOf and s.rawLast[src.listOf]
+    if not last or not nowable(src.listOf) or s.rawRec[id] and s.rawFrom[id]==0 then return end
+    local rows={}
+    for actor,seq in pairs(last) do
+        local row=(s.nowRows[src.listOf] or NONE)[actor]
+        if not row or row.seq~=seq or not row.fields then return end
+        rows[#rows+1]={row=row,actor=actor~=0 and actor or nil}
+    end
+    table.sort(rows,function(a,b) return a.row.seq<b.row.seq end)
+    local out={}
+    for _,r in ipairs(rows) do E.decode(src,out,r.row.seq,r.row.fields,r.row.at,r.row.session,r.actor) end
+    return out
 end
 
 -- R4-224: opened rows nobody asked for in KEEP_OPEN seconds are closed again; they are read anew when needed.
@@ -3126,7 +3653,9 @@ function P.sweep()
     end
 end
 
-function P.coverage(id,from,to)
+-- near: only the rows from there on are read (P.recentFrom), or the records themselves (P.currentRows); from stays
+-- the period asked for
+function P.coverage(id,from,to,near)
     local s=P.state
     local src=P.sources[id]
     if not src then return {status="unknown"} end
@@ -3167,7 +3696,8 @@ function P.coverage(id,from,to)
     local missing=(id=="bag_items" or id=="bag_value") and s.missingBagSamples
     local shelf=SHELF[id] and (s.shelf[id] or {blocks={},tail={}})
     if shelf or onDemand(id) and id~=RAW_TRACK and s.rawSeq[feedOf(id)] then
-        local _,growing=rawRows(id,from)
+        local growing
+        if type(near)~="table" then growing=select(2,rawRows(id,near or from)) end
         if growing then out.status="indexing"; return out end
         missing=s.rawMissing[id]~=nil
     end
@@ -3276,16 +3806,17 @@ local function externalRows(id,s,st,rows,convert)
     local function step()
         if P.state~=s or store()~=st then return end
         local started=clock and clock()
+        local till=started and P.stopAt()
         local stop=timer and math.min(#rows,cursor+P.BATCH-1) or #rows
         while cursor<=stop do
             local x=rows[cursor]
             local rec=type(x)=="table" and convert(x,cursor)
             if rec then list[#list+1]=rec end
             cursor=cursor+1
-            if started and cursor%8==0 and clock()-started>=P.FRAME_MS then break end
+            if started and cursor%8==0 and clock()>=till then break end
         end
         if cursor<=#rows then
-            timer(0,step)
+            if started then P.later(step,"external") else timer(0,step) end
         else
             s.records[id]=list
             s.extPending[id]=nil
@@ -3583,10 +4114,10 @@ P.FIELD_LABELS={
     petDamage={"Schaden der Begleiter","Pet damage"},
     inCombat={"Im Kampf","In combat"},gatherKind={"Sammelart","Kind of gathering"},node={"Vorkommen","Node"},nodeId={"Einzelnes Vorkommen","Single node"},
     bagPlace={"Aufbewahrung","Storage"},pieces={"Stückzahl","Pieces"},usedSlots={"Belegte Plätze","Used slots"},unpriced={"Plätze ohne Preis","Slots without a price"},
-    rested={"Erholt","Rested"},yards={"Strecke (Yards)","Distance (yards)"},jumps={"Fallphasen","Falling episodes"},glideSeconds={"Gleitzeit (Spielsignal)","Gliding time (client signal)"},crafted={"Hergestellt","Crafted"},difficulty={"Schwierigkeit","Difficulty"},
+    rested={"Erholt","Rested"},yards={"Strecke (Yards)","Distance (yards)"},jumps={"Fallphasen","Falling episodes"},longFalls={"Lange Fallphasen (ab 1,5 s)","Long falls (1.5 s or more)"},airSeconds={"Zeit in der Luft","Time in the air"},glideSeconds={"Gleitzeit (Spielsignal)","Gliding time (client signal)"},crafted={"Hergestellt","Crafted"},difficulty={"Schwierigkeit","Difficulty"},
     bag={"Tasche","Bag"},spent={"Verbraucht","Spent"},refill={"Nachgefüllt","Refilled"},moved={"Verschoben","Moved"},values={"Werte","Values"},dict={"Werteliste","Value list"},free={"Frei","Free"},specialFree={"Frei in Spezialtaschen","Free in special bags"},specialTotal={"Plätze in Spezialtaschen","Special bag slots"},bags={"Taschen","Bags"},from={"Von (ms)","From (ms)"},to={"Bis (ms)","To (ms)"},instanceName={"Instanzname","Instance name"},complete={"Abgeschlossen","Complete"},
     balance={"Goldbestand","Gold balance"},actor={"Charakter","Character"},amount={"Betrag","Amount"},auctionValue={"Auktionswert","Auction value"},
-    bound={"Gebunden","Bound"},cause={"Anlass","Cause"},class={"Klasse","Class"},className={"Warenklasse (Text im Spiel)","Item class (game text)"},
+    bound={"Gebunden","Bound"},what={"Wofür genau","What exactly"},system={"Vom Spiel verschickt","Sent by the game"},notice={"Meldung des Auktionshauses","Notice of the auction house"},cause={"Anlass","Cause"},class={"Klasse","Class"},className={"Warenklasse (Text im Spiel)","Item class (game text)"},
     classification={"Einstufung","Classification"},creatureType={"Kreaturtyp","Creature type"},credit={"Gutschrift","Credit"},
     keyState={"Zuordnung zur Taste","Key assignment"},sourceRole={"Art der Quelle","Source type"},targetRole={"Art des Ziels","Target type"},damage={"Schaden","Damage"},pet={"Treffer des Begleiters","Pet hit"},abilityID={"Fähigkeits-ID","Ability ID"},hits={"Treffer","Hits"},
     criticalHits={"Kritische Treffer","Critical hits"},key={"Taste","Key"},command={"Belegter Befehl","Bound command"},
@@ -3611,7 +4142,7 @@ P.FIELD_LABELS={
     matched={"Passender Datensatz","Matching record"},offset={"Zeitabstand","Time offset"},running={"Läuft noch","Still running"},marketValue={"Marktwert","Market value"},max={"Höchstwert","Maximum"},money={"Gold","Money"},name={"Name","Name"},
     fight={"Kampf","Fight"},meterKind={"Messart","Kind of amount"},isPlayer={"Ist ein Spieler","Is a player"},isPet={"Ist ein Begleiter","Is a pet"},
     npc={"Gegner","Creature"},objectId={"Vorkommen","Node"},opponent={"Gegner","Opponent"},points={"Punkte","Points"},
-    priceSource={"Preisquelle","Price source"},progress={"Fortschritt","Progress"},quality={"Seltenheit","Quality"},
+    priceSource={"Preisquelle","Price source"},progress={"Fortschritt","Progress"},goal={"Ziel","Goal"},percent={"Fortschritt (%)","Progress (%)"},reached={"Geschafft am","Reached at"},quality={"Seltenheit","Quality"},
     quantity={"Stück","Pieces"},quest={"Quest","Quest"},questName={"Quest","Quest"},rank={"Rang","Rank"},result={"Ergebnis","Result"},
     right={"Rechts","Right"},role={"Rolle","Role"},samples={"Proben","Samples"},seconds={"Sekunden","Seconds"},
     seq={"Ereignisnummer","Event sequence"},session={"Sitzung","Session"},signal={"Signal","Signal"},slot={"Platz","Slot"},sourceKind={"Beutequelle","Loot source"},
@@ -3635,6 +4166,7 @@ P.FIELD_LABELS={
     mainId={"Haupthand: Verzauberung","Main hand: enchantment"},mainMs={"Haupthand: Restzeit (ms)","Main hand: time left (ms)"},
     off={"Nebenhand verzaubert","Off hand enchanted"},offCharges={"Nebenhand: Aufladungen","Off hand: charges"},
     offId={"Nebenhand: Verzauberung","Off hand: enchantment"},offMs={"Nebenhand: Restzeit (ms)","Off hand: time left (ms)"},
+    rollID={"Würfelnummer","Roll number"},rollChoice={"Entscheidung","Choice"},rolled={"Gewürfelt","Rolled"},won={"Gewonnen","Won"},
     master={"Plündermeister","Master looter"},method={"Beuteverteilung","Loot method"},threshold={"Würfelgrenze (Seltenheit)","Roll threshold (quality)"},
     material={"Schriftträger","Writing material"},missing={"Fehlend","Missing"},new={"Neu","New"},skipped={"Ausgelassen","Skipped"},
     tab={"Reiter","Tab"},
@@ -3677,7 +4209,7 @@ local RAW_LABELS={
     ffa={"Jeder gegen jeden","Free for all"},flag={"Kennzeichen","Flag"},school={"Magieschule","School"},flags={"Zustandsbits","State bits"},format={"Format","Format"},
     fps={"Bilder je Sekunde","Frames per second"},ghost={"Geist","Ghost"},greed={"Gier","Greed"},guidStatus={"GUID-Status","GUID status"},
     gain={"Zuwachs","Gain"},kills={"Siege","Kills"},killerType={"Art des Verursachers","Killer type"},taken={"Erlittener Schaden","Damage taken"},healed={"Geheilt","Healed"},melee={"Nahkampf","Melee"},overkill={"Überschuss","Overkill"},crafted={"Selbst hergestellt","Crafted by you"},have={"Vorhanden","Have"},heartbeat={"Lebenszeichen","Heartbeat"},hk={"Ehrenhafte Siege","Honorable kills"},home={"Heimat","Home"},
-    inKBs={"Eingang (KB/s)","Incoming (KB/s)"},incoming={"Eingehend","Incoming"},index={"Index","Index"},
+    inKBs={"Eingang (KB/s)","Incoming (KB/s)"},incoming={"Eingehend","Incoming"},index={"Index","Index"},askedFor={"Gefragt für","Asked about"},
     instanceName={"Instanzname","Instance name"},instanceType={"Instanzart","Instance type"},interface={"Interface-Version","Interface version"},
     interval={"Intervall","Interval"},itemName={"Gegenstandsname","Item name"},itemsComplete={"Gegenstände vollständig","Items complete"},
     key={"Schlüssel","Key"},kill={"Kill","Kill"},label={"Bezeichnung","Label"},lastSeen={"Zuletzt gesehen","Last seen"},
@@ -3719,7 +4251,7 @@ local RAW_LABELS={
 for k,v in pairs(RAW_LABELS) do if not P.FIELD_LABELS[k] then P.FIELD_LABELS[k]=v end end
 P.RECORD_NOUNS={craft_materials={"Rezeptplätze","Recipe slots"},gather={"Funde","Finds"},bag_value={"Stände","States"},bag_items={"Gegenstände","Items"},ammo={"Änderungen","Changes"},wallet={"Kontostände","Balances"},kills={"Kills","Kills"},money={"Buchungen","Entries"},loot={"Plünderungen","Loots"},xp={"Gutschriften","Gains"},
     xp_kills={"Kills","Kills"},quests={"Ereignisse","Events"},fishing={"Fänge","Catches"},crafts={"Herstellungen","Crafts"},
-    attackers={"Treffer","Hits"},fight_spells={"Zauber","Spells"},fight_stats={"Einträge","Entries"},looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
+    attackers={"Treffer","Hits"},fight_spells={"Zauber","Spells"},fight_stats={"Einträge","Entries"},looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},rolls={"Würfe","Rolls"},item_use={"Benutzungen","Uses"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
 local CHAT_WORDS={say={"Sagen","Say"},yell={"Schreien","Yell"},emote={"Emote","Emote"},text_emote={"Emote (/winken …)","Emote (/wave …)"},
     party={"Gruppe","Party"},party_leader={"Gruppe (Anführer)","Party (leader)"},raid={"Schlachtzug","Raid"},
     raid_leader={"Schlachtzug (Anführer)","Raid (leader)"},raid_warning={"Schlachtzugwarnung","Raid warning"},
@@ -3730,13 +4262,20 @@ local CHAT_WORDS={say={"Sagen","Say"},yell={"Schreien","Yell"},emote={"Emote","E
     ignored={"Ignoriert","Ignored"},channel_notice={"Kanalhinweis","Channel notice"},guild_system={"Gildenmeldung","Guild notice"}}
 local VALUE_WORDS={
     channel=CHAT_WORDS,chatName=CHAT_WORDS,
+    what={sale={"Verkauf im Auktionshaus","Auction sale"},outbid={"Überboten, Gebot zurück","Outbid, bid returned"},returned={"Zurückgekommene Post","Returned mail"},
+        own={"Eigener Charakter","Own character"},player={"Post von Spielern","Mail from players"},system={"Post vom Spiel","Mail from the game"},
+        post={"Andere Post","Other mail"},sent={"Verschickt und Porto","Sent and postage"},repair={"Reparatur","Repair"},flight={"Flug","Flight"},
+        training={"Ausbildung","Training"},sold={"Verkauf an Händler","Sale to a merchant"},buyback={"Rückkauf","Buyback"},purchase={"Einkauf","Purchase"},
+        deposit={"Anzeigengebühr","Auction deposit"},bid={"Gebot oder Sofortkauf","Bid or buyout"},reward={"Belohnung","Reward"}},
     cause={merchant={"Händler","Merchant"},auction={"Auktionshaus","Auction house"},mail={"Post","Mail"},trade={"Handel","Trade"},
         trainer={"Lehrer","Trainer"},taxi={"Flugmeister","Flight master"},loot={"Beute","Loot"},quest={"Questbelohnung","Quest reward"},
-        ["loot-model"]={"Beute (aus Muster erschlossen)","Loot (inferred from pattern)"},early={"Ältere Aufzeichnung ohne Beleg","Older recording without evidence"},
+        ["loot-model"]={"Beute (vermutet)","Loot (presumed)"},early={"Ohne Beleg (älter)","No receipt (older)"},
         unknown={"Unbekannt","Unknown"}},
     meterKind={damage={"Schaden","Damage"},healing={"Heilung","Healing"},absorb={"Absorbiert","Absorbed"},interrupt={"Unterbrechungen","Interrupts"},
         dispel={"Bannungen","Dispels"},taken={"Erlittener Schaden","Damage taken"},avoidable={"Vermeidbarer Schaden","Avoidable damage"},
         death={"Tode","Deaths"},enemy_taken={"Schaden am Gegner","Damage to the enemy"}},
+    result={won={"Gewonnen","Won"},lost={"Verloren","Lost"},fled={"Geflohen","Fled"},none={"ohne Ergebnis","no result"}},
+    rollChoice={need={"Bedarf","Need"},greed={"Gier","Greed"},pass={"Gepasst","Passed"},disenchant={"Entzaubern","Disenchant"}},
     gatherKind={herb={"Kräuter","Herbs"},ore={"Erz und Stein","Ore and stone"},skin={"Gekürschnert","Skinned"},open={"Geöffnet (Truhe, Kiste …)","Opened (chest, box …)"}},
     bagPlace={carried={"Taschen","Bags"},bank={"Bank","Bank"},warband={"Accountbank","Account bank"}},
     sourceKind={creature={"Kreatur","Creature"},object={"Vorkommen","Node"},item={"Behälter","Container"},other={"Sonstige","Other"}},
@@ -3748,6 +4287,8 @@ local VALUE_WORDS={
     classification={normal={"Normal","Normal"},elite={"Elite","Elite"},rare={"Selten","Rare"},rareelite={"Seltene Elite","Rare elite"},
         worldboss={"Weltboss","World boss"},trivial={"Unbedeutend","Trivial"},minus={"Schwach","Minor"}},
 }
+for word,label in pairs(VALUE_WORDS.cause) do VALUE_WORDS.what[word]=VALUE_WORDS.what[word] or label end
+VALUE_WORDS["auras.state"]={added={"neu aktiv","newly active"},changed={"erneuert","renewed"},present={"aktiv","active"},removed={"abgelaufen","ended"}}
 VALUE_WORDS.sourceRole,VALUE_WORDS.targetRole=VALUE_WORDS.killerType,VALUE_WORDS.killerType
 VALUE_WORDS.keyState={one={"Eine Taste","One key"},several={"Mehrere Tasten möglich","Several keys possible"},none={"Keine Taste (Klick, Makro)","No key (click, macro)"}}
 local QUALITY={{"Schlecht","Poor"},{"Gewöhnlich","Common"},{"Selten","Uncommon"},{"Rar","Rare"},{"Episch","Epic"},
@@ -3763,6 +4304,59 @@ local ITEM_CLASS={[0]={"Verbrauchbar","Consumable"},[1]={"Behälter","Container"
 local ITEM_SUBCLASS={["7:5"]={"Stoff","Cloth"},["7:6"]={"Leder","Leather"},["7:7"]={"Metall und Stein","Metal and stone"},
     ["7:8"]={"Fleisch","Meat"},["7:9"]={"Kräuter","Herbs"},["7:10"]={"Elementar","Elemental"},["7:11"]={"Sonstige Handwerkswaren","Other trade goods"},
     ["7:12"]={"Verzauberkunst","Enchanting"},["0:0"]={"Verbrauchbar","Consumable"},["15:0"]={"Plunder","Junk"},["12:0"]={"Quest","Quest"}}
+-- R4-245: the client names item classes in its own language only. These are the names for the other language.
+local ITEM_TYPES={
+    [0]={[1]={"Trank","Potion"},[2]={"Elixier","Elixir"},[3]={"Fläschchen","Flask"},[4]={"Schriftrolle","Scroll"},[5]={"Essen und Trinken","Food and drink"},
+        [6]={"Gegenstandsverbesserung","Item enhancement"},[7]={"Verband","Bandage"},[8]={"Sonstiges","Other"}},
+    [1]={[0]={"Tasche","Bag"},[1]={"Seelentasche","Soul bag"},[2]={"Kräutertasche","Herb bag"},[3]={"Verzauberertasche","Enchanting bag"},[4]={"Ingenieurstasche","Engineering bag"}},
+    [2]={[0]={"Einhandäxte","One-handed axes"},[1]={"Zweihandäxte","Two-handed axes"},[2]={"Bogen","Bows"},[3]={"Schusswaffen","Guns"},[4]={"Einhandstreitkolben","One-handed maces"},
+        [5]={"Zweihandstreitkolben","Two-handed maces"},[6]={"Stangenwaffen","Polearms"},[7]={"Einhandschwerter","One-handed swords"},[8]={"Zweihandschwerter","Two-handed swords"},
+        [10]={"Stäbe","Staves"},[13]={"Faustwaffen","Fist weapons"},[14]={"Verschiedenes","Miscellaneous"},[15]={"Dolche","Daggers"},[16]={"Wurfwaffen","Thrown"},[17]={"Speere","Spears"},
+        [18]={"Armbrüste","Crossbows"},[19]={"Zauberstäbe","Wands"},[20]={"Angelruten","Fishing poles"}},
+    [4]={[0]={"Verschiedenes","Miscellaneous"},[1]={"Stoff","Cloth"},[2]={"Leder","Leather"},[3]={"Schwere Rüstung","Mail"},[4]={"Platte","Plate"},[6]={"Schilde","Shields"},
+        [7]={"Buchbände","Librams"},[8]={"Götzen","Idols"},[9]={"Totems","Totems"}},
+    [5]={[0]={"Reagenz","Reagent"}},
+    [6]={[2]={"Pfeil","Arrow"},[3]={"Kugel","Bullet"}},
+    [7]={[0]={"Handwerkswaren","Trade goods"},[1]={"Teile","Parts"},[2]={"Sprengstoff","Explosives"},[3]={"Geräte","Devices"},[4]={"Juwelenschleifen","Jewelcrafting"}},
+    [9]={[0]={"Buch","Book"},[1]={"Lederverarbeitung","Leatherworking"},[2]={"Schneiderei","Tailoring"},[3]={"Ingenieurskunst","Engineering"},[4]={"Schmiedekunst","Blacksmithing"},
+        [5]={"Kochkunst","Cooking"},[6]={"Alchimie","Alchemy"},[7]={"Erste Hilfe","First aid"},[8]={"Verzauberkunst","Enchanting"},[9]={"Angeln","Fishing"}},
+    [11]={[2]={"Köcher","Quiver"},[3]={"Munitionsbeutel","Ammo pouch"}},
+    [13]={[0]={"Schlüssel","Key"},[1]={"Dietrich","Lockpick"}},
+    [15]={[1]={"Reagenz","Reagent"},[2]={"Haustier","Pet"},[3]={"Feiertag","Holiday"},[4]={"Sonstiges","Other"},[5]={"Reittier","Mount"}}}
+local function clientLang()
+    local code=type(GetLocale)=="function" and tostring(GetLocale()):sub(1,2)
+    return code=="de" and 1 or code=="en" and 2 or 0
+end
+local function typeName(cls,sub,i)
+    local t
+    if sub then t=ITEM_SUBCLASS[cls..":"..sub] or ITEM_TYPES[cls] and ITEM_TYPES[cls][sub] else t=ITEM_CLASS[cls] end
+    if clientLang()==i then return className(cls,sub) or t and t[i] end
+    return t and t[i] or className(cls,sub)
+end
+-- a class name as the client wrote it into a record -> its name in the language of the window
+local typeWords
+local function typeWord(text,field,i)
+    if clientLang()==i then return nil end
+    if not typeWords or typeWords.client~=clientLang() then
+        typeWords={client=clientLang(),className={},subclassName={}}
+        local C=C_Item or {}
+        local function note(kind,cls,sub,t)
+            if t then for l=1,2 do local at=typeWords[kind]; at[t[l]]=at[t[l]] or t end end
+            local ask=sub and (rawget(C,"GetItemSubClassInfo") or GetItemSubClassInfo) or not sub and (rawget(C,"GetItemClassInfo") or GetItemClassInfo)
+            if not t or type(ask)~="function" then return end
+            local ok,name=pcall(ask,cls,sub)
+            if ok and type(name)=="string" and name~="" then typeWords[kind][name]=t end
+        end
+        for cls,t in pairs(ITEM_CLASS) do note("className",cls,nil,t) end
+        for key,t in pairs(ITEM_SUBCLASS) do
+            local c,s=key:match("^(%d+):(%d+)$")
+            note("subclassName",tonumber(c),tonumber(s),t)
+        end
+        for cls,list in pairs(ITEM_TYPES) do for s,t in pairs(list) do note("subclassName",cls,s,t) end end
+    end
+    local t=typeWords[field][text]
+    return t and t[i]
+end
 local PLAYER_CLASS={{"Krieger","Warrior"},{"Paladin","Paladin"},{"Jäger","Hunter"},{"Schurke","Rogue"},{"Priester","Priest"},
     {"Todesritter","Death knight"},{"Schamane","Shaman"},{"Magier","Mage"},{"Hexenmeister","Warlock"},{"Mönch","Monk"},{"Druide","Druid"}}
 -- R4-221: values that point to something with a name. The last part of the client's field name says what it is
@@ -3827,10 +4421,12 @@ function P.unitLabel(unit,v,lang)
     local source,field=tostring(unit):match("^name|(.+)|([^|]+)$")
     return field and P.keyLabel(field,v,lang,source) or nil
 end
+-- R4-238: numbers and marks of the prepared sources that stand for a name (4711 = the sword, "need" = Bedarf)
+local NAMED={item=true,itemID=true,map=true,npc=true,quest=true,lootQuest=true,trackedQuest=true,spell=true,itemClass=true,itemSubclass=true}
 function P.nameUnit(field,source)
     local src=source and P.sources[source]
     local meta=src and src.fields[field]
-    if meta and (meta[3] or P.refOf(field)) and not source:find("|",1,true) then return P.NAME_UNIT..source.."|"..field end
+    if meta and (meta[3] or P.refOf(field) or NAMED[field] and meta[1]=="int" or VALUE_WORDS[field] and meta[1]=="text" or type(field)=="string" and VALUE_WORDS[source.."."..field]) and not source:find("|",1,true) then return P.NAME_UNIT..source.."|"..field end
     if type(field)~="string" then return nil end
     field=field:match("^link%d+%.(.+)$") or field
     if field=="class" or field:find("[cC]lassFilename$") then return "class" end
@@ -3855,20 +4451,20 @@ function P.subclassLabel(cls,sub,lang)
         for key,t in pairs(ITEM_SUBCLASS) do
             local c,su=key:match("^(%d+):(%d+)$")
             if tonumber(su)==sub then
-                local n=className(tonumber(c),sub) or t[i]
+                local n=typeName(tonumber(c),sub,i) or t[i]
                 if not seen[n] then seen[n]=true; names[#names+1]=n end
             end
         end
         for key,n in pairs(P.state and P.state.classNames or {}) do
-            local su=key:match("^%d+:(%d+)$")
+            local c,su=key:match("^(%d+):(%d+)$")
+            if su and n then n=typeName(tonumber(c),tonumber(su),i) or n end
             if n and tonumber(su)==sub and not seen[n] then seen[n]=true; names[#names+1]=n end
         end
         table.sort(names)
         if #names>0 then return table.concat(names," / ") end
         return (i==2 and "Type " or "Warenart ")..tostring(sub)
     end
-    local t=ITEM_SUBCLASS[cls..":"..sub]
-    return className(cls,sub) or (t and t[i]) or ((i==2 and "Type " or "Warenart ")..cls.."/"..sub)
+    return typeName(cls,sub,i) or ((i==2 and "Type " or "Warenart ")..cls.."/"..sub)
 end
 -- a node has no name the add-on may read; it is named after what was looted from it most often
 local function objectLabel(id,i)
@@ -3974,7 +4570,7 @@ function P.keyLabel(field,key,lang,source)
         if text then return text end
     end
     local ref=not P.FIELD_LABELS[field] and P.refOf(field)
-    if ref=="guid" and type(key)=="string" then
+    if (ref=="guid" or field=="guid") and type(key)=="string" then
         local known=P.state.players[key]
         if known and known.name then return known.name end
         local npc=key:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
@@ -3998,7 +4594,7 @@ function P.keyLabel(field,key,lang,source)
     if MOMENT_FIELDS[field] and n and n>10^8 then return (date or os.date)(i==2 and "%Y-%m-%d %H:%M:%S" or "%d.%m.%Y %H:%M:%S",n) end
     if field=="quality" and n and QUALITY[n+1] then return QUALITY[n+1][i] end
     if (field=="levelDiff") and n then return n>0 and "+"..n or tostring(n) end
-    if field=="itemClass" and n then return className(n) or (ITEM_CLASS[n] and ITEM_CLASS[n][i]) or ((i==2 and "Class " or "Warenklasse ")..n) end
+    if field=="itemClass" and n then return typeName(n,nil,i) or ((i==2 and "Class " or "Warenklasse ")..n) end
     if field=="itemSubclass" and n then return P.subclassLabel(nil,n,lang) end
     if field=="actor" and n then
         n=P.character(n)
@@ -4031,8 +4627,15 @@ function P.keyLabel(field,key,lang,source)
         local y,m,d=key:match("^(%d+)%-(%d+)%-(%d+)$")
         if y then return i==2 and string.format("%s/%s",m,d) or string.format("%s.%s.",d,m) end
     end
+    if (field=="className" or field=="subclassName") and type(key)=="string" then return typeWord(key,field,i) or key end
+    -- R4-245: a play session is named by when it began, its number means nothing to anyone
+    if field=="session" and n and P.state then
+        for _,s in ipairs(P.state.sessions or {}) do
+            if s.seq==n and s.start then return (date or os.date)(i==2 and "%m/%d, %H:%M" or "%d.%m., %H:%M",s.start) end
+        end
+    end
     if field=="weekday" and i==2 then return WEEKDAY_EN[key] or tostring(key) end
-    local words=VALUE_WORDS[field]
+    local words=source and type(field)=="string" and VALUE_WORDS[source.."."..field] or VALUE_WORDS[field]
     if words and words[key] then return words[key][i] end
     return tostring(key)
 end
@@ -4044,7 +4647,7 @@ P.SOURCE_GROUPS={
     {{"Kampf","Combat"},{"kills","xp_kills","combat_intervals","combat_time","life","auras","combat_deaths","combat_minutes","combat_events","ammo","key_use"},
         {"combat.kills","combat.units","combat.encounters","character.state"},
         {{"Kampfmesser","Combat meter"},{"fight_stats","fight_spells","attackers","combat_sessions","combat_damage","combat_group"}}},
-    {{"Gold und Beute","Gold and loot"},{"money","wallet","bag_value","bag_items","loot","gather","farm_values","fishing","crafts"},
+    {{"Gold und Beute","Gold and loot"},{"money","wallet","bag_value","bag_items","loot","rolls","item_use","gather","farm_values","fishing","crafts"},
         {"economy.money","economy.windows","economy.auction","economy.mail","economy.trade","economy.prices","items.loot","items.actions","items.inventory"}},
     {{"Fortschritt","Progress"},{"xp","standings","quests","quest_objectives","quest_items","achievements","collection","gear","pets","key_bindings","action_slots"},
         {"character.progress","character.gear","character.build","quests","items.appearance"}},

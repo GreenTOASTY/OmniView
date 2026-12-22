@@ -396,6 +396,39 @@ function D.queuedText(job)
     return "Report "..job.id.." created. After /reload or logout you can create a local diagnostic ZIP in the Companion."
 end
 
+-- 22.12.2026: the figure the game menu shows for OmniView (its share of the last 60 frames), every 5 s in the first two
+-- minutes and once a minute later, so a saved log says when it was high. Read only; nil where the client has no meter.
+D.SHARE_FIRST,D.SHARE_EVERY,D.SHARE_LATER,D.SHARE_LINE=120,5,60,15
+function D.share()
+    local A=C_AddOnProfiler
+    local m=Enum and Enum.AddOnProfilerMetric and Enum.AddOnProfilerMetric.RecentAverageTime
+    if type(A)~="table" or not m or type(A.GetAddOnMetric)~="function" or type(A.GetApplicationMetric)~="function" then return nil end
+    local ok,own=pcall(A.GetAddOnMetric,addonName,m)
+    local fine,all=pcall(A.GetApplicationMetric,m)
+    if not ok or not fine or type(own)~="number" or type(all)~="number" or all<=0 then return nil end
+    return own/all*100,own
+end
+function D.watchShare()
+    local after=C_Timer and C_Timer.After
+    if not after or D.sharing then return end
+    D.sharing=true
+    local spent,list,first=0,{},true
+    local function look()
+        local p,ms=D.share()
+        if not p then return end
+        list[#list+1]=("%.0f/%.1f"):format(p,ms)
+        local early=spent<D.SHARE_FIRST
+        if first and not early or not first and #list>=D.SHARE_LINE then
+            D.info("cpu","share %% / ms per frame, %s: %s",first and "every 5 s after loading" or "once a minute",table.concat(list," "))
+            first,list=false,{}
+        end
+        local wait=early and D.SHARE_EVERY or D.SHARE_LATER
+        spent=spent+wait
+        after(wait,look)
+    end
+    after(D.SHARE_EVERY,look)
+end
+
 if type(CreateFrame)=="function" then
     local f=CreateFrame("Frame")
     f:RegisterEvent("ADDON_LOADED")
@@ -404,6 +437,7 @@ if type(CreateFrame)=="function" then
         if event=="ADDON_LOADED" and name==addonName then
             D.attach()
             D.info("addon","loaded %s",tostring(ns.constants and ns.constants.VERSION or "?"))
+            D.watchShare()
             if C_Timer and C_Timer.After then
                 local function tick(reason)
                     if type(InCombatLockdown)=="function" and InCombatLockdown() then

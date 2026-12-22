@@ -24,6 +24,19 @@ L.MAX={timer={24,120},metric={24,120},list={24,120},bar={24,120},line={24,120},t
 L.MAX_Y=400
 L.MAX_PX=4000
 L.ICONS={"star","circle","diamond","triangle","moon","square","cross","skull","coin","quest","flag","info"}
+-- R4-255 (owner 22.12.2026: "kills und loots und so weiter sollten verschiedene symbole bekommen können … gekreuzte schwerter,
+-- rotes X, goldmünze, ausrufezeichen, blumenicon"): drawn signs in colour (Media/Signs.tga, tools/make_signs.py), in this
+-- order on the sheet. They stand wherever a symbol can be chosen: maps, surfaces, buttons, annotations, rules.
+L.SIGNS={"swords","sword","bow","shield","xmark","check","exclaim","target","goldcoin","coins","bag","chest","gem","flower","leaf","ore",
+    "pick","fish","hook","paw","grave","flame","drop","bolt","heart","person","group","steps","house","scroll","pin","crown"}
+L.SIGN={}
+for i,id in ipairs(L.SIGNS) do L.SIGN[id]=i; L.ICONS[#L.ICONS+1]=id end
+-- topics of the menus, every symbol stands in one of them
+L.ICON_TOPICS={{"FIGHT",{"swords","sword","bow","shield","target","skull","grave","drop","flame","bolt","heart"}},
+    {"LOOT",{"goldcoin","coins","bag","chest","gem","crown","coin"}},
+    {"GATHER",{"flower","leaf","ore","pick","fish","hook","paw"}},
+    {"PLACES",{"person","group","steps","house","pin","flag","scroll"}},
+    {"MARKS",{"xmark","check","exclaim","quest","info","star","circle","diamond","triangle","moon","square","cross"}}}
 local ICON={}
 for i,id in ipairs(L.ICONS) do ICON[id]=i end
 function L.isIcon(id) return ICON[id]~=nil end
@@ -37,6 +50,13 @@ function L.kindOf(def)
     if not def or def.view=="metric" then return "metric" end
     if def.view=="line" or def.view=="table" or def.view=="timeline" or def.view=="map" or def.view=="timer" or def.view=="model" then return def.view end
     return def.view=="bar" and "bar" or "list"
+end
+
+-- R4-239: cells a new block takes: its own wish (component/2 "size"), else what suits its kind
+function L.sizeOf(def)
+    local own=type(def)=="table" and def.size
+    if type(own)=="table" and int(own.w) and int(own.h) then return {clamp(int(own.w),1,L.COLS),clamp(int(own.h),1,120)} end
+    return L.SIZE[L.kindOf(def)] or L.SIZE.metric
 end
 
 -- Pages ------------------------------------------------------------------------------------------
@@ -145,7 +165,7 @@ function L.ensure(items,kindOf)
     end
     for i,it in ipairs(items) do
         if not it.pos then
-            local s=L.SIZE[kindOf(it)] or L.SIZE.metric
+            local s=ns.WorkspaceSpec and it.ref~=nil and L.sizeOf(ns.WorkspaceSpec.get(it.ref)) or L.SIZE[kindOf(it)] or L.SIZE.metric
             local x,y=L.free(items,s[1],s[2],i)
             it.pos={x=x,y=y,w=s[1],h=s[2]}
         end
@@ -230,13 +250,18 @@ L.freeRect=freeRect
 
 -- QA-079: grid of a heatmap card, cells per side (nil: the component decides)
 function L.mapCells(v) v=int(v); return v and clamp(v,5,60) or nil end
--- R4-23: shown part of a map card (fit mode, map id, zoom 1..4, top left corner 0..1 of the map)
+-- R4-23: shown part of a map card (fit mode, map id, zoom, top left corner 0..1 of the map)
 function L.mapView(v)
     if type(v)~="table" then return nil end
     local function frac(n) n=tonumber(n); return n and n==n and clamp(n,0,1) or nil end
     local map=int(v.map)
     local out={fit=v.fit=="whole" and "whole" or nil,map=map and map>0 and map<2^31 and map or nil,
-        z=tonumber(v.z) and tonumber(v.z)==tonumber(v.z) and clamp(tonumber(v.z),1,4) or nil,x=frac(v.x),y=frac(v.y)}
+        z=tonumber(v.z) and tonumber(v.z)==tonumber(v.z) and clamp(tonumber(v.z),map==947 and 0.1 or 1,map==947 and 2000 or 40) or nil,x=frac(v.x),y=frac(v.y)}
+    if type(v.zones)=="table" then
+        local zones={}
+        for i=1,math.min(#v.zones,40) do local id=int(v.zones[i]); if id and id>0 and id<2^31 then zones[#zones+1]=id end end
+        out.zones=#zones>0 and zones or nil
+    end
     -- R4-25: freehand cut of one map (outline in map coordinates)
     out.cut=out.map and ns.WorkspaceFreeform and ns.WorkspaceFreeform.valid(v.cut) or nil
     if not (out.fit or out.map) then return nil end
@@ -437,25 +462,27 @@ end
 -- Definitions only: pages, layout modes, places, instance settings, annotations and the player's own
 -- components the workspace uses. Never recorded data.
 -- Overrides belong to one card. They never mutate the shared library.
+L.MAP_TONES={original=true,soft=true,dark=true,grey=true,night=true,paper=true}
 function L.paint(value)
     if type(value)~="table" then return nil end
     local out={}
     for k,v in pairs(value) do
-        if k=="colors" then
-            if type(v)~="table" or #v<1 or #v>12 then return nil end
-            out.colors={}
+        if k=="colors" or k=="heat" then
+            if type(v)~="table" or #v<(k=="heat" and 2 or 1) or #v>(k=="heat" and 6 or 12) then return nil end
+            out[k]={}
             for i=1,#v do
                 if not hex(v[i]) then return nil end
-                out.colors[i]=hex(v[i])
+                out[k][i]=hex(v[i])
             end
-        elseif (k=="accent" or k=="text" or k=="background" or k=="border") and hex(v) then out[k]=hex(v)
+        elseif (k=="grid" or k=="accent" or k=="text" or k=="background" or k=="border") and hex(v) then out[k]=hex(v)
         elseif (k=="durationClock" or k=="shortNumbers") and type(v)=="boolean" then out[k]=v
         elseif k=="numbers" and ns.WorkspaceChange.NUMBERS[v] then out[k]=v
+        elseif k=="heatForm" and ns.WorkspaceHeat.FORMS[v] or k=="mapTone" and L.MAP_TONES[v] then out[k]=v
         else return nil end
     end
     return out
 end
-local ITEM_KEYS={paint=true,ref=true,title=true,range=true,scope=true,pos=true,free=true,parts=true,shape=true,turn=true,contour=true,where=true,hideHistoryNotice=true,mapView=true,mapCells=true,mapOff=true}
+local ITEM_KEYS={sortBy=true,mapShow=true,paint=true,ref=true,title=true,range=true,scope=true,pos=true,free=true,parts=true,shape=true,turn=true,contour=true,where=true,hideHistoryNotice=true,mapView=true,mapCells=true,mapOff=true}
 function L.export(ws,name)
     local Spec=ns.WorkspaceSpec
     L.pages(ws)
@@ -558,6 +585,9 @@ function L.validate(t)
                             end
                             clean.hideHistoryNotice=it.hideHistoryNotice==true or nil
                             clean.mapView=L.mapView(it.mapView)
+                            local by=type(it.sortBy)=="table" and it.sortBy.by
+                            if by=="key" or by=="value" or by=="n" or by=="share" then clean.sortBy={by=by,desc=it.sortBy.desc==true or nil} end
+                            clean.mapShow=ns.WorkspaceMapViews.clean(it.mapShow)
                             clean.mapCells=L.mapCells(it.mapCells)
                             if type(it.mapOff)=="table" then
                                 clean.mapOff={}

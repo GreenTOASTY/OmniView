@@ -199,7 +199,7 @@ end
 -- against about 7 MB for all sources. The choice is shown as plain ticks in the list.
 X.LIGHT={"session.started","session.ended","identity.actor","journal.recording","coverage.gap",
     "quest.state","quest.objective","quest.removal","quest.text","npc.gossip",
-    "economy.baseline","economy.delta","economy.receipt","economy.invoice","economy.mail","economy.auction","economy.trade","economy.gap",
+    "economy.baseline","economy.delta","economy.receipt","economy.invoice","economy.mail","economy.mailorigin","economy.auction","economy.trade","economy.gap",
     "world.zone","world.explored","world.loading","player.bind","travel.taxinodes",
     "combat.target","combat.kill","combat.killer","combat.state","player.life","encounter.state","duel.state","pvp.match",
     "player.cast","player.xp","progress.change","achievement.earned","player.played",
@@ -662,6 +662,10 @@ local function markup(s)
         return text
     end)
     s=s:gsub("|T[^|]*|t",""):gsub("|A[^|]*|a","")
+    -- a running number, stored as the moment it counts from or to (Journal/StateStream.lua, CLOCKS)
+    s=s:gsub("\5([udUD])(%d+)",function(way,at)
+        return (way:lower()=="u" and "since" or "until")..(way:lower()==way and "" or "_ms")..":"..at
+    end)
     if s:find("[|%z\1-\8\11\12\14-\31\127]") then s=s:gsub("[|\31]","¦"):gsub("[%z\1-\8\11\12\14-\31\127]","") end
     return s
 end
@@ -759,6 +763,7 @@ local HELP={
         "Kupferbeträge: 10000 Kupfer = 1 Gold. <item:123> = Item-ID, <spell:123> = Zauber-ID.",
         "@coverage nennt deaktivierte Datentypen oder Chatkanäle ab diesem Zeitpunkt. optional=off heißt, dass nur Pflichtdaten aufgezeichnet wurden. Ziehe aus fehlenden Ereignissen keine Schlüsse.",
         "Ordne Name und Volk nur über dieselbe Spieler-ID (guid) zu. Bei verschiedenen Volknamen zur selben ID nenne die Abweichung. Wenn kein Volk erfasst ist, sage „unbekannt“. Namen, Klasse, Ausrüstung und benachbarte Zeilen sind kein Nachweis für das Volk.",
+        "since:<Unix-Sekunden> und until:<Unix-Sekunden> in Antworten des Spiels: eine laufende Uhr. Ihr Wert zu einer Zeit ist diese Zeit minus since oder until minus diese Zeit (since_ms, until_ms: dasselbe in Millisekunden).",
         "Die letzte Zeile ist @end. Fehlt sie, wurde der Text beim Einfügen abgeschnitten: sag das dem Nutzer, bevor du auswertest.",
         "Aussehen: inspect.look und group.look nennen Volk und Geschlecht je guid. combat.player nennt Volk, Klasse und (ab 0.2.73) Geschlecht, einmal je Spieler und Sitzung; combat.presence nennt bei jeder Begegnung nur die guid. Frisur, Haarfarbe und Gesicht anderer Spieler gibt das Spiel Add-ons nicht; sie fehlen in jedem Export, auch eine Glatze ist daraus nicht zu erkennen. inspect.gear und chat.message verknüpfen die guid mit dem beobachteten Namen. In chat.message ist sender der Verfasser, nicht die eigene Figur aus @actor.",
         "Ausrüstung: inspect.gear ordnet slots[i] den getragenen Itemlinks links[i] zu. In inspect.look stehen gegebenenfalls eigene Quellen-IDs für die Erscheinung. Behandle sie getrennt von den Item-IDs der Ausrüstung."},
@@ -772,6 +777,7 @@ local HELP={
         "Copper amounts: 10000 copper = 1 gold. <item:123> = item ID, <spell:123> = spell ID.",
         "@coverage lists disabled event types or chat channels from that time. optional=off means only essential events were recorded. Do not draw conclusions from missing events.",
         "Match names and races by the same player GUID. If race values disagree for that GUID, report the discrepancy. If no race was recorded, say unknown. Names, classes, gear and adjacent rows do not establish race.",
+        "since:<Unix seconds> and until:<Unix seconds> in answers of the game: a running clock; its value at any time is that time minus since, or until minus that time (since_ms, until_ms: the same in milliseconds).",
         "The last line is @end. If it is missing, the text was cut off when pasted: tell the user before you analyse.",
         "Appearance: inspect.look and group.look give race and sex per GUID. combat.player gives race, class and (since 0.2.73) sex, once per player and session; combat.presence only names the guid at each encounter. The game does not give add-ons the hairstyle, hair color or face of other players; no export contains them, so baldness cannot be told either. inspect.gear and chat.message link that GUID to an observed name. In chat.message, sender is the author, not the own character from @actor.",
         "Gear: inspect.gear pairs slots[i] with the worn item links in links[i]. inspect.look can record separate appearance source IDs. Keep them separate from worn item IDs."},

@@ -13,7 +13,7 @@ local _,ns=...
 --   loot valuation {"var":NAME} with option values vendor|auction|farm|none
 -- References are replaced before anything is calculated, so queries, caches and charts only see plain values.
 -- The player's values are saved with the workspace and never shared; a shared component brings start values.
-local K={KINDS={"switch","cycle","number","text","now","stopwatch","fold","button","select"},MAX_OPTIONS=12,MAX_CASES=12,MAX_ACTIONS=8}
+local K={KINDS={"switch","cycle","number","text","now","stopwatch","fold","button","select","time"},MAX_OPTIONS=12,MAX_CASES=12,MAX_ACTIONS=8}
 ns.WorkspaceControls=K
 local KIND={}
 for _,k in ipairs(K.KINDS) do KIND[k]=true end
@@ -38,11 +38,12 @@ K.ICONS={"play","pause","stop","record","menu","plus","minus","check","cross","u
 K.ICON={}
 for _,n in ipairs(K.ICONS) do K.ICON[n]=true end
 K.BUTTON_SHAPES={round=true,rect=true,pill=true,circle=true,none=true}
-K.FONTS={text=true,head=true}
+K.FONTS={text=true,head=true,quest=true,fight=true}
+K.FONT_ORDER={"text","head","quest","fight"}
 K.SHOW={text=true,icon=true,both=true}
 K.LOOKS={"active","hover","pressed","disabled"}
 -- what a piece may set as "display": how the control itself is laid out
-K.DISPLAYS={switch={check=true,button=true},cycle={button=true,tabs=true},stopwatch={text=true,icons=true}}
+K.DISPLAYS={switch={check=true,button=true},cycle={button=true,tabs=true},stopwatch={text=true,icons=true},select={slot=true}}
 local function hexColor(v) return ns.WorkspaceLayout and ns.WorkspaceLayout.hex(v) or (type(v)=="string" and v:match("^#%x%x%x%x%x%x$") and v:lower()) or nil end
 local function wholeIn(v,lo,hi) return type(v)=="number" and v==math.floor(v) and v>=lo and v<=hi end
 local function checkLook(look,where)
@@ -73,7 +74,7 @@ function K.checkStyle(st)
         elseif k=="size" then if not wholeIn(v,6,48) then return nil,"style size" end out.size=v
         elseif k=="font" then if not K.FONTS[v] then return nil,"style font" end out.font=v
         elseif k=="outline" then if type(v)~="boolean" then return nil,"style outline" end out.outline=v
-        elseif k=="icon" then if not K.ICON[v] then return nil,"style icon: "..table.concat(K.ICONS,"/") end out.icon=v
+        elseif k=="icon" then if not (K.ICON[v] or ns.WorkspaceLayout.isIcon(v)) then return nil,"style icon: "..table.concat(K.ICONS,"/").." or a symbol" end out.icon=v
         elseif k=="show" then if not K.SHOW[v] then return nil,"style show" end out.show=v
         elseif k=="active" or k=="hover" or k=="pressed" or k=="disabled" then
             local look,why=checkLook(v,"style "..k)
@@ -113,6 +114,8 @@ function K.check(p,c,err)
     if (p.actions~=nil or p.confirm~=nil or p.active~=nil or p.enabled~=nil) and p.control~="button" then err("actions/confirm/active/enabled") end
     if (p.span~=nil or p.empty~=nil) and p.control~="select" then err("span/empty") end
     if p.onStop~=nil and p.control~="stopwatch" then err("onStop") end
+    if p.onDrop~=nil and p.display~="slot" then err("onDrop needs display slot") end
+    if (p.range~=nil or p.window~=nil or p.speed~=nil) and p.control~="time" then err("range/window/speed") end
     if p.style~=nil then
         local st,why=K.checkStyle(p.style)
         if st then c.style=st else err(why) end
@@ -181,12 +184,31 @@ function K.check(p,c,err)
                 if ok then c[key]=ns.WorkspaceSpec.copy(p[key]) else err(key.." "..tostring(reason)) end
             end
         end
+    elseif p.control=="time" then
+        -- R4-230a: a place in a period, dragged or played: {"run":NAME} = from its start (or the last "window" seconds) to there
+        if p.value~=nil and not (isNumber(p.value) and p.value>=0 and p.value<=1000) then err("value 0-1000") else c.value=p.value or 1000 end
+        local ok,why=ns.WorkspaceQuery.checkRange(p.range)
+        local r=type(p.range)=="table" and p.range or {}
+        local tied=r.since or r.run
+        for _,v in pairs(r) do tied=tied or type(v)=="table" end
+        if not ok or tied then err(ok and "range without a control" or tostring(why)) else c.range=p.range and ns.WorkspaceSpec.copy(p.range) or nil end
+        if p.window~=nil then if wholeIn(p.window,1,31622400) then c.window=p.window else err("window: seconds") end end
+        if p.speed~=nil then if wholeIn(p.speed,5,600) then c.speed=p.speed else err("speed 5-600 (seconds for the whole period)") end end
     elseif p.control=="select" then
         -- R4-230 Block 37: the key a table row click publishes, shown with a clear button
         if p.value~=nil then err("value") end
         if p.empty~=nil then if p.empty~="all" and p.empty~="none" then err("empty: all/none") else c.empty=p.empty end end
         if p.unit~=nil then
             if not (ns.WorkspaceSpec.UNITS and ns.WorkspaceSpec.UNITS[p.unit]) then err("unit") else c.unit=p.unit end
+        end
+        -- R4-241: a square the player drags an item or an ability into; everything that reads this name follows it
+        if p.display=="slot" then
+            if p.unit~="item" and p.unit~="spell" then err("slot: unit item or spell") end
+            c.empty=c.empty or "none"
+            if p.onDrop~=nil then
+                local list,why=K.checkActions(p.onDrop)
+                if list then c.onDrop=list else err("onDrop "..tostring(why)) end
+            end
         end
         if p.span~=nil then
             local sp=p.span
@@ -207,7 +229,7 @@ end
 --   {"set":NAME,"value":V}      give a switch, choice, number or text this value (choice: one of its option values)
 --   {"add":NAME,"by":N}         count a number up or down (default 1), inside its min and max
 --   {"toggle":NAME}             switch on/off
---   {"next":NAME,"by":-1|1}     the next or previous option of a choice
+--   {"next":NAME,"by":-1|1}     the next or previous option of a choice, or row of the list that sets a selection
 --   {"reset":NAME}              a "now" control starts a new count; any other control returns to its start value
 --   {"watch":NAME,"do":D}       stopwatch: start, pause, resume, stop, toggle (start/pause/resume), restart (stop and start)
 --   {"fold":"toggle"|"open"|"close"}   its own surface (needs canvas collapse)
@@ -253,14 +275,32 @@ function K.checkActions(list)
         elseif a.record~=nil then
             -- R4-230 Block 39: a new own entry; "value" is a formula worked out at the click and then kept
             local list=plain(a.record,40)
-            if not (list and list~="" and only(a,"record","text","value","done")) then return nil,bad.." record" end
+            if not (list and list~="" and only(a,"record","text","value","done","goal","count","item","spell","replace")) then return nil,bad.." record" end
+            for _,k in ipairs({"item","spell"}) do if a[k]~=nil and not (K.isVar(a[k]) or wholeIn(a[k],1,1e9)) then return nil,bad.." record "..k end end
+            if a.replace~=nil and type(a.replace)~="boolean" then return nil,bad.." record replace" end
             if a.text~=nil and not (plain(a.text,200) or K.isVar(a.text)) then return nil,bad.." record text" end
             if a.done~=nil and type(a.done)~="boolean" then return nil,bad.." record done" end
             if a.value~=nil then
                 local u,why=ns.WorkspaceQuery.check(a.value)
                 if not u then return nil,bad.." record value "..tostring(why) end
             end
-            c={record=list,text=K.isVar(a.text) and {var=a.text.var} or a.text,value=a.value~=nil and ns.WorkspaceSpec.copy(a.value) or nil,done=a.done}
+            -- R4-230b: a goal and what counts towards it from now on
+            if (a.goal==nil)~=(a.count==nil) or a.goal~=nil and not (K.isVar(a.goal) or isNumber(a.goal) and a.goal>0) then return nil,bad.." record: goal (above 0) and count go together" end
+            if a.count~=nil then
+                local u,why=ns.WorkspaceQuery.check(a.count)
+                if not u then return nil,bad.." record count "..tostring(why) end
+            end
+            c={record=list,text=K.isVar(a.text) and {var=a.text.var} or a.text,value=a.value~=nil and ns.WorkspaceSpec.copy(a.value) or nil,done=a.done,
+                goal=K.isVar(a.goal) and {var=a.goal.var} or a.goal,count=a.count~=nil and ns.WorkspaceSpec.copy(a.count) or nil,replace=a.replace or nil,
+                item=K.isVar(a.item) and {var=a.item.var} or a.item,spell=K.isVar(a.spell) and {var=a.spell.var} or a.spell}
+        elseif a.forget~=nil then
+            -- R4-238: takes the entry about this item, ability or text out of a list again
+            local list=plain(a.forget,40)
+            if not (list and list~="" and only(a,"forget","text","item","spell","range")) or (a.text==nil and a.item==nil and a.spell==nil) then return nil,bad.." forget: item, spell or text" end
+            for _,k in ipairs({"item","spell"}) do if a[k]~=nil and not (K.isVar(a[k]) or wholeIn(a[k],1,1e9)) then return nil,bad.." forget "..k end end
+            if a.text~=nil and not (plain(a.text,200) or K.isVar(a.text)) then return nil,bad.." forget text" end
+            if a.range~=nil and (type(a.range)~="table" or type(a.range.last)=="table" or not ns.WorkspaceQuery.checkRange(a.range)) then return nil,bad.." forget range" end
+            c={forget=list,range=a.range and ns.WorkspaceSpec.copy(a.range) or nil,text=K.isVar(a.text) and {var=a.text.var} or a.text,item=K.isVar(a.item) and {var=a.item.var} or a.item,spell=K.isVar(a.spell) and {var=a.spell.var} or a.spell}
         elseif a.entry~=nil then
             -- the entry chosen in a "select" control (or its number): done, undone, toggle, delete, update
             if not (K.validName(a.entry) and only(a,"entry","do","text","value") and K.ENTRY_DO[a["do"]]) then return nil,bad.." entry: do done/undone/toggle/delete/update" end
@@ -276,8 +316,8 @@ function K.checkActions(list)
     return out
 end
 -- Targets that must exist on the same surface or be checked in the workspace; kinds a target must have.
-local NEEDS={set={switch=true,cycle=true,number=true,text=true,select=true},add={number=true},toggle={switch=true},next={cycle=true},
-    reset={switch=true,cycle=true,number=true,text=true,now=true,select=true},watch={stopwatch=true},entry={select=true}}
+local NEEDS={set={switch=true,cycle=true,number=true,text=true,select=true,time=true},add={number=true},toggle={switch=true},next={cycle=true,select=true},
+    reset={switch=true,cycle=true,number=true,text=true,now=true,select=true,time=true},watch={stopwatch=true},entry={select=true}}
 function K.actionTarget(a)
     for key in pairs(NEEDS) do if a[key]~=nil then return a[key],key end end
 end
@@ -288,6 +328,7 @@ function K.actionFits(a,target)
     if key=="set" and a.value~=nil and not (function()
         if target.control=="switch" then return type(a.value)=="boolean" end
         if target.control=="number" then return isNumber(a.value) end
+        if target.control=="time" then return isNumber(a.value) and a.value>=0 and a.value<=1000 end
         if target.control=="text" then return type(a.value)=="string" end
         if target.control=="select" then return isNumber(a.value) or type(a.value)=="string" end
         for _,o in ipairs(target.options or {}) do if o.value==a.value then return true end end
@@ -338,6 +379,7 @@ local function fits(p,v)
     if p.control=="number" then return isNumber(v) and (not p.min or v>=p.min) and (not p.max or v<=p.max) end
     if p.control=="text" then return plain(v,100)~=nil end
     if p.control=="now" then return isNumber(v) end
+    if p.control=="time" then return isNumber(v) and v>=0 and v<=1000 end
     if p.control=="select" then return isNumber(v) or plain(v,100)~=nil end
     for _,o in ipairs(p.options or {}) do if o.value==v then return true end end
     return false
@@ -389,6 +431,19 @@ function K.set(ws,p,value)
     return value
 end
 local function now() return (time or os.time)() end
+-- What the key chosen in a table is called there: its own row name, else the word for a value of that field.
+function K.pickName(def,p,value,lang)
+    for _,it in ipairs(type(def)=="table" and type(def.canvas)=="table" and def.canvas.items or {}) do
+        local q=it.select==p.var and it.query
+        if q then
+            for _,row in ipairs(type(q.list)=="table" and q.list.rows or {}) do
+                if tostring(row[1])==tostring(value) then return row[2] or tostring(value) end
+            end
+            return ns.WorkspaceProvider.keyLabel(q.group,value,lang,q.source)
+        end
+    end
+    return tostring(value)
+end
 -- One click on a control. back: number minus. Returns true when something changed.
 function K.press(ws,p,def,back)
     local v=K.get(ws,p.var,def)
@@ -409,8 +464,8 @@ function K.press(ws,p,def,back)
 end
 -- R4-230: runs the actions of a button. fold(mode) folds the button's own surface. Returns true when anything
 -- changed; actions whose target is missing or of another kind are skipped.
--- The value of an action's formula now, with the controls of the element put in (a snapshot).
-function K.valueNow(ws,def,formula,env)
+-- An action's formula with the controls of the element put in as they are now.
+function K.frozen(ws,def,formula)
     local items={}
     for _,it in ipairs(type(def)=="table" and type(def.canvas)=="table" and def.canvas.items or {}) do
         if it.type=="control" then items[#items+1]=it end
@@ -418,13 +473,27 @@ function K.valueNow(ws,def,formula,env)
     items[#items+1]={type="value",formula=formula}
     local temp={id=def and def.id,defs=def and def.defs,canvas={items=items}}
     local done=K.resolve(temp,ws)
-    local f=done.canvas.items[#items].formula
+    return done.canvas.items[#items].formula
+end
+-- Its value now (a snapshot).
+function K.valueNow(ws,def,formula,env)
+    local f=K.frozen(ws,def,formula)
     local res=ns.WorkspaceQuery.evaluate(f,def and def.defs,env and env.range or {last="all"},env and env.scope)
     return res and res.value
 end
 local function textOf(ws,def,t)
     if K.isVar(t) then local v=K.get(ws,t.var,def); return v~=nil and tostring(v) or "" end
     return t
+end
+-- R4-238: the item or ability of an entry; nil when it is to come from a control that holds none
+local function about(ws,def,a)
+    local out={}
+    for _,k in ipairs({"item","spell"}) do
+        local v=a[k]
+        if K.isVar(v) then v=tonumber(K.get(ws,v.var,def)); if not v or v<=0 then return nil end end
+        out[k]=v
+    end
+    return out
 end
 function K.act(ws,p,def,fold,env,depth)
     local owner=K.owner(ws)
@@ -435,9 +504,16 @@ function K.act(ws,p,def,fold,env,depth)
         local target=name and K.find(owner,name,def)
         if a.fold then
             if fold and fold(a.fold) then changed=true end
+        elseif (a.record or a.forget) and O and not about(ws,def,a) then
+            -- nothing chosen yet: no entry about nothing
+        elseif a.forget then
+            if O and O.forget(a.forget,textOf(ws,def,a.text) or "",about(ws,def,a),a.range and (ns.WorkspaceQuery.resolveRange(a.range)) or nil) then changed=true end
         elseif a.record then
             local value=a.value and K.valueNow(ws,def,a.value,env)
-            if O and O.add(a.record,textOf(ws,def,a.text) or "",value,a.done) then changed=true end
+            local goal=a.goal
+            if K.isVar(goal) then goal=tonumber(K.get(ws,goal.var,def)) end
+            goal=goal and a.count and {goal=goal,count=ns.WorkspaceSpec.copy(K.frozen(ws,def,a.count)),actor=env and env.scope and env.scope.actor or nil}
+            if O and O.add(a.record,textOf(ws,def,a.text) or "",value,a.done,nil,goal or nil,about(ws,def,a),a.replace) then changed=true end
         elseif a.entry and target and target.control=="select" then
             local id=K.get(ws,a.entry,def)
             if O and type(id)=="number" and O.find(id) then
@@ -457,6 +533,19 @@ function K.act(ws,p,def,fold,env,depth)
                 if target.max then n=math.min(target.max,n) end
                 changed=K.set(ws,target,math.floor(n*1e6+0.5)/1e6)~=nil or changed
             elseif a.toggle then changed=K.set(ws,target,not v)~=nil or changed
+            elseif a.next and target.control=="select" then
+                -- R4-239: the row before or after the chosen one in the list that sets this selection
+                local C=ns.WorkspaceCanvas
+                local shown=K.resolve(def,ws) or def
+                for i,p in ipairs(shown.canvas and shown.canvas.items or {}) do
+                    if p.type=="table" and p.select==name then
+                        local rows=C.tableRows(p,{ref=def.id},i,env and env.range,env and env.scope,shown.defs)
+                        local at=0
+                        for n,row in ipairs(rows) do if row.key==v then at=n end end
+                        if #rows>0 then K.set(ws,target,rows[at==0 and (a.by>0 and 1 or #rows) or (at-1+a.by)%#rows+1].key); changed=true end
+                        break
+                    end
+                end
             elseif a.next then
                 local at,n=0,#target.options
                 for i,o in ipairs(target.options) do if o.value==v then at=i end end
@@ -493,6 +582,34 @@ function K.choose(ws,p,key)
     if K.get(ws,p.var)==key then K.set(ws,p,nil); return nil end
     return K.set(ws,p,key)
 end
+-- R4-241: what hangs on the mouse pointer and fits a slot: its number and link. An item comes from bags, bank, gear or
+-- a merchant's shelf, an ability from the spellbook. Reading it changes nothing in the game.
+function K.cursor(p)
+    if type(GetCursorInfo)~="function" then return nil end
+    local ok,kind,a,b,c=pcall(GetCursorInfo)
+    if not ok or type(kind)~="string" then return nil end
+    local id,link
+    if p.unit=="spell" then id=kind=="spell" and c or nil
+    elseif kind=="item" then id,link=a,b
+    elseif kind=="merchant" and type(GetMerchantItemLink)=="function" then
+        local got,l=pcall(GetMerchantItemLink,a)
+        link=got and type(l)=="string" and l or nil
+        id=link and link:match("item:(%d+)")
+    end
+    id=tonumber(id)
+    if not id or id<=0 then return nil end
+    return id,type(link)=="string" and link or nil
+end
+-- Puts the thing into the slot and runs its onDrop actions. The pointer lets go; the item stays where it was.
+function K.drop(ws,p,def,fold,env)
+    local id,link=K.cursor(p)
+    if not id or K.set(ws,p,id)==nil then return nil end
+    if type(ClearCursor)=="function" then ClearCursor() end
+    local C=ns.CharacterJournal
+    if link and C and C.priceOf then C.priceOf(link) end
+    if p.onDrop then K.act(ws,{actions=p.onDrop},def,fold,env) end
+    return id
+end
 -- A selection that names a span (a run, a dungeon stay, a fight): what {"run":NAME} reads. Own stopwatch runs keep
 -- their pauses; other spans are one stretch from start to start+seconds.
 K.NOTHING="\1nothing"
@@ -511,6 +628,21 @@ function K.pickRun(p,v)
     local stop=found.start+(found.total or found.seconds or 0)
     return {id=tostring(v),start=found.start,stop=stop,state="stopped",segs={{found.start,stop}},
         set={source=sp.source,where={{sp.field,"eq",v}}}}
+end
+-- R4-230a: the whole period of a time slider and the part chosen now. At the right end it stays open: new rows count.
+function K.timeSpan(p)
+    local from,to=ns.WorkspaceQuery.resolveRange(p.range or {last="session"})
+    local first=ns.WorkspaceProvider.state.first
+    if first and from<first then from=math.min(first,to) end
+    return from,math.max(from,to)
+end
+function K.timeRun(p,v)
+    local from,to=K.timeSpan(p)
+    v=type(v)=="number" and v or p.value or 1000
+    local open=v>=1000 and not (p.range and (p.range.to or p.range.shift or p.range.last=="yesterday" or p.range.last=="lastweek" or p.range.last=="lastmonth"))
+    local at=math.floor(from+(to-from)*v/1000+0.5)
+    local start=p.window and math.max(from,at-p.window) or from
+    return {id="time",start=start,stop=not open and at or nil,at=at,state="stopped",segs={{start,at}},set={at={start,at}}}
 end
 function K.type(ws,p,value)
     if p.control=="number" then
@@ -573,9 +705,20 @@ local function substitute(n,value,key)
         end
         return out
     end
+    if key=="list" and K.isVar(n.part) then
+        local out={rows=n.rows,show=n.show}
+        local v=value(n.part.var)
+        if v~=nil and v~="" then out.part=tostring(v) end
+        return out
+    end
     if key=="valuation" and K.isVar(n) then
         local known=ns.WorkspaceCanvas and ns.WorkspaceCanvas.valuationIds()[value(n.var)]
         return known and ns.WorkspaceSpec.copy(known.rule) or nil
+    end
+    -- R4-238: {"last":{"var":NAME}} = the period chosen there; no choice = the element's own period
+    if K.isVar(n.last) then
+        local v=value(n.last.var)
+        return ns.WorkspaceQuery.LAST[v] and {last=v} or nil
     end
     if type(n.since)=="string" then
         local at=number(value(n.since,true))
@@ -601,6 +744,11 @@ local function substitute(n,value,key)
         end
         return {from=run.start,to=run.stop or (run.state=="paused" and run.segs[#run.segs][2]) or nil}
     end
+    -- R4-238: the figure of a chosen player (name or lasting number)
+    if key=="name" and K.isVar(n) then
+        local v=value(n.var)
+        return v~=nil and tostring(v) or ""
+    end
     if type(n.var)=="string" then return {const=number(value(n.var)) or 0,unit=n.unit} end
     if type(n.switch)=="string" and type(n.cases)=="table" then
         local v=value(n.switch)
@@ -608,7 +756,8 @@ local function substitute(n,value,key)
     end
     local out={}
     for k,v in pairs(n) do
-        if SPANS[k] and K.isVar(v) then out[k]=math.max(1,math.floor(number(value(v.var)) or 1))
+        if k=="within" and K.isVar(v) then out[k]=math.max(1,math.min(ns.WorkspaceQuery.MAX_WITHIN,math.floor(number(value(v.var)) or 1)))
+        elseif SPANS[k] and K.isVar(v) then out[k]=math.max(1,math.floor(number(value(v.var)) or 1))
         elseif type(v)=="table" then out[k]=substitute(v,value,k)
         else out[k]=v end
     end
@@ -646,6 +795,12 @@ function K.resolve(def,ws)
             local run=K.pickRun(p,v)
             runs[name]=run
             sig[i]=sig[i]..":"..(run and tostring(run.id)..tostring(run.state)..#(run.segs or {})..tostring(run.stop) or "-")..":"..tostring(p.empty)
+        elseif p and p.control=="time" then
+            -- {"var":NAME} is the moment it stands at
+            local run=K.timeRun(p,v)
+            runs[name]=run
+            values[name]=run.at
+            sig[i]="time:"..run.start..":"..run.at..":"..tostring(run.stop)
         end
     end
     sig=table.concat(sig,"\1")
@@ -705,14 +860,16 @@ end
 -- others). States ("latest", what is true now) stay as they are. Returns how many queries changed.
 -- R4-230: every query of a piece takes the period of a stopwatch run or a chosen span ({"run":NAME}); span=true
 -- also counts only its running parts. name=nil gives the queries their own period back.
-function K.linkRun(piece,name,span)
+function K.linkRun(piece,name,span,states,period)
     local changed=0
     local function walk(n,depth)
         if depth>24 or type(n)~="table" then return end
         if type(n.source)=="string" and n.type~="control" then
             local m=type(n.measure)=="table" and n.measure or {}
-            if not (m.agg=="latest" or m.clock~=nil) then
-                if name then n.range={run=name} elseif type(n.range)=="table" and n.range.run then n.range=nil end
+            -- a time slider also moves what was true then ("latest")
+            if not (m.agg=="latest" and not states or m.clock~=nil) then
+                if name then n.range=period and {last={var=name}} or {run=name}
+                elseif type(n.range)=="table" and (n.range.run or type(n.range.last)=="table") then n.range=nil end
                 if name and span then n.span={of={{run=name}}}
                 elseif type(n.span)=="table" and type(n.span.of)=="table" and #n.span.of==1 and n.span.of[1].run then n.span=nil end
                 changed=changed+1
@@ -740,6 +897,12 @@ function K.linkReset(def,name,all)
     return changed
 end
 
+-- A step button whose values are periods ("session", "today", ...): queries may take their period from it.
+function K.isPeriod(p)
+    if p.control~="cycle" then return false end
+    for _,o in ipairs(p.options or {}) do if ns.WorkspaceQuery.LAST[o.value] then return true end end
+    return false
+end
 -- Names for menus: {piece, name}; only the kinds asked for.
 function K.choices(ws,kinds)
     local out={}
@@ -755,14 +918,17 @@ function K.range(id)
     local kind,name=tostring(id):match("^(%l+):(.+)$")
     if not K.validName(name) then return nil end
     if kind=="since" then return {since=name} end
+    if kind=="run" then return {run=name} end
+    if kind=="last" then return {last={var=name}} end
     if SPANS[kind] then return {[kind]={var=name}} end
 end
 
 -- R4-230: the compact AI text gets short lines for the newest controls; the full reference keeps everything
 K.SHORT={
-    ["- stopwatch:"]='- stopwatch: label, category, auto, display "icons", onStop:[ACTION]. Runs = spans of source "intervals" with that category. {"run":NAME} = its current run (after Stop the last, before the first start nothing): "range":{"run":NAME}, "span":{"of":[{"run":NAME}]} (pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}. Use run for session trackers.',
-    ["- button:"]='- button: label, actions:[ACTION] 1-8 in order, confirm, active/enabled:CONDITION. ACTION {"set":NAME,"value":V} {"add":NAME,"by":N} {"toggle":NAME} {"next":NAME,"by":-1 or 1} {"reset":NAME} {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"} {"fold":"toggle/open/close"} {"record":LIST,"text":T,"value":FORMULA} {"entry":SELECT,"do":"done/undone/toggle/delete/update"}. Stopwatch "onStop":[ACTION] after Stop. Never anything in the game.',
-    ["- select:"]='- select: label, unit, empty "all"/"none", span:{"source":SRC,"field":F}; a table "select":NAME fills it on a row click (× clears). Use {"var":NAME}, {"variable":NAME,"equals":KEY}, with span {"run":NAME}.',
+    ["- stopwatch:"]='- stopwatch: label, category, auto, display "icons", onStop:[ACTION]. Runs = spans of source "intervals" with that category. {"run":NAME} = its current run (after Stop the last, before the first start nothing): "range":{"run":NAME}, "span":{"of":[{"run":NAME}]} (pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}.',
+    ["- button:"]='- button: label, actions:[ACTION] 1-8 in order, confirm, active/enabled:CONDITION. ACTION {"set":NAME,"value":V} {"add":NAME,"by":N} {"toggle":NAME} {"next":NAME (cycle, select),"by":-1 or 1} {"reset":NAME} {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"} {"fold":"toggle/open/close"} {"record":LIST,"text":T,"value":FORMULA,"goal":N,"count":FORMULA,"item"/"spell":{"var":SELECT},"replace":true} (goal: counts from the click, own_entries.progress/percent, done by itself; replace: one entry per thing) {"forget":LIST,"item":{"var":SELECT}} {"entry":SELECT,"do":"done/undone/toggle/delete/update"}. Never anything in the game.',
+    ["- time:"]='- time: time slider with play. range (whole period, default session), window:SECONDS (default from its start), speed 5-600 s, value 0-1000. Pieces follow with "range":{"run":NAME}; {"var":NAME} = its moment.',
+    ["- select:"]='- select: label, unit, empty "all"/"none", span:{"source":SRC,"field":F}; a table "select":NAME fills it on a row click. display "slot" (unit item/spell; square) = drag an item or spell in; onDrop:[ACTION]. With span: {"run":NAME}.',
 }
 function K.describe(full)
     local text=K.describeFull()
@@ -775,16 +941,17 @@ function K.describe(full)
 end
 function K.describeFull()
     return [=[## Controls (canvas pieces)
-{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Their values drive filters, formulas, periods, loot valuation and visibility of this and every other component in the workspace using the same NAME; NAME: letter or _, then letters, digits, _ -, max 32; one control per name.
+{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Values drive filters, formulas, periods, valuation and visibility of every component in the workspace using the same NAME (letter or _, then letters, digits, _ -, max 32; one control per name).
 - switch: value:false (tick box, true/false)
 - cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-12, value (a click steps; no value = no restriction)
 - number: value:10, min, max, step (minus, value, plus; click to type)
 - text: value (note, search word)
-- now: label:"Reset" (a click starts a new count; works ONLY on queries with "range":{"since":NAME}, so give that range to every query it resets)
+- now: label:"Reset" (a click starts a new count of every query with "range":{"since":NAME}, ONLY of those)
 - stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same character and category = same run). {"run":NAME} = its current run, after Stop the last one (frozen), before the first start nothing: "range":{"run":NAME} (start to now, pause or stop), "span":{"of":[{"run":NAME}]} (running parts only, pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]} (per pace seconds of running time). Use run for session trackers.
-- fold: folds its own surface (needs canvas "collapse"; with "keep" the bar stays). Default icon menu.
-- select: label, unit (shows the key: item/map/npc/quest/spell/datetime …), empty "all" (default, no choice = no filter) or "none" (no choice = nothing), span:{"source":SRC,"field":F} (SRC with start and seconds: intervals/id, dungeon_visits/start, combat_intervals/start). A table "select":NAME puts a clicked row's key in it (again = clear, row marked; × clears). Use {"var":NAME} in where, {"variable":NAME,"equals":KEY}, with span {"run":NAME} as period/span (chosen run, stay, fight).
-- button: label, actions:[ACTION] 1-8 in order, confirm:"Question?", active:CONDITION (marked), enabled:CONDITION (greyed out while false). ACTION {"set":NAME,"value":V} (no value = all/clear), {"add":NAME,"by":N}, {"toggle":NAME}, {"next":NAME,"by":-1 or 1}, {"reset":NAME} (now: new count; else start value), {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"}, {"fold":"toggle/open/close"} (needs collapse), {"record":LIST,"text":"…" or {"var":NAME},"value":FORMULA,"done":false} (new own entry in source own_entries; value is worked out at the click and kept: a snapshot), {"entry":SELECT,"do":"done/undone/toggle/delete/update","text":…,"value":FORMULA} (the entry chosen in that select control). A stopwatch's "onStop":[ACTION] runs right after Stop, before a restart starts the next run: {"record":"Runs","value":earnings with "range":{"run":NAME}} keeps the run value with the prices of that moment. Changes only this workspace and own entries, never anything in the game. Tab: {"actions":[{"set":"tab","value":"loot"}],"active":{"variable":"tab","equals":"loot"}}.
-"display": switch "button" (toggle button, active when on), cycle "tabs" (every option a tab, chosen one active; option "icon"), stopwatch "icons" ([play/pause] clock [stop]). "style":{STYLE} on any control (see canvas "buttons").
-Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}} (minutes, hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with that condition = a collapsible section.]=]
+- fold: folds its own surface (needs canvas "collapse").
+- select: label, unit (shows the key: item/map/npc/quest/spell/datetime …), empty "all" (default, no choice = no filter) or "none" (no choice = nothing), span:{"source":SRC,"field":F} (SRC with start and seconds: intervals/id, dungeon_visits/start, combat_intervals/start). A table "select":NAME puts a clicked row's key in it (again = clear, row marked; × clears). display:"slot" with unit item or spell = a square the player drags an item (bags, bank, gear, merchant) or an ability (spellbook) into, Shift-click empties it, empty is "none" there; wide pieces show the name beside it. Everything with {"var":NAME} follows the thing: stock, price, week, course. Several slots with own names = a packed bag. onDrop:[ACTION] runs after dropping, e.g. [{"record":"Shopping","item":{"var":NAME},"value":{"const":1},"replace":true},{"reset":NAME}] = a list that grows with every item. Use {"var":NAME} in where, {"variable":NAME,"equals":KEY}, with span {"run":NAME} as period/span (chosen run, stay, fight).
+- time: label, range:RANGE (the whole period, default {"last":"session"}, without a control inside), window:SECONDS (only that long before the place; default everything from the start of the period), speed:5-600 (seconds to play the whole period, default 30), value:0-1000 (start place per mille, default 1000 = end, stays live). Dragged by hand or played with its button. Every query with "range":{"run":NAME} shows the time up to that place, also maps and "latest" (what was true then); {"var":NAME} = the moment itself (unit datetime). Actions: {"set":NAME,"value":0}, {"reset":NAME}.
+- button: label, actions:[ACTION] 1-8 in order, confirm:"Question?", active:CONDITION (marked), enabled:CONDITION (greyed out while false). ACTION {"set":NAME,"value":V} (no value = all/clear), {"add":NAME,"by":N}, {"toggle":NAME}, {"next":NAME (cycle, select),"by":-1 or 1}, {"reset":NAME} (now: new count; else start value), {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"}, {"fold":"toggle/open/close"} (needs collapse), {"record":LIST,"text":"…" or {"var":NAME},"value":FORMULA,"done":false,"goal":N or {"var":NAME},"count":FORMULA} (new own entry in source own_entries; value is worked out at the click and kept: a snapshot. With goal and count the entry counts by itself from the click on: fields goal, progress, percent, reached; done at the goal. Queries in count need no range. "item" or "spell": number or {"var":SELECT} = what the entry stands for: group own_entries by item or spell and add formula columns from bag_items, auras or cooldowns for an own watch list; "replace":true keeps one entry per thing), {"forget":LIST,"item"/"spell"/"text":…,"range":RANGE} (takes that entry out; range = only entries made in it), {"entry":SELECT,"do":"done/undone/toggle/delete/update","text":…,"value":FORMULA} (the entry chosen in that select control). A stopwatch's "onStop":[ACTION] runs right after Stop, before a restart starts the next run: {"record":"Runs","value":earnings with "range":{"run":NAME}} keeps the run value with the prices of that moment. Changes only this workspace and own entries, never anything in the game. Tab: {"actions":[{"set":"tab","value":"loot"}],"active":{"variable":"tab","equals":"loot"}}.
+"display": switch "button" (active when on), cycle "tabs" (options side by side; option "icon"), stopwatch "icons" ([play/pause] clock [stop]). "style":{STYLE} on any control.
+Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}} (minutes, hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with it = a collapsible section.]=]
 end

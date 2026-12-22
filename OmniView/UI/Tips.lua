@@ -232,7 +232,7 @@ Beenden beim Verlassen des Gebiets|Die Stoppuhr hält an, sobald du das Gebiet v
 Adresse kopieren=Copy address|Öffnet die Feedback-Adresse zum Kopieren mit Strg+C.|Opens the feedback email address for copying with Ctrl+C.
 Vormerken=Save draft|Speichert einen lokalen Entwurf für den Companion. Du verschickst die E-Mail selbst.|Saves a local draft for the Companion. You send the email yourself.
 Beschriftung|Der Text, der am Element steht.|The text shown on the element.
-Beute (aus Muster erschlossen)|Goldzuwachs, den OmniView aus dem Ablauf als Beute erkennt, obwohl das Spiel ihn nicht so meldet.|Money OmniView recognises as loot from the sequence, although the game does not report it as such.
+Beute (vermutet)|Goldzuwachs, den OmniView aus dem Ablauf als Beute erkennt, obwohl das Spiel ihn nicht so meldet.|Money OmniView recognises as loot from the sequence, although the game does not report it as such.
 Checkliste*|Liste zum Abhaken.|List to tick off.
 Daten bearbeiten=Edit data|Öffnet den Baukasten für die Daten dieser Karte.|Opens the creator for the data of this card.
 Daten übernehmen=Apply data|Übernimmt die gewählten Daten in die Karte.|Takes the chosen data into the card.
@@ -389,14 +389,33 @@ Stopp|Beendet die Messung.|Ends the measurement.
 Pivot · Spalten nach=Pivot · Columns by|Macht aus den Werten eines Feldes eigene Spalten.|Turns the values of a field into columns.
 Gold (netto)=Gold (net)|Einnahmen minus Ausgaben.|Income minus expenses.
 Gemeinsame Sichtungen=Shared sightings|Spieler, die du mehrmals gesehen hast.|Players you saw several times.
-Gleich zum Bauen|Überspringt die Erklärungen der Menüpunkte.|Skips the explanations of the menu items.
 Rundgang beenden|Schließt den Rundgang. Du kannst ihn unter „Hilfe“ jederzeit neu starten.|Closes the tour. You can start it again any time under "Help".
-Überspringen|Lässt diesen Schritt aus und geht weiter.|Leaves out this step and moves on.
 Fertig|Beendet und schließt.|Finishes and closes.
 Rundgang starten|Ein Rahmen zeigt dir Schritt für Schritt, wo du klickst und was jeder Punkt bedeutet. Du kannst jederzeit aufhören.|A frame shows you step by step where to click and what everything means. You can stop at any time.
 Raster|Karten rasten an einem Gitter ein. Ordentlich und einfach.|Cards snap to a grid. Tidy and simple.
 Frei|Karten liegen frei und dürfen sich überdecken.|Cards are placed freely and may overlap.
 Schriftgröße|Wie groß der Text ist.|How large the text is.
+Schriftart=Typeface|Wählt eine der vier Schriften des Spiels oder einen Umriss um die Buchstaben.|Chooses one of the four typefaces of the game or an outline around the letters.
+Schreibschrift=Handwriting|Die geschwungene Schrift der Questtexte.|The curved writing of the quest texts.
+Plakatschrift=Poster type|Die dicke Schrift der Kampfzahlen.|The bold type of the combat numbers.
+Anzeigeform=Display form|Zeigt die Zahl als Balken, Säule, Ring, Tacho oder Kästchen.|Shows the number as a bar, column, ring, speedometer or boxes.
+Voll bei …=Full at …|Bei diesem Wert ist der Balken, Ring oder Tacho ganz gefüllt.|At this value the bar, ring or speedometer is completely filled.
+Dicker Ring=Thicker ring|Macht Ring oder Tacho kräftiger.|Makes the ring or speedometer stronger.
+Zahl anzeigen=Show the number|Zeigt oder versteckt die Zahl in der Anzeige.|Shows or hides the number in the display.
+Farbe des leeren Teils=Colour of the empty part|Die Farbe hinter der Füllung.|The colour behind the filling.
+Anzahl Kästchen=Number of boxes|In wie viele Kästchen der volle Wert geteilt wird.|Into how many boxes the full value is divided.
+Immer kreisrund=Always a true circle|Der Kreis bleibt rund, auch wenn das Element breit oder hoch gezogen wird.|The circle stays round even when the element is drawn wide or tall.
+Form halten beim Ziehen=Keep the form when resized|Teile mit diesem Haken liegen zusammen in einem Quadrat in der Mitte. Ein Bild aus mehreren Formen bleibt so heil, wenn du das Element breiter oder höher ziehst.|Parts with this tick lie together in a square in the middle. So a picture made of several shapes stays whole when you draw the element wider or taller.
+Trennlinien zeigen=Show dividing lines|Die Linie unter der Kopfzeile der Tabelle.|The line below the heading of the table.
+Schriftfarbe=Text colour|Farbe der Werte in dieser Spalte.|Colour of the values in this column.
+Balkenfarbe=Bar colour|Farbe des Balkens in dieser Spalte.|Colour of the bar in this column.
+Balken hinter der ganzen Zeile=Bar behind the whole row|Der Balken läuft hinter allen Spalten der Zeile.|The bar runs behind all columns of the row.
+Symbol wählen=Choose a symbol|Stern, Kreis, Totenkopf, Münze und andere Zeichen.|Star, circle, skull, coin and other signs.
+Bild eines Gegenstands (Nummer) …=Picture of an item (number) …|Zeigt das Bild des Gegenstands mit dieser Nummer.|Shows the picture of the item with this number.
+Bild einer Fähigkeit (Nummer) …=Picture of an ability (number) …|Zeigt das Bild der Fähigkeit mit dieser Nummer.|Shows the picture of the ability with this number.
+Rundes Bild=Round picture|Schneidet das Bild kreisrund zu.|Cuts the picture to a circle.
+Beginnt eingeklappt=Starts folded|Ein neu eingesetztes Element zeigt zuerst nur den eingeklappten Teil.|An element put down anew first shows only its folded part.
+Diese Größe als Startgröße merken=Remember this size as the starting size|Wer dieses Element neu einsetzt oder importiert, bekommt es in der jetzigen Größe.|Whoever puts down or imports this element gets it in the present size.
 Seite %d*=Page %d*|Springt zu dieser Seite des Workspace.|Goes to this page of the workspace.
 Spalte %d*=Column %d*|Eine Spalte der Tabelle.|A column of the table.
 Spalten bearbeiten|Spalten hinzufügen, umbenennen oder entfernen.|Add, rename or remove columns.
@@ -411,12 +430,11 @@ Text bearbeiten|Ändert den Text.|Changes the text.
 Text bearbeiten (Doppelklick)|Ändert den Text. Ein Doppelklick auf das Teil geht schneller.|Changes the text. A double click on the part is quicker.
 Verlauf wählen|Wähle, welcher Verlauf gezeigt wird.|Choose which course is shown.
 Verschiedene|Zählt, wie viele unterschiedliche Werte vorkommen.|Counts how many different values occur.
-Vorlage: Farmer=Template: Farmer|Seite mit Gold pro Stunde, Beute und Farmwegen.|Page with gold per hour, loot and farming routes.
-Vorlage: Händler=Template: Trader|Seite rund um Auktionshaus, Verkäufe und Gewinn.|Page about auction house, sales and profit.
-Vorlage: PvE und Leveln=Template: PvE and leveling|Seite mit Kills, Erfahrung und Fortschritt.|Page with kills, experience and progress.
-Vorlage: Reisender=Template: Traveller|Seite mit Karte, Wegen und Gebieten.|Page with map, trails and zones.
-Vorlage: Sammler=Template: Gatherer|Seite mit Kräutern, Erzen und Fundstellen.|Page with herbs, ore and where you found them.
-Vorlage: Spieler gegen Spieler=Template: Player versus player|Seite mit Schlachtfeldern, Ehre und Duellen.|Page with battlegrounds, honor and duels.
+Beim Hineinziehen …=When something is dropped …|Was sofort passiert, wenn du etwas in das Feld ziehst, zum Beispiel auf eine Liste setzen.|What happens at once when you drag something into the field, for example put it on a list.
+Nummer oder Link eingeben …=Enter a number or link …|Füllt das Feld ohne Ziehen, etwa für Gegenstände, die du nicht dabei hast.|Fills the field without dragging, for example for items you do not carry.
+Feld leeren=Empty the field|Nimmt den Gegenstand oder die Fähigkeit wieder heraus.|Takes the item or ability out again.
+Feld zum Hineinziehen=Field to drag into|Zieh einen Gegenstand oder eine Fähigkeit hinein. Alles, was dieses Feld benutzt, richtet sich danach.|Drag an item or an ability into it. Everything that uses this field follows it.
+Textzeile=Line of text|Zeigt die Auswahl als Text mit einem Kreuz zum Aufheben.|Shows the choice as text with a cross to clear it.
 Wert wählen|Wähle, welche Zahl gezeigt wird.|Choose which number is shown.
 Wert|Eine einzelne Zahl.|A single number.
 Zähler wählen|Wähle, was gezählt wird.|Choose what is counted.
@@ -461,6 +479,8 @@ Tode laut Kampflog=Deaths from the combat log|Wer woran gestorben ist, laut Kamp
 Schaden und Heilung=Damage and healing|Werte aus dem Kampflog. Braucht den Companion.|Values from the combat log. Needs the Companion.
 Tode, Abwehr und Effekte=Deaths, avoidance and effects|Tode, ausgewichene Treffer und Effekte aus dem Kampflog. Braucht den Companion.|Deaths, avoided hits and effects from the combat log. Needs the Companion.
 Gold und Beute=Gold and loot|Einnahmen, Ausgaben und was du erbeutet hast.|Income, expenses and what you looted.
+Sammeln, Taschen und Bank=Gathering, bags and bank|Gesammeltes und was in Taschen und Bank liegt.|What you gathered and what is in bags and bank.
++ Aufgabe=+ Task|Fügt eine Zeile zum Abhaken hinzu.|Adds a line to tick off.
 Beute und Handwerk=Loot and crafting|Erbeutete und selbst hergestellte Gegenstände.|Looted and crafted items.
 Soziales und Chat=Social and chat|Gruppe, Gilde, Freunde und Chat.|Group, guild, friends and chat.
 Spieler gegen Spieler=Player versus player|Schlachtfelder, Ehre und Duelle.|Battlegrounds, honor and duels.

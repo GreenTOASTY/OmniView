@@ -62,10 +62,29 @@ function L.build(blocks,fields,lang)
         node.order=id
         return node
     end
+    -- R4-238: the ready-made templates stand together at the very top, one folder per topic
+    local kit=ns.WorkspaceTemplates
+    local own=kit and newNode("templates",i==2 and "Templates" or "Vorlagen",
+        i==2 and "Ready-made displays, each in a form of its own. Each can be changed and taken apart."
+        or "Fertige Anzeigen, jede mit eigener Form. Jede lässt sich ändern und zerlegen.")
+    local topics={}
+    if own then
+        own.order="#templates"
+        for n,topic in ipairs(kit.TOPICS) do
+            local node=newNode("templates:"..topic.id,topic[i==2 and "en" or "de"],topic.about[i])
+            node.order="#t"..n
+            for _,id in ipairs(topic.ids) do topics[id]=node end
+            own.nodes[n]=node
+        end
+    end
     for _,e in ipairs(blocks) do
-        local node=categoryNode(L.category(ns.WorkspaceSpec.sourceOf(e.def) or "") or "other")
+        local node=own and e.origin=="builtin" and kit.IDS[e.def.id] and (topics[e.def.id] or own)
+            or categoryNode(L.category(ns.WorkspaceSpec.sourceOf(e.def) or "") or "other")
         node.entries[#node.entries+1]=e
     end
+    local filled=own and #own.entries>0
+    for _,node in pairs(topics) do filled=filled or #node.entries>0 end
+    if filled then roots[#roots+1]=own end
     local sources={}
     local function sourceNode(source)
         local node=sources[source]
@@ -101,7 +120,8 @@ function L.build(blocks,fields,lang)
         local node=sourceNode(e.def.query.source)
         node.entries[#node.entries+1]=e
     end
-    local rank={}
+    local rank={["#templates"]=0}
+    for n=1,#(kit and kit.TOPICS or {}) do rank["#t"..n]=n end
     for n,id in ipairs(C.order) do rank[id]=n end
     local function finish(node)
         table.sort(node.nodes,function(a,b)

@@ -6,7 +6,7 @@ the rows of a later journal follow the rows of the earlier ones; their session a
 ref/refs field are moved by the number of rows in front of them. Nothing is summarised or dropped.
 
 The core here is pure (no game folder, no user interface). Writing the result (archive + save file) and the
-Companion task build on it; see PLAN.md "Block 28".
+Companion task build on it.
 """
 import random
 import re
@@ -376,7 +376,7 @@ def merge_character(files, rows, stream):
         if not isinstance(char, dict):
             continue
         for key, value in char.items():
-            if key != "reloaded":
+            if key not in ("reloaded", "index"):   # index: only a copy of the rows, the add-on builds it anew
                 out[key] = value
         m = char.get("reloaded")
         if isinstance(m, dict) and m.get("version") == 1:
@@ -475,7 +475,7 @@ def run(accounts, archives, out, keep_old_pages=False, keep=None):
 def main(argv=None):
     import argparse
     import json
-    p = argparse.ArgumentParser(description="Merge several OmniView journals into one (PLAN.md block 28). "
+    p = argparse.ArgumentParser(description="Merge several OmniView journals into one (block 28). "
                                             "Writes only into a new folder.")
     p.add_argument("--account", action="append", required=True, help="copy of WTF/Account/<id>, once per journal")
     p.add_argument("--archive", action="append", required=True,

@@ -235,7 +235,7 @@ X.LIST={
                 "Changed your mind? \"{UNDO}\" at the top takes back every step, \"{REDO}\" brings it back."},function() return view() and view().undoButton end)} end},
     {id="templates",group="basics",types=ALL,de={"Fertige Seiten","Eine ganze Seite mit zwei Klicks"},en={"Ready pages","A whole page with two clicks"},
         steps=function() return {goWorkspace(),
-            hint({"Klicke auf „+“ und wähle eine Vorlage, zum Beispiel für Farmer. Deine bisherige Seite bleibt unverändert.",
+            hint({"Klicke auf „+“ und wähle eine Vorlage, zum Beispiel „Farmen“. Deine bisherige Seite bleibt unverändert.",
                 "Click \"+\" and pick a template, such as the one for farmers. Your current page stays as it is."},
                 function() return S.header and S.header.add end,function(before) return pageCount()>before end,pageCount),
             hint({"Alles auf dieser Seite gehört dir: verschieben, ändern, löschen. Gefällt sie dir nicht, klicke mit rechts auf ihren Reiter und entferne sie.",

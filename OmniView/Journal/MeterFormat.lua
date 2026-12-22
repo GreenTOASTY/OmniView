@@ -11,13 +11,14 @@ local _,ns=...
 --              part i in keys of the row from[r], so that each one is written once per store segment
 --     from     rows the keys point to
 --     data     "number:values" separated by ";", only entries whose numbers changed. 0 = the values around the list
+--              (longer than one stored text: the rest goes on behind the keys, in entries that begin with "\6")
 --     order    entries in their order, only when it is not "largest total first, then by number" of all entries
 --   Values begin with totalAmount, the others follow in the order of the fixed part. An empty value is:
 --     amountPerSecond = totalAmount / seconds, amount = totalAmount, maxAmount = the largest and totalAmount
 --     (around the list) = the sum of the totals, durationSeconds = seconds without decimals, others 0.
 --   A value is only left empty when exactly this comes out (per second: within the seven digits the client has).
 -- Same format in tools/meter_format.py.
-local M={MARK="\2",POINT="\4",MAX_LIST=60}
+local M={MARK="\2",POINT="\4",REST="\6",MAX_LIST=60,MAX_TEXT=8000}
 ns.MeterFormat=M
 
 local NUMBERS={amountPerSecond=true,amount=true,overkillAmount=true,totalAmount=true,deathTimeSeconds=true,
@@ -241,11 +242,20 @@ function M.fields(s,old,known)
     for i=1,#s.keys do
         if i>first or old.values[i]~=s.values[i] then data[#data+1]=i..":"..s.values[i] end
     end
+    -- 22.12.2026: 350 participants of a battleground were 75 KB in every row, because their first row was too long here
+    local whole,from1=table.concat(data,";"),1
+    while #whole-from1>=M.MAX_TEXT do
+        local cut=from1+M.MAX_TEXT-1
+        while cut>from1 and whole:byte(cut)~=59 do cut=cut-1 end
+        if cut==from1 then return end
+        if from1==1 then f.data=whole:sub(1,cut-1) else keys[#keys+1]=M.REST..whole:sub(from1,cut-1) end
+        from1=cut+1
+    end
+    if from1>1 then keys[#keys+1]=M.REST..whole:sub(from1) elseif whole~="" then f.data=whole end
     if #keys>0 then f.keys=keys end
-    if #data>0 then f.data=table.concat(data,";") end
     if not equal(s.order,usual(#s.keys,s.values)) then f.order=#s.order>0 and table.concat(s.order,",") or "-" end
     if #keys>500 or #from>500 or #(f.data or "")>8000 or #(f.order or "")>8000 or #s.head>8000 then return end
-    for _,k in ipairs(keys) do if #k>8000 then return end end
+    for _,k in ipairs(keys) do if #k>8001 then return end end
     return f
 end
 
@@ -256,7 +266,9 @@ function M.read(f,old,get)
     if not f.head then
         for i=1,#old.keys do s.keys[i]=old.keys[i]; s.values[i]=old.values[i] end
     end
+    local data=f.data or ""
     for _,key in ipairs(f.keys or {}) do
+        if key:sub(1,1)==M.REST then data=data..";"..key:sub(2) else
         local r,i=key:match("^"..M.POINT.."(%d+)%.(%d+)$")
         if r then
             local row=get and f.from and f.from[tonumber(r)] and get(f.from[tonumber(r)])
@@ -264,8 +276,9 @@ function M.read(f,old,get)
             if not key then return end
         end
         s.keys[#s.keys+1]=key
+        end
     end
-    for part in (f.data or ""):gmatch("[^;]+") do
+    for part in data:gmatch("[^;]+") do
         local i,v=part:match("^(%d+):(.*)$")
         i=tonumber(i)
         if i==0 then s.headValues=v elseif i then s.values[i]=v end

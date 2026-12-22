@@ -28,9 +28,9 @@ S.UNITS={count=true,number=true,ratio=true,map=true,copper=true,["copper/h"]=tru
 S.LABELS={cause=true}
 local KEYS={omniview=true,id=true,title=true,view=true,formula=true,defs=true,query=true,unit=true,
     caption=true,range=true,labels=true,description=true,style=true}
-local KEYS2={network=true,flows=true,axes=true,parts=true,shape=true,turn=true,contour=true,scope=true,route=true,layer=true,liveMap=true,mapLayers=true,mapCut=true,cells=true,canvas=true,timer=true,model=true,rules=true,visible=true,interaction=true}
+local KEYS2={network=true,flows=true,axes=true,parts=true,shape=true,turn=true,contour=true,scope=true,route=true,layer=true,liveMap=true,mapLayers=true,mapCut=true,mapArea=true,mapViews=true,mapPlay=true,cells=true,canvas=true,timer=true,model=true,rules=true,visible=true,interaction=true,size=true}
 -- R4-08: what a player can ask their AI for: colours, bar width and gap, line width, values on bars
-local STYLE={border="color",borderWidth={1,8},cornerRadius={0,24},outline="polygon",accent="color",text="color",background="color",colors="colors",barWidth={2,48},barGap={0,20},lineWidth={1,6},valueLabels="bool",durationClock="bool",
+local STYLE={border="color",borderWidth={1,8},cornerRadius={0,24},outline="polygon",accent="color",text="color",background="color",grid="color",heat="heat",heatForm="heatForm",mapTone="mapTone",colors="colors",barWidth={2,48},barGap={0,20},lineWidth={1,6},valueLabels="bool",durationClock="bool",
     -- R4-201: the unit numbers are written in (Workspace/Change.lua), in full or in short
     numbers="numbers",shortNumbers="bool"}
 S.STYLE=STYLE
@@ -121,6 +121,7 @@ function S.validate(def)
                 elseif kind=="color" and not (valid and valid(v)) then err("style",k)
                 elseif kind=="bool" and type(v)~="boolean" then err("style",k)
                 elseif kind=="numbers" and not ns.WorkspaceChange.NUMBERS[v] then err("style",k)
+                elseif kind=="heatForm" and not ns.WorkspaceHeat.FORMS[v] or kind=="mapTone" and not ns.WorkspaceLayout.MAP_TONES[v] then err("style",k)
                 elseif kind=="polygon" then
                     local ok=isList(v) and #v>=3 and #v<=16 and not def.style.cornerRadius
                     local area=0
@@ -143,8 +144,8 @@ function S.validate(def)
                         ok=(a[1]~=b[1] or a[2]~=b[2]) and area+a[1]*b[2]-a[2]*b[1]~=0
                     end
                     if not ok then err("style",k) end
-                elseif kind=="colors" then
-                    local ok=type(v)=="table" and #v>=1 and #v<=12
+                elseif kind=="colors" or kind=="heat" then
+                    local ok=type(v)=="table" and #v>=(kind=="heat" and 2 or 1) and #v<=(kind=="heat" and 6 or 12)
                     if ok then for i=1,#v do if not (valid and valid(v[i])) then ok=false end end end
                     if ok then for key in pairs(v) do if type(key)~="number" then ok=false end end end
                     if not ok then err("style",k) end
@@ -213,7 +214,11 @@ function S.validate(def)
     elseif def.view=="map" then
         if def.formula~=nil or def.defs~=nil then err("rows-formula") end
         local q=def.query
-        if def.mapLayers~=nil then
+        if def.mapViews~=nil then
+            local ok,why=ns.WorkspaceMapViews.validate(def.mapViews)
+            if not v2 or not ok then err("query",why or "component/2") end
+            if q~=nil or def.route~=nil or def.liveMap~=nil or def.mapLayers~=nil then err("query","mapViews") end
+        elseif def.mapLayers~=nil then
             local ok,why=ns.WorkspaceMapLayers.validate(def.mapLayers)
             if not v2 or not ok then err("query",why or "component/2") end
             if q~=nil or def.route~=nil or def.liveMap~=nil then err("query","mapLayers") end
@@ -302,6 +307,9 @@ function S.validate(def)
     if def.axes~=nil and def.view~="scatter" then err("query","scatter-axes") end
     if def.liveMap~=nil and def.view~="map" then err("query","liveMap") end
     if def.mapLayers~=nil and def.view~="map" then err("query","mapLayers") end
+    if def.mapViews~=nil and def.view~="map" then err("query","mapViews") end
+    if def.mapPlay~=nil and (type(def.mapPlay)~="boolean" or not (def.mapLayers or def.mapViews)) then err("query","mapPlay") end
+    if def.mapArea~=nil and (def.view~="map" and def.view~="heatmap" or def.mapArea~="world" and def.mapArea~="zone") then err("query","mapArea") end
     local mapCut
     if def.mapCut~=nil then
         mapCut=(def.view=="map" or def.view=="heatmap") and S.mapCut(def.mapCut) or nil
@@ -312,6 +320,15 @@ function S.validate(def)
     local parts,shape
     if v2 then
         if def.scope~=nil and def.scope~="character" and def.scope~="all" then err("scope",tostring(def.scope)) end
+        -- R4-239: the size it takes when it is placed, in cells of the grid
+        if def.size~=nil then
+            local z=def.size
+            local ok=type(z)=="table"
+            for k,v in pairs(ok and z or {}) do
+                if k~="w" and k~="h" or type(v)~="number" or v%1~=0 or v<1 or v>(k=="w" and 24 or 120) then ok=false end
+            end
+            if not (ok and z.w and z.h) then err("size",'{"w":1-24,"h":1-120}') end
+        end
         local Pt=ns.WorkspaceParts
         if def.shape~=nil then
             shape=Pt.validShape(def.shape)
@@ -386,7 +403,7 @@ function S.model(m)
     if type(m)~="table" or not ({target=true,["last-target"]=true,latest=true,self=true,name=true,group=true,["last-kill"]=true})[m.who] then return nil end
     for k in pairs(m) do if k~="who" and k~="name" and not (k=="self" and m.who=="group") then return nil end end
     if m.self~=nil and type(m.self)~="boolean" then return nil end
-    if (m.who=="name")~=(plain(m.name,40)~=nil) then return nil end
+    if (m.who=="name")~=(plain(m.name,40)~=nil or ns.WorkspaceControls~=nil and ns.WorkspaceControls.isVar(m.name)) then return nil end
     return true
 end
 -- E01/E02 stopwatch settings: {name?, category?, auto={idle=seconds 60..7200, resume="activity"|"combat", zone=true}}
@@ -610,10 +627,27 @@ S.PREMADE={
     C("pre-loot-heat","Beutewert als Wärmekarte","Loot value as a heat map","heatmap",{omniview=S.FORMAT2,range={days=30},query={source="loot",measure={agg="sum",field="value"}}}),
     C("pre-death-killer","Tode nach Verursacher","Deaths by killer","table",{range={days=30},query={source="combat_deaths",group="killer",measure={agg="count"},limit=12}}),
 }
--- Starter workspaces (M8, R4-26): name, range and placed library ids; filled by Workspace/Showcase.lua.
+-- Starter workspaces (M8, R4-26): name, range and placed library ids; filled by Workspace/Templates.lua.
 S.STARTERS={}
+-- R4-240/R4-247: headings, icons and arrows between the elements (notes); free = {x,y,w,h} are pixels of a free page
+S.STARTER_GROUPS={}
 function S.starter(id)
     for _,s in ipairs(S.STARTERS) do if s.id==id then return s end end
+end
+-- A heading that came with a prepared page follows the language of the add-on; own words stay as they are.
+local words={}
+function S.starterText(id,text,lang)
+    local st=id and S.starter(id)
+    if not (st and st.notes) then return text end
+    local map=words[id]
+    if not map then
+        map={}; words[id]=map
+        for _,n in ipairs(st.notes(function(de,en) return {de=de,en=en} end)) do
+            local t=n.text
+            if type(t)=="table" then map[t.de],map[t.en]=t,t end
+        end
+    end
+    return map[text] and map[text][lang=="en" and "en" or "de"] or text
 end
 -- Fills a (new) workspace from a starter; returns true or nil. Unknown library ids are skipped.
 -- place = {library id, x, y, w, h, look?}. Live cards use a session override.
@@ -625,7 +659,9 @@ function S.applyStarter(ws,id,lang,here)
     for _,place in ipairs(st.items) do
         local def=S.get(place[1])
         if def and def.builtin and #ws.items<S.MAX_ITEMS then
-            local item={ref=place[1],pos={x=place[2],y=place[3],w=place[4],h=place[5]}}
+            local item={ref=place[1]}
+            if st.free then item.free={x=place[2],y=place[3],w=place[4],h=place[5],z=#ws.items+1}
+            else item.pos={x=place[2],y=place[3],w=place[4],h=place[5]} end
             local look=place[6] or {}
             item.paint=copy(look.paint)
             item.range=look.range
@@ -655,13 +691,24 @@ function S.applyStarter(ws,id,lang,here)
             end
             local at=look.area and here and here()
             if at then item.mapView={map=at.map,cut=at.cut,fit=at.fit} end
+            -- the view a map with a switch menu starts with
+            for n,v in ipairs(look.show and def.mapViews or {}) do if v==look.show then item.mapShow={on={n}} end end
             ws.items[#ws.items+1]=item
         end
     end
     ws.range=st.range
     ws.starter=st.id
     ws.name=ws.name or (lang=="en" and st.en or st.de)
-    if ns.WorkspaceLayout then ws.grid=ns.WorkspaceLayout.GRID end
+    local L=ns.WorkspaceLayout
+    if L then
+        ws.grid=L.GRID
+        if st.free or st.notes then
+            local page=L.page(ws)
+            page.layout=st.free and "canvas" or "grid"
+            page.notes={}
+            for _,n in ipairs(st.notes and st.notes(function(de,en) return lang=="en" and en or de end) or {}) do L.addNote(ws,n) end
+        end
+    end
     return true
 end
 -- R4-195: only for pages saved by earlier versions without an own list of items; new pages start empty.
@@ -672,7 +719,7 @@ for _,list in ipairs({S.BUILTIN,S.PREMADE}) do for _,d in ipairs(list) do builti
 local localized={}
 function S.addLocalized(byLang)
     localized[#localized+1]=byLang
-    builtinById[byLang.de.id]=byLang
+    builtinById[byLang.id or byLang.de.id]=byLang
 end
 local function inLanguage(d)
     if d.view then return d end
@@ -876,6 +923,14 @@ function S.editCanvas(item,change)
     change(draft.canvas)
     return storeCanvas(item,draft)
 end
+-- R4-239: how many cells the element takes when it is put down anew
+function S.editSize(item,w,h)
+    local def=S.get(item.ref)
+    if not (def and def.canvas) then return nil end
+    local draft=S.export(def)
+    draft.size={w=w,h=h}
+    return storeCanvas(item,draft)
+end
 -- R4-230 Block 40: the element's rules (warnings) from the menu; change gets the rule list (may empty it)
 function S.editRules(item,change)
     local def=S.get(item.ref)
@@ -1025,7 +1080,7 @@ end
 S.MAX_ITEMS=32
 S.ITEM_RANGES={session={last="session"},today={last="today"},week={days=7},all={last="all"},
     -- E29 calendar periods
-    yesterday={last="yesterday"},calweek={last="week"},lastweek={last="lastweek"},month={last="month"},lastmonth={last="lastmonth"},days30={days=30}}
+    yesterday={last="yesterday"},calweek={last="week"},lastweek={last="lastweek"},month={last="month"},lastmonth={last="lastmonth"},reset={last="reset"},weekreset={last="weekreset"},days30={days=30}}
 -- R1-03: an item's period is a preset key or its own {from,to} (seconds, from<=to)
 function S.customRange(r)
     if type(r)~="table" or type(r.from)~="number" or type(r.to)~="number" then return nil end
@@ -1110,6 +1165,7 @@ function S.sourceOf(def)
     if not def then return nil end
     if def.liveMap then return (def.liveMap.path or def.liveMap.combat) and "movement" or "money" end
     if def.model then return "looks" end
+    if def.mapViews then local first=ns.WorkspaceMapViews.every(def)[1]; return first and first.query and first.query.source or "movement" end
     if def.mapLayers then return def.mapLayers[1].query and def.mapLayers[1].query.source or "movement" end
     if type(def.query)=="table" then return def.query.source end
     if def.flows and def.flows[1] then return def.flows[1].query.source end
@@ -1127,7 +1183,7 @@ end
 function S.isComposite(def)
     if type(def)~="table" then return false end
     if def.liveMap and (def.liveMap.combat or (def.liveMap.gold and def.liveMap.path)) then return true end
-    if def.mapLayers and #def.mapLayers>1 then return true end
+    if def.mapViews or def.mapLayers and #def.mapLayers>1 then return true end
     if hasOp(def.formula) or def.flows and #def.flows>1 then return true end
     if type(def.parts)=="table" and type(def.parts.values)=="table" and #def.parts.values>0 then return true end
     if type(def.query)=="table" and type(def.query.joins)=="table" and #def.query.joins>0 then return true end
@@ -1188,7 +1244,8 @@ local function sourcesIn(node,out,depth)
         end
     end
     if type(node.model)=="table" then out.looks=true end
-    if node.kind=="path" then
+    if type(node.mapViews)=="table" then sourcesIn(ns.WorkspaceMapViews.every(node),out,depth+1) end
+    if node.kind=="path" or node.kind=="cells" and node.value=="time" then
         out.movement=true
         if node.value=="combat" then out.combat_intervals=true end
     end
@@ -1262,7 +1319,7 @@ local SW={
     diff={"Änderung von %s zum vorherigen Eintrag","change of %s since the previous record"},
     ofGroup={"%s, je %s","%s, per %s"},classStep={"%s in Stufen von %s","%s in steps of %s"},classBins={"%s in Klassen bis %s","%s in classes up to %s"},
     yesterday={"gestern","yesterday"},week={"diese Woche","this week"},lastweek={"letzte Woche","last week"},
-    month={"dieser Monat","this month"},lastmonth={"letzter Monat","last month"},shift={"%s, %d Zeiträume davor","%s, %d periods before"},from={"aus „%s“","from \"%s\""},by={"je %s","by %s"},where={"nur wo %s","only where %s"},
+    month={"dieser Monat","this month"},lastmonth={"letzter Monat","last month"},reset={"seit dem täglichen Reset","since the daily reset"},weekreset={"seit dem wöchentlichen Reset","since the weekly reset"},list_open={"was von %d Einträgen einer festen Liste noch offen ist","what is still open of a fixed list of %d entries"},list_done={"was von %d Einträgen einer festen Liste erledigt ist","what is done of a fixed list of %d entries"},list_all={"alle %d Einträge einer festen Liste","all %d entries of a fixed list"},shift={"%s, %d Zeiträume davor","%s, %d periods before"},from={"aus „%s“","from \"%s\""},by={"je %s","by %s"},where={"nur wo %s","only where %s"},
     time_during={"je Zeitspanne aus „%s“%s","per time span of \"%s\"%s"},time_overlap={"mit überlappenden Einträgen aus „%s“%s","with overlapping records of \"%s\"%s"},
     time_before={"mit Einträgen aus „%s“ bis %s davor","with records of \"%s\" up to %s before"},time_after={"mit Einträgen aus „%s“ bis %s danach","with records of \"%s\" up to %s after"},
     time_asof={"mit dem letzten Eintrag aus „%s“ davor%s","with the last record of \"%s\" before%s"},asofWithin={" (höchstens %s alt)"," (at most %s old)"},
@@ -1297,6 +1354,7 @@ local SW={
     model_self={"eine 3D-Figur des eigenen Charakters","a 3D figure of the own character"},
     model_name={"eine 3D-Figur von %s in der aufgezeichneten Ausrüstung","a 3D figure of %s in the recorded gear"},
     layers={"eine Karte mit den Ebenen: %s","a map with the layers: %s"},
+    views={"eine Karte mit Umschaltmenü: %s","a map with a menu to switch between: %s"},
     liveCombat={"Kämpfen","fights"},liveGold={"Gold","gold"},route={"eine Route","a route"},layer={"eine Kartenebene mit Markierungen","a map layer with pins"},
     cut={"Ausschnitt von Karte %s","cut of map %s"},cutWhole={"ganze Karte %s","whole map %s"},character={"nur dieser Charakter","this character only"},
     allChars={"alle Charaktere","all characters"},
@@ -1311,11 +1369,12 @@ local sentenceRange
 local function sentenceRangeBase(r,i)
     if type(r)~="table" then return nil end
     if type(r.since)=="string" then return sw("sinceVar",i,r.since) end
+    if type(r.last)=="table" then return sw("control",i,tostring(r.last.var)) end
     for _,k in ipairs({"minutes","hours","days"}) do
         if type(r[k])=="table" then return sw(k,i,0):gsub("0","["..tostring(r[k].var).."]",1) end
     end
     if r.last=="session" or r.last=="today" or r.last=="all" or r.last=="yesterday" or r.last=="week"
-        or r.last=="lastweek" or r.last=="month" or r.last=="lastmonth" then return sw(r.last,i) end
+        or r.last=="lastweek" or r.last=="month" or r.last=="lastmonth" or r.last=="reset" or r.last=="weekreset" then return sw(r.last,i) end
     if type(r.seconds)=="number" then return sw("seconds",i,r.seconds) end
     if type(r.minutes)=="number" then return sw("minutes",i,r.minutes) end
     if type(r.hours)=="number" then return sw("hours",i,r.hours) end
@@ -1325,6 +1384,7 @@ local function sentenceRangeBase(r,i)
     if type(r.from)=="number" then return sw("since",i,at(r.from)) end
     if type(r.to)=="number" then return sw("untilT",i,at(r.to)) end
 end
+function S.rangeText(r,lang) return sentenceRangeBase(r,lang=="en" and 2 or 1) end
 function sentenceRange(r,i)
     local text=sentenceRangeBase(r,i)
     if text and type(r.shift)=="number" and r.shift>0 then return sw("shift",i,text,r.shift) end
@@ -1397,7 +1457,7 @@ local function sentenceQuery(q,i)
             if link.time then
                 -- E04-E06: "with the last kill before", "with kills up to 10 s before"
                 local name=ls and ls.label and ls.label[i] or tostring(link.source)
-                local within=link.within and (link.within.." s")
+                local within=link.within and ((type(link.within)=="table" and "["..tostring(link.within.var).."]" or link.within).." s")
                 if link.time=="asof" or link.time=="during" or link.time=="overlap" then within=within and sw("asofWithin",i,within) or "" end
                 local text=sw("time_"..link.time,i,name,within or "")
                 if #keyList>0 then text=text.." ("..table.concat(keys,sw("andw",i))..")" end
@@ -1443,6 +1503,7 @@ local function sentenceQuery(q,i)
     end
     if q.group then
         parts[#parts+1]=sw("by",i,groupWord(q.group))
+        if type(q.list)=="table" and type(q.list.rows)=="table" then parts[#parts+1]=sw("list_"..(q.list.show or "open"),i,#q.list.rows) end
         if type(q.limit)=="number" then parts[#parts+1]=q.sort=="key" and sw("firstKeys",i,q.limit) or sw(q.sort=="asc" and "lowest" or "top",i,q.limit)
         elseif q.sort=="key" then parts[#parts+1]=sw("keys",i)
         elseif q.sort=="asc" then parts[#parts+1]=sw("lowestAll",i) end
@@ -1503,6 +1564,10 @@ function S.sentence(def,lang)
             layers[n]=ns.WorkspaceMapLayers.label(layer,lang)..(r and " ("..r..")" or "")
         end
         body=sw("layers",i,table.concat(layers,", "))
+    elseif type(def.mapViews)=="table" then
+        local names={}
+        for n,v in ipairs(def.mapViews) do local e=ns.WorkspaceMapViews.entry(v,lang); if n<=6 and e then names[n]=e.title end end
+        body=sw("views",i,table.concat(names,", ")..(#def.mapViews>6 and " …" or ""))
     elseif def.view=="sankey" then
         body=i==2 and "weighted flows between categories" or "gewichtete Flüsse zwischen Kategorien"
     elseif def.view=="network" then
@@ -1510,17 +1575,17 @@ function S.sentence(def,lang)
     elseif def.view=="timer" then
         body=sw("timer",i)
     elseif def.view=="model" then
-        body=sw("model_"..def.model.who,i,def.model.name)
+        body=sw("model_"..def.model.who,i,type(def.model.name)=="table" and def.model.name.var or def.model.name)
     elseif def.view=="canvas" and type(def.canvas)=="table" then
         -- R4-47: name what lies on the surface, e.g. "a free surface with 1 checklist (3 rows), 2 tables, ..."
-        local n={shape=0,text=0,value=0,chart=0,checklist=0,table=0,sheet=0,control=0,live=0}
+        local n={shape=0,text=0,value=0,chart=0,checklist=0,table=0,sheet=0,control=0,live=0,model=0,stack=0,map=0,icon=0}
         local rows=0
         for _,piece in ipairs(def.canvas.items or {}) do
             if n[piece.type] then n[piece.type]=n[piece.type]+1 end
             if piece.type=="checklist" and type(piece.rows)=="table" then rows=rows+#piece.rows end
         end
         local words={{"checklist","Checkliste","Checklisten","checklist","checklists"},{"table","Tabelle","Tabellen","table","tables"},{"sheet","freie Tabelle","freie Tabellen","hand-filled table","hand-filled tables"},
-            {"live","Live-Anzeige","Live-Anzeigen","live display","live displays"},{"value","Zahl","Zahlen","number","numbers"},{"chart","Diagramm","Diagramme","chart","charts"},
+            {"stack","Teilebalken","Teilebalken","divided bar","divided bars"},{"live","Live-Anzeige","Live-Anzeigen","live display","live displays"},{"value","Zahl","Zahlen","number","numbers"},{"chart","Diagramm","Diagramme","chart","charts"},{"map","Karte","Karten","map","maps"},
             {"control","Bedienelement","Bedienelemente","control","controls"},{"text","Text","Texte","text","texts"},{"shape","Form","Formen","shape","shapes"}}
         local list={}
         for _,w in ipairs(words) do
@@ -1564,7 +1629,8 @@ local ENTRY={entry=true,current=true}
 local TYPE_ORDER={num=1,copper=2,sec=3,xp=4,text=5,bool=6}
 local TYPE_UNIT={copper="copper",seconds="sec",xp="xp"}
 -- "num a b; copper c; text d": the fields of a source, grouped by what can be done with them
-local function fieldList(fields,skipCommon,skipEntry)
+S.SHORT={{"ITEM","num item itemClass itemSubclass quality quantity text className subclassName"},{"PRICE","copper auctionValue marketValue vendorValue text priceSource"}}
+local function fieldList(fields,skipCommon,skipEntry,brief)
     local by,keys={},{}
     for f,m in pairs(fields) do
         if not (skipCommon and COMMON[f] or skipEntry and ENTRY[f]) then
@@ -1579,6 +1645,20 @@ local function fieldList(fields,skipCommon,skipEntry)
         return x<y
     end)
     local parts={}
+    -- the same fields of every item stand once at the top of DATA
+    local short={}
+    if brief then
+        for _,s in ipairs(S.SHORT) do
+            local all=true
+            for word in s[2]:gmatch("[%w]+") do if word:find("%u") or word=="item" or word=="quality" or word=="quantity" then if not (fields[word]) then all=false end end end
+            if all then
+                short[#short+1]=s[1]
+                for _,key in ipairs(keys) do for i=#by[key],1,-1 do if (" "..s[2].." "):find(" "..by[key][i].." ",1,true) then table.remove(by[key],i) end end end
+            end
+        end
+        for i=#keys,1,-1 do if #by[keys[i]]==0 then table.remove(keys,i) end end
+        if #short>0 then parts[1]=table.concat(short," ") end
+    end
     for _,key in ipairs(keys) do table.sort(by[key]); parts[#parts+1]=key.." "..table.concat(by[key]," ") end
     return table.concat(parts,"; ")
 end
@@ -1588,8 +1668,8 @@ S.AI_CLIENT="https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC_CLIENT.md
 -- the prompt is one text to paste; optional raw rows are added while it stays below this size
 S.PROMPT_BYTES=31900
 -- journal types most questions need, before the others fill what is left
-local OFTEN={"group.member","player.bind","player.played","player.status","player.title","cooldown.start","chat.message","economy.mail","economy.auction","loot.roll","guild.member","friend.member",
-    "item.bagspace","world.holiday","player.cast","pvp.stats","encounter.state","raid.marker"}
+local OFTEN={"group.member","player.bind","player.played","player.status","player.title","cooldown.start","chat.message","economy.mail","economy.auction","item.bagspace","player.cast",
+    "loot.roll","guild.member","world.holiday","encounter.state","raid.marker","pvp.stats","friend.member"}
 -- lists about the recording itself: only in the reference
 local TECHNICAL={["diag"]=true,["client"]=true,["item.batch"]=true,["item.sample"]=true,["journal"]=true,["economy.delta"]=true}
 local function technical(id)
@@ -1625,19 +1705,18 @@ function S.describe(lang,full)
     add("Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Component library > Import, where it draws from my data.")
     -- R4-210 (owner 20.12.2026): always a visible draft first. It stands at the very front and once more at the end.
     add([=[## ALWAYS a visible draft first, JSON only after my yes
-1. Show a draft with sample values. If images are unavailable, sketch it in plain text. Never ask me to sign in or switch plans. Sketch changes too.
-2. Ask once if it fits. On approval or a direct request for the import, give valid JSON immediately.
-3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists. Fix import errors immediately.]=])
-    add("Answer me in "..(lang=="de" and "German" or "the language of my wish").." in simple words. Titles, labels and headings use that language too.")
-    add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field: "..S.AI_REFERENCE..". Open it if you can browse and a field is missing here; this text wins.")
+1. Show a draft with sample values. Without images sketch it in plain text. No sign-in or plan talk.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately.
+3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.]=])
+    add("Answer me in "..(lang=="de" and "German" or "the language of my wish")..", in simple words, titles too.")
+    add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field: "..S.AI_REFERENCE..". Open it for missing fields; this text wins.")
     add([=[## How it works
-A SOURCE (kills, money ...) has rows with time t. A QUERY filters (where), groups (group), and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws the result. Canvas combines text, values, tables, charts, buttons and figures. Displays refresh each second.
-Build queries without asking for my data. Elements show and filter data; they do not cast, buy, move, send or forecast.
+A SOURCE (kills, money ...) has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws.
+Build queries without asking for my data. Elements show and filter; they do not cast, buy, move, send or forecast.
 ## Method
-1. What is asked: how many, how much, latest state, what runs out when, a ranking, a course over time, a place?
-2. Find the source in DATA by meaning. State of now ("what do I have, where am I locked") = rows with ["current","eq",true] in list: sources, or agg "latest". Things that happened = count/sum over a range.
-3. Build the query, then the smallest view that answers it. Several numbers, buttons or texts together = canvas.
-Use direct observations and recorded links. If a fact is missing, return the supported import and label its limits. Missing evidence is not zero. Never infer hidden player actions, loot or appearance.
+1. Find the source in DATA by meaning. State of now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range.
+2. Build the query, then the smallest view that answers it. Several numbers or buttons = canvas.
+Missing evidence is not zero. Never infer hidden actions, loot or looks.
 ## Patterns
 - Locked dungeons and raids with time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
 - New instances in the last hour (max 5, all characters: "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; time until a place is free: same with agg "min".
@@ -1648,27 +1727,33 @@ Use direct observations and recorded links. If a fact is missing, return the sup
 - Variable pace: {"op":"rate","args":[F,{"var":"pace"}]}; pace is a numeric control in seconds. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".]=])
     add([=[## Output
-Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null.
-Check all queries inside pieces, series, columns, formulas, refs and rules. Canvas chart groups: ]=]..Canvas.TIME_GROUP_NAMES..[=[ (use a table or bar/pie for categories). Formula queries have no group. Use fields of their own source; join keys must have the same type and meaning. money already has cause, target, npc, quest, itemID, map.]=])
+Return one JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments, placeholders or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys must have the same type and meaning.]=])
     add([=[## Daily loot tracker
-Filter loot.item by item ID; sum quantity for received items. Join loot.killSeq to kills.seq for matched kill details, left join to keep unlinked loot. Group by map or npc; use missingGroup:"Unknown boss" to keep missing group values together. For boss credit count distinct loot.npc, not kills. A verified roster supplies an NPC "in" filter and barMax. Without a verified roster, build observed totals and groups. today is local day; use a supplied reset window for server daily credit.]=])
+Filter loot.item by item ID; sum quantity. Join loot.killSeq to kills.seq for kill details (left join keeps unlinked loot, missingGroup:"Unknown boss" names it). Boss credit = distinct loot.npc, not kills. What is still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: raw:encounter.state by id, range reset. Without a verified roster, group what was observed.]=])
     add("## Views\n"..VIEWS)
     add([=[## Component
-Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query..
-pie = 6 largest groups plus "other". line = values over time. table = key, value, count, share. timeline = single events on a time axis, group optional (names the event), limit = page size 1..500; wheel pages.
-map = places of kills (query source kills; where, range) or a static "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Or omit query and route and use "liveMap":{"path":true,"combat":true,"gold":true} (current character and area) or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend).
-LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where}. points: positional query, display each/cluster, size, icon (same names as parts.labels), show (tooltip field). cells: query, cells 5..60, numbers:true.
-Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep map and outline when editing. Marks: "layer":{"version":1,"map":UIMAPID,"pins":[{"x":10000,"y":25000,"shape":"diamond","color":"amber","label":"Start"}],"edges":[{"from":1,"to":2,"arrow":true}]}; 0..100000; square/diamond/cross; amber/cyan/rose/white; max 60 pins, 100 edges.
-## STYLE
-accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card). Colours #rrggbb.
+Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
+pie = 6 largest groups plus "other". table = key, value, count, share. timeline = single events on a time axis, group optional (names the event), limit = page size 1..500.
+map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = time line with play: everything appears as it happened, a way becomes a hero's path. Offer mapViews when one map should show many things.
+VIEW: a ready one "]=]..table.concat(ns.WorkspaceMapViews.all(),"/")..[=[" or {title,group,icon,layers:[LAYER]}.
+LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (picture of the looted item, plant, class) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
+Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep both when editing. Marks: "layer":{"version":1,"map":UIMAPID,"pins":[{x,y (0..100000),shape square/diamond/cross,color amber/cyan/rose/white,label}] max 60,"edges":[{from,to,arrow}] max 100}.]=])
+    if full then
+        local V,list=ns.WorkspaceMapViews,{}
+        for _,p in ipairs(V.PRESETS) do list[#list+1]=p.id.." = "..p.en..": "..ns.WorkspaceJson.encode(p.layers) end
+        add("Ready views of mapViews, each with its layers (copy and change them for a view of your own):\n"..table.concat(list,"\n"))
+    end
+    if full then add([=[Static route instead of a query: "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Older form of a live map: "liveMap":{"path":true,"combat":true,"gold":true} (current character and area).]=]) end
+    add([=[## STYLE
+accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card), grid (lines), heat (2-6 colours of a heatmap, little to much), heatForm soft/tiles, mapTone original/soft/dark/grey/night/paper. Colours #rrggbb.
 ## component/2
-- "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise.
-- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}. Rule "do":[ACTION] once at start.
+- "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise. "size":{"w":1-24,"h":1-120} = grid cells it starts with.
+- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}. Rule "do":[ACTION] once at start. "always":true = also warns while the element is not on the screen.
 - CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"seconds":10}, {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]} (upper exclusive), {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.]=])
     if full then add('- Rule "do": button actions run once when the rule starts while the element is shown, e.g. {"record":"Diary","text":"Level up"}; style may then be left out.') end
     add("- Events: "..table.concat(ns.WorkspaceTriggers.EVENTS,", ")..'; "seconds" 1-'..ns.WorkspaceTriggers.MAX_SECONDS..' (default rest of session), "over" only for loot (copper). player-kill = outdoor kill or duel won. target seconds count from losing the target.')
-    add("- States: "..table.concat(ns.WorkspaceConditions.STATE_ORDER,", ").." (city = capital, world = outdoors). Game values: healthPct, powerPct, level, money, freeBagSlots, targetHealthPct.")
-    add([=[- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; "toggle":"detail" adds a workspace switch. CONDITION {"variable":"detail"}.
+    add("- States: "..table.concat(ns.WorkspaceConditions.STATE_ORDER,", ").." (city = capital, world = outdoors). Game values: "..table.concat(ns.WorkspaceConditions.GAME_ORDER,", ").." (group: of the living members).")
+    add([=[- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; {"page":true} = a click filters the whole page; "toggle":"detail" adds a workspace switch. CONDITION {"variable":"detail"}.
 - "parts" (views except canvas): title, meta, value, chart, axis, caption, menu, each RECT {"x":0,"y":0,"w":1000,"h":1000,"align":"LEFT/CENTER/RIGHT","hide":false} per mille from top left; "color", "bg", "fontSize" 6..96; without x,y,w,h = default place. Every visible text and button is such a part: {"hide":true} removes it, "text" rewords it ("{}" = the live text: "Gold: {}"). "bgHidden":true in parts = no background. Leave out what my wish does not need; a 3D figure alone = hide title, period, viewType and all fig parts.]=])
     do
         local Pt,list=ns.WorkspaceParts,{}
@@ -1679,26 +1764,26 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
         add("  Also, by view (title, period, viewType, caption in all): "..table.concat(list,"; ")..". No own place: axisTicks barValues plotNames mapTexts.")
     end
     add('- parts.labels: up to '..ns.WorkspaceParts.MAX_LABELS..' RECTs with "text" (max '..ns.WorkspaceParts.MAX_LABEL_TEXT..' bytes) or "icon" ('..table.concat(ns.WorkspaceLayout.ICONS,", ")..'). parts.values: up to '..ns.WorkspaceParts.MAX_VALUES..' RECTs with "formula", "unit". parts.arrows: up to '..ns.WorkspaceParts.MAX_ARROWS..' RECTs with "direction". "rot" 0..359 counterclockwise.')
-    add([=[- model: model={who:"target/last-target/latest/self/last-kill/group/name",name,self (bool, for group)}; no query. latest = last inspected, last-kill = outdoor PvP or duel.
+    add([=[- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool, for group)}; no query. latest = last inspected, last-kill = outdoor PvP or duel.
 - "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity/combat","zone":true}} (idle 60-7200 s). Its spans are source intervals.
 - scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60. boxplot: agg "median" with field or of, no group, limit, sort.
-- sankey: "flows": up to 6 {"stage":1/2,"from","to","query"}, ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n leads from column n to n+1; the same end in both stages joins them; ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. Gold: what > cause > Wallet > cause > what. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
 - map = uiMapID, x/y 0..1.]=])
     add('## Package and workspace\npackage/1: omniview, name, components (up to '..S.MAX_PACKAGE..'), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..'..ns.WorkspaceLayout.MAX_PAGES..') with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of '..ns.WorkspaceLayout.COLS..' columns. Free placement: keep the geometry of my export.')
     add('## QUERY\n{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key","limit":1-'..Q.MAX_LIMIT..',"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).')
     add([=[MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
-"clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds, ticks by itself; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
+"clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.]=])
     add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Empty minutes count 0.')
-    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/all"}, {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
+    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all"} (reset = server day, today = local), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
     add('Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max '..Q.MAX_JOINS..'; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.')
-    add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s, "asof" = last joined row up to it. linkN.offset = seconds between. within includes the limit: for replies in under 10 whole seconds use within:9, with reversed sender/target keys. For earlier casts use {"source":"raw:player.cast","time":"before","within":5}. "unique":F drops mirrored pairs.]=])
+    add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s or {"var":NAME}, "asof" = last joined row up to it. linkN.offset = seconds between. within includes the limit (under 10 s = within:9). "unique":F drops mirrored pairs.]=])
     if full then add([=[Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=]) end
     add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":"intervals/combat_intervals/dungeon_visits/activity","where":[...]}. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
-    add([=[Derived spans (\u007c = separator): "spans\u007cnext\u007cSOURCE\u007cBY" (a state lasts until the next row of the same BY), "spans\u007cpair\u007cSOURCE\u007cBY\u007cFIELD\u007cSTART\u007cSTOP", "spans\u007cgap\u007cSOURCE\u007cBY\u007cN" (rows at most N s apart); fields of the first row plus start, seconds, count, open.
+    add([=[Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until the next row of the same BY), "spans^pair^SOURCE^BY^FIELD^START^STOP", "spans^gap^SOURCE^BY^N" (rows at most N s apart); fields of the first row plus start, seconds, count, open.
 ## FORMULA
-{"query":QUERY without group}, {"const":N}, {"now":true} (seconds since 1970, like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} scales A to any positive number of seconds. Active time by default; time:"elapsed" uses the wall-clock range. Accepts range, span or run. Legacy per_hour and per_minute remain valid. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
-    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number.")
+{"query":QUERY without group}, {"const":N}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
+    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
     local ids,lists,raws={},{},{}
     if P.syncRaw then P.syncRaw() end
     for id,src in pairs(P.sources) do
@@ -1712,18 +1797,17 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
     for _,id in ipairs(ids) do
         local f=Q.sourceFields(id)
         local common=f.actor and f.seq and f.session and f.t
-        add(id..(common and "*" or "")..": "..fieldList(f,common))
+        add(id..(common and "*" or "")..": "..fieldList(f,common,nil,true))
     end
-    add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/early/unknown.
+    add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/early/unknown; what = item, quest, creature or a word (sale, outbid ...).
+rolls: rollChoice need/greed/pass/disenchant, rolled = number. item_use: confirmed uses (potion, food). duels: count stage=result; result won/lost/fled, none on stage finished.
 loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
 dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
-gather: own collection, herb/ore/skin/open; node = name. crafts: own outputs. craft_materials: itemID output, item unique ingredient, quantity recipe requirement; use required=true and optionCount=1, never treat it as proven consumption or origin. ammo: spent, inCombat. bag_value: value per bagPlace carried/bank/warband after each change. bag_items: contents now. intervals: stopwatch spans; zone = starting zone when known. wallet: gold of each character after each change. activity: active play time. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
+gather: own collection, herb/ore/skin/open; node = name. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1; no proof of consumption. ammo: spent, inCombat. bag_value: value per bagPlace carried/bank/warband after each change. wallet: gold after each change. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
 ## Combat intent
-- Live or immediately after each fight: canvas item {"type":"live","show":"spells","x":0,"y":0,"w":1000,"h":1000} = my damage by ability from the WoW meter. Use live done/taken/healing for totals. No time filters or calculations on live values.
+- Live or right after a fight: canvas piece "live", "show":"spells" (or done, taken, healing). No time filters or calculations on it.
 - Recorded meter fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (participants), attackers (who hit me). current=true selects the latest recorded fight.
-- Historic log totals/trends/hits over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines; SWING_DAMAGE_LANDED is separate). For both intents use separate pieces.
-farm_values: looted lots with value then and later proceeds.
-]=])
+- Log history over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines).]=])
     -- lists with the same fields share a line
     local at,shared={},{}
     for _,id in ipairs(lists) do
@@ -1736,11 +1820,11 @@ farm_values: looted lots with value then and later proceeds.
         for _,line in ipairs(shared) do add(line.ids..": "..line.fields) end
     end
     add([=[## RAW SOURCES
-raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestState), raw:ev.EVENT (every client event); their lists: list:st.FUNCTION, list:ev.EVENT. All are * sources. Fields below and in the reference; of client queries and events in ]=]..S.AI_CLIENT..[=[ and in the in-game library.]=])
+raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:ev.EVENT (client events); their lists: list:st., list:ev. All are * sources. Fields below and in the reference; of client queries and events in ]=]..S.AI_CLIENT..[=[.]=])
     -- R4-47: the free surface (notepad, checklists, tables with switches), then the controls on it
     add(Canvas.describe(full))
     if ns.WorkspaceControls then add(ns.WorkspaceControls.describe(full)) end
-    add([=[Session dashboard: scope "character"; bind earnings to both range.run and span.of.run. Use the same loot valuation in all views; group minute for the trend, and join intervals with time "during" and group link1.id for past runs. Bag slots now: raw:item.bagspace, latest free and total, range last all.]=])
+    if full then add([=[Session dashboard: scope "character"; bind earnings to range.run and span.of.run, one loot valuation everywhere; past runs: join intervals "during", group link1.id. Bag slots now: raw:item.bagspace, latest free and total, range last all.]=]) end
     if full and ns.WorkspaceShowcase then
         local farm=S.get("show-farmer")
         if farm then
@@ -1751,18 +1835,18 @@ raw:TYPE (journal), raw:st.FUNCTION (every client query, such as raw:st.GetRestS
     local units={}
     for u in pairs(S.UNITS) do units[#units+1]=u end
     table.sort(units)
-    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 3 h 12 min, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)")
-    add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes, depth "..ns.WorkspaceJson.MAX_DEPTH.."; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH.."; condition depth "..ns.WorkspaceConditions.MAX_DEPTH..".")
+    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)")
+    add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH..".")
     add("## EXAMPLES")
-    add('{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20}]}}')
-    add('{"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"loot-map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"loot-map","title":"Loot gold","view":"heatmap","query":{"source":"money","where":[["cause","eq","loot"]],"measure":{"agg":"sum","field":"income"}}}]}')
+    add('{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}')
+    add('{"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"map","title":"Kills","view":"heatmap","query":{"source":"kills"}}]}')
     if full then
         add('Canvas with a button that steps through the period, a value and a table:')
         add('{"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"table","x":0,"y":140,"w":1000,"h":860,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}')
     end
     add(full and "## Registered raw schemas" or "## Selected raw schemas")
     local ending=lang=="de" and "## Mein Wunsch:" or "## My wish:"
-    local reminder="## Remember\nFirst answer = only the visible draft, no JSON. After approval: return a valid import now, with a short note for any unsupported detail."
+    local reminder="## Remember\nFirst answer = only the visible draft, no JSON. After approval the valid import."
     local bytes=#table.concat(out,"\n")+#reminder+1+#ending+2
     local shown={}
     local function raw(id)

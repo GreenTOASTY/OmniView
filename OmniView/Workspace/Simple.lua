@@ -47,6 +47,8 @@ M.VALUES={
     {id="distance",topic="travel",de="Strecke (Yards)",en="Distance (yards)",query=q("movement","sum","yards")},
     -- R4-43 (owner: "Schaden, Heilung, Sprünge?"): more single values from what is recorded anyway
     {id="jumps",topic="travel",de="Fallphasen",en="Falling episodes",query=q("movement","sum","jumps")},
+    {id="air-time",topic="travel",de="Zeit in der Luft",en="Time in the air",query=q("movement","sum","airSeconds")},
+    {id="long-falls",topic="travel",de="Lange Fallphasen (ab 1,5 s)",en="Long falls (1.5 s or more)",query=q("movement","sum","longFalls")},
     {id="glide-time",topic="travel",de="Gleitzeit (Spielsignal)",en="Gliding time (client signal)",query=q("movement","sum","glideSeconds")},
     {id="damage_taken",topic="amounts",de="Schaden erlitten (Kampflog)",en="Damage taken (combat log)",query=q("combat_minutes","sum","taken")},
     {id="quests_done",topic="progress",de="Abgegebene Quests",en="Quests turned in",query=q("quests",nil,nil,{{"state","eq","turned-in"}})},
@@ -141,6 +143,7 @@ M.PER={
     {id="item",de="je Gegenstand",en="by item",kind="group",keys={"item"},bySource={crafts="name"}},
     {id="itemtype",de="je Warenart",en="by item type",kind="group",keys={"subclassName"}},
     {id="cause",de="je Anlass",en="by cause",kind="group",keys={"cause"}},
+    {id="what",de="je Zweck",en="by purpose",kind="group",keys={"what"}},
     {id="quest",de="je Quest",en="by quest",kind="group",keys={"questName"}},
     {id="level",de="je Stufe",en="by level",kind="group",keys={"level"}},
     {id="day",de="je Tag",en="by day",kind="group",keys={"day"}},
@@ -239,8 +242,10 @@ function M.build(valueId,perId,view,classes)
         if query.source~="money" then return nil end
         local label=ns.Locale and ns.Locale.lang()=="de" and "Goldbeutel" or "Wallet"
         return {view="sankey",flows={
-            {stage=1,from="cause",to={label=label},query=q("money","sum","income")},
-            {stage=2,from={label=label},to="cause",query=q("money","sum","expense")}
+            {stage=1,from="what",to="cause",query=q("money","sum","income")},
+            {stage=2,from="cause",to={label=label},query=q("money","sum","income")},
+            {stage=3,from={label=label},to="cause",query=q("money","sum","expense")},
+            {stage=4,from="cause",to="what",query=q("money","sum","expense")}
         }}
     end
     if view=="boxplot" then
@@ -373,7 +378,7 @@ local function presetValuation(rule)
     return false
 end
 -- E29: the periods "More …" offers for a single value (optionally shifted back)
-local CALC_RANGE_KEYS={session=true,today=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true,all=true}
+local CALC_RANGE_KEYS={session=true,today=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true,reset=true,weekreset=true,all=true}
 local function plainRange(r)
     if r==nil then return true end
     if type(r)~="table" then return false end

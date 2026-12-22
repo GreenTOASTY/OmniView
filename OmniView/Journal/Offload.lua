@@ -44,6 +44,16 @@ local function finish(f)
     if ns.Diag then ns.Diag.log(f.state=="done" and "info" or "warn","offload","%s through=%s removed=%s reason=%s",
         tostring(f.state),tostring(f.through),tostring(f.removed),tostring(f.reason)) end
     emit(f)
+    -- the history in the game folder holds other rows than this file: the index reads them from the file again
+    local H,P=ns.WorkspaceHistory,ns.WorkspaceProvider
+    if f.state=="mismatch" and H and P and not H.differs then
+        H.differs=true
+        if ns.WorkspaceSnapshot then ns.WorkspaceSnapshot.drop() end
+        local built=P.state and (P.state.ready or P.state.building)
+        if P.reset then P.reset() end
+        if ns.WorkspaceQuery then ns.WorkspaceQuery.forget() end
+        if built then P.ensure() end
+    end
 end
 local function step()
     local r=running
@@ -132,6 +142,7 @@ function O.trim(through,reason,hours)
     if running or not store or J.loggingOut then return nil,"busy" end
     local removed,pinned=store:Offload(through)
     if not removed then return nil,pinned end
+    if ns.WorkspaceSnapshot then ns.WorkspaceSnapshot.drop() end       -- removed rows must not live on in the kept index
     if J.active then
         J:Emit("journal.removed@1",{through=through,removed=removed,pinned=pinned,reason=reason=="auto" and "auto" or "manual",
             hours=type(hours)=="number" and math.floor(hours) or nil},E.int(E.read(time)))

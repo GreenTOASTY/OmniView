@@ -10,6 +10,7 @@ local M={}
 ns.WorkspaceWords=M
 
 local N=[[
+pois=Kartenpunkte gx=Grafik sp=Zaubermacht de=Entzaubern sdhd=SD/HD wow=WoW w=Breite
 ai=KI debug=Fehlersuche dpi=Pixeldichte led=LED hex=Hexwert recasts=erneute-Wirkvorgänge rgbb=Blauanteil rgbg=Grünanteil rgbr=Rotanteil seq=Journalnummer what=was who=wer
 info=Angaben item=Gegenstand items=Gegenstände quest=Quest quests=Quests spell=Zauber spells=Zauber type=Art types=Arten name=Name names=Namen
 data=Daten widget=Anzeige widgets=Anzeigen unit=Einheit level=Stufe levels=Stufen slot=Platz slots=Plätze map=Karte maps=Karten guild=Gilde player=Spieler
@@ -162,7 +163,7 @@ local function pieces(name)
     local out={}
     for part in tostring(name):gmatch("[^_%.]+") do
         local list={}
-        part=part:gsub("PvP","Pvp"):gsub("GUID","Guid"):gsub("AddOn","Addon"):gsub("LFGList","Lfg"):gsub("DPI","Dpi"):gsub("ID(s?)$","Id%1"):gsub("IDs?(%u)","Id%1"):gsub("(%l)(%u)","%1 %2"):gsub("(%u)(%u%l)","%1 %2"):gsub("(%a)(%d)","%1 %2"):gsub("(%d)(%a)","%1 %2")
+        part=part:gsub("PvP","Pvp"):gsub("WoW","Wow"):gsub("^lFD","Lfd"):gsub("LFD","Lfd"):gsub("POI(s?)","Poi%1"):gsub("SPEffects","SpEffects"):gsub("GUID","Guid"):gsub("AddOn","Addon"):gsub("LFGList","Lfg"):gsub("DPI","Dpi"):gsub("ID(s?)$","Id%1"):gsub("IDs?(%u)","Id%1"):gsub("(%l)(%u)","%1 %2"):gsub("(%u)(%u%l)","%1 %2"):gsub("(%a)(%d)","%1 %2"):gsub("(%d)(%a)","%1 %2")
         for w in part:gmatch("%S+") do list[#list+1]=w:lower() end
         if #list>0 then out[#out+1]=list end
     end
@@ -267,14 +268,28 @@ function M.label(name,lang,named)
     return text
 end
 -- "C_DamageMeter.GetCombatSessionFromID" or "PLAYER_LEVEL_UP" as words; two that read the same keep the client's name behind
+-- (the names of sources are worked out when first shown, so which one keeps the plain words is fixed here and does not
+-- depend on which is shown first; tests/workspace.lua compares the list with all names of the client)
 local said={de={},en={}}
+M.TWINS={}
+for name in ([[C_CombatAudioAlert.IsEnabled C_GamePad.IsEnabled C_Item.GetItemCooldown C_MerchantFrame.GetItemInfo
+    C_MountJournal.IsUsingDefaultFilters C_PartyInfo.GetMinItemLevel C_PartyInfo.IsChallengeModeActive
+    C_PetJournal.IsUsingDefaultFilters C_QuestLog.GetNextWaypointForMap C_QuestLog.GetQuestRewardCurrencies
+    C_QuestLog.IsComplete C_QuestOffer.GetQuestRewardCurrencyInfo C_RaidLocks.IsEncounterComplete
+    C_RemixArtifactUI.GetArtifactArtInfo C_Spell.GetItemCooldown C_SpellDiminish.IsSystemSupported
+    C_TaskQuest.GetQuestsOnMap C_ToyBoxInfo.IsUsingDefaultFilters C_TradeSkillUI.GetChildProfessionInfos
+    C_TransmogCollection.IsUsingDefaultFilters C_TransmogSets.GetIsFavorite GetBaseDifficultyID IsActive IsXPUserDisabled
+    UNIT_ATTACK_POWER UNIT_ATTACK_SPEED UNIT_DAMAGE UNIT_RANGED_ATTACK_POWER UNIT_SPELL_HASTE]]):gmatch("%S+") do
+    M.TWINS[name]="both"
+end
+for _,name in ipairs({"C_ItemUpgrade.GetItemHyperlink","GetSpecializationRoleEnum","UnitGroupRolesAssignedEnum"}) do M.TWINS[name]="de" end
 function M.source(name,event,lang)
     lang=lang=="en" and "en" or "de"
     local short=tostring(name):gsub("^.*%.","")
     if event then short=short:lower():gsub("_(%a)",function(c) return c:upper() end):gsub("^%l",string.upper) end
     local text=M.label(short,lang)
-    local owner=said[lang][text]
-    if owner and owner~=name then text=text.." ["..tostring(name):gsub("^C_","").."]" else said[lang][text]=name end
+    local owner,twin=said[lang][text],M.TWINS[name]
+    if twin=="both" or twin==lang or owner and owner~=name then text=text.." ["..tostring(name):gsub("^C_","").."]" else said[lang][text]=name end
     return text
 end
 function M.known(word)

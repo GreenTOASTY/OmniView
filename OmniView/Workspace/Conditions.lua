@@ -21,8 +21,8 @@ ns.WorkspaceConditions = Cn
 
 local function call(fn, ...)
     if type(fn) ~= "function" then return nil end
-    local ok, a, b = pcall(fn, ...)
-    if ok then return a, b end
+    local ok, a, b, c = pcall(fn, ...)
+    if ok then return a, b, c end
 end
 local function shown(name)
     local f = _G[name]
@@ -70,7 +70,47 @@ Cn.STATE_ORDER = {"combat", "resting", "mounted", "flying", "swimming", "stealth
     "city", "world", "battleground", "arena", "dungeon", "raidinstance", "pvp",
     "target", "enemy", "auction", "merchant", "mail", "bank", "trade"}
 -- Live game values: name -> {reader, unit}
-local function pct(a, b) if type(a) == "number" and type(b) == "number" and b > 0 then return a / b * 100 end end
+-- a value the client keeps secret counts as unknown: it may be neither compared nor calculated with
+local function open(v)
+    if type(issecretvalue) == "function" and issecretvalue(v) == true then return nil end
+    return v
+end
+Cn.open = open
+local function pct(a, b)
+    a, b = open(a), open(b)
+    if type(a) == "number" and type(b) == "number" and b > 0 then return a / b * 100 end
+end
+-- R4-230c: the units of the own group, the player included; alone: only the player
+function Cn.units()
+    local out = {"player"}
+    local n = open(call(GetNumGroupMembers))
+    if type(n) ~= "number" or n < 2 then return out end
+    if open(call(IsInRaid)) == true then
+        out = {}
+        for i = 1, math.min(40, n) do out[i] = "raid" .. i end
+    else for i = 1, math.min(4, n - 1) do out[#out + 1] = "party" .. i end end
+    return out
+end
+-- read(unit) of every member that is online and alive; members the client keeps secret are left out
+local function lowest(read)
+    local best
+    for _, unit in ipairs(Cn.units()) do
+        if open(call(UnitIsDeadOrGhost, unit)) ~= true and open(call(UnitIsConnected, unit)) ~= false then
+            local v = read(unit)
+            if v and (not best or v < best) then best = v end
+        end
+    end
+    return best
+end
+local function many(read)
+    local n, known = 0, false
+    for _, unit in ipairs(Cn.units()) do
+        local v = open(call(read, unit))
+        if v ~= nil then known = true end
+        if v == true then n = n + 1 end
+    end
+    return known and n or nil
+end
 Cn.GAME = {
     healthPct = {function() return pct(call(UnitHealth, "player"), call(UnitHealthMax, "player")) end, "percent"},
     powerPct = {function() return pct(call(UnitPower, "player"), call(UnitPowerMax, "player")) end, "percent"},
@@ -80,8 +120,9 @@ Cn.GAME = {
         local free, getter = 0, (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
         if type(getter) ~= "function" then return nil end
         for bag = 0, 4 do
-            local n = call(getter, bag)
-            if type(n) == "number" then free = free + n end
+            -- R4-238: a quiver or soul bag holds only its own kind (second answer = kind of the bag)
+            local n, kind = call(getter, bag)
+            if type(n) == "number" and (kind == nil or kind == 0) then free = free + n end
         end
         return free
     end, "count"},
@@ -89,8 +130,58 @@ Cn.GAME = {
         if not call(UnitExists, "target") then return nil end
         return pct(call(UnitHealth, "target"), call(UnitHealthMax, "target"))
     end, "percent"},
+    -- R4-238: the own pet, the own speed (100 % = running on foot) and the own threat against the target
+    petHealthPct = {function() if call(UnitExists, "pet") then return pct(call(UnitHealth, "pet"), call(UnitHealthMax, "pet")) end end, "percent"},
+    petPowerPct = {function() if call(UnitExists, "pet") then return pct(call(UnitPower, "pet"), call(UnitPowerMax, "pet")) end end, "percent"},
+    petHappiness = {function()
+        if not call(UnitExists, "pet") then return nil end
+        return open(call(C_PetInfo and C_PetInfo.GetPetHappiness or GetPetHappiness))
+    end, "count", {{"unzufrieden", "unhappy"}, {"zufrieden", "content"}, {"glücklich", "happy"}}},
+    speedPct = {function()
+        local v = open(call(GetUnitSpeed, "player"))
+        return type(v) == "number" and v / 7 * 100 or nil
+    end, "percent"},
+    threatPct = {function()
+        if not call(UnitExists, "target") then return nil end
+        local v = open((select(3, call(UnitDetailedThreatSituation, "player", "target"))))
+        return type(v) == "number" and v or nil
+    end, "percent"},
+    dailyReset = {function()
+        local v = open(call(C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset))
+        return type(v) == "number" and v or nil
+    end, "countdown"},
+    weeklyReset = {function()
+        local v = open(call(C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset))
+        return type(v) == "number" and v or nil
+    end, "countdown"},
+    groupSize = {function() return #Cn.units() end, "count"},
+    groupLowestHealthPct = {function()
+        return lowest(function(unit) return pct(call(UnitHealth, unit), call(UnitHealthMax, unit)) end)
+    end, "percent"},
+    groupLowestManaPct = {function()
+        -- only members who use mana at all
+        return lowest(function(unit)
+            if open(call(UnitPowerType, unit)) ~= 0 then return nil end
+            return pct(call(UnitPower, unit, 0), call(UnitPowerMax, unit, 0))
+        end)
+    end, "percent"},
+    groupDead = {function() return many(UnitIsDeadOrGhost) end, "count"},
+    groupOffline = {function() return many(function(unit)
+        local on = open(UnitIsConnected(unit))
+        if on ~= nil then return on == false end
+    end) end, "count"},
 }
-Cn.GAME_ORDER = {"healthPct", "powerPct", "targetHealthPct", "level", "money", "freeBagSlots"}
+Cn.GAME_ORDER = {"healthPct", "powerPct", "targetHealthPct", "level", "money", "freeBagSlots",
+    "petHealthPct", "petPowerPct", "petHappiness", "speedPct", "threatPct", "dailyReset", "weeklyReset",
+    "groupSize", "groupLowestHealthPct", "groupLowestManaPct", "groupDead", "groupOffline"}
+Cn.GAME_LABELS = {healthPct = {"Leben (%)", "Health (%)"}, powerPct = {"Ressource (%)", "Power (%)"}, targetHealthPct = {"Zielleben (%)", "Target health (%)"},
+    level = {"Stufe", "Level"}, money = {"Geld (Kupfer)", "Money (copper)"}, freeBagSlots = {"Freie Plätze", "Free slots"},
+    petHealthPct = {"Leben des Begleiters (%)", "Pet health (%)"}, petPowerPct = {"Ressource des Begleiters (%)", "Pet power (%)"},
+    petHappiness = {"Zufriedenheit des Begleiters (1–3)", "Pet happiness (1–3)"}, speedPct = {"Tempo (%)", "Speed (%)"}, threatPct = {"Eigene Bedrohung (%)", "Own threat (%)"},
+    dailyReset = {"Zeit bis zum Tageswechsel des Servers", "Time to the daily reset"}, weeklyReset = {"Zeit bis zum Wochenwechsel des Servers", "Time to the weekly reset"},
+    groupSize = {"Gruppengröße", "Group size"}, groupLowestHealthPct = {"Niedrigstes Leben (%)", "Lowest health (%)"},
+    groupLowestManaPct = {"Niedrigstes Mana (%)", "Lowest mana (%)"}, groupDead = {"Tote der Gruppe", "Group: dead"},
+    groupOffline = {"Offline in Gruppe", "Group: offline"}}
 Cn.OPS = {lt = true, le = true, gt = true, ge = true, eq = true, ne = true}
 
 local function isNumber(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
@@ -137,10 +228,13 @@ function Cn.binding(b,def)
     for k,v in pairs(b) do
         if k=="field" then
             if type(v)~="string" or #v>80 or not v:match("^[%w_%.]+$") then return nil,"field" end
+        elseif k=="page" then
+            if v~=true then return nil,"page" end
         elseif (k~="send" and k~="listen" and k~="toggle") or not validName(v) then return nil,"variable" end
     end
     if (b.listen~=nil)~=(b.field~=nil) then return nil,"listen + field" end
-    if b.send then
+    if b.page and b.send then return nil,"page or send" end
+    if b.send or b.page then
         local group=type(def.query)=="table" and def.query.group
         if type(group)~="string" or ns.WorkspaceQuery.linkField(group) or
             ({day=true,hour=true,minute=true,weekday=true,session=true})[group] then return nil,"group" end
@@ -454,7 +548,7 @@ function Cn.checkRules(rules, defs)
     local out = {}
     for i, rule in ipairs(rules) do
         if type(rule) ~= "table" then return nil, "rule " .. i end
-        for k in pairs(rule) do if k ~= "when" and k ~= "style" and k ~= "do" then return nil, "rule key " .. tostring(k) end end
+        for k in pairs(rule) do if k ~= "when" and k ~= "style" and k ~= "do" and k ~= "always" then return nil, "rule key " .. tostring(k) end end
         local ok, why = Cn.check(rule.when, defs)
         if not ok then return nil, "rule " .. i .. ": " .. tostring(why) end
         -- R4-230 Block 41: actions when the rule starts to hold (own entries, values, stopwatches; never the game)
@@ -465,6 +559,8 @@ function Cn.checkRules(rules, defs)
             actions, why2 = K and K.checkActions(rule["do"])
             if not actions then return nil, "rule " .. i .. " do: " .. tostring(why2) end
         end
+        -- R4-230d: looked at even while the element is not on the screen (UI/WorkspaceWatch.lua)
+        if rule.always ~= nil and type(rule.always) ~= "boolean" then return nil, "rule " .. i .. ": always" end
         local st = rule.style
         if st == nil and actions then st = {} end
         if type(st) ~= "table" or (next(st) == nil and not actions) then return nil, "rule " .. i .. ": style" end
@@ -508,7 +604,7 @@ function Cn.checkRules(rules, defs)
                 return nil, "rule style " .. tostring(k)
             end
         end
-        out[i] = {when = ns.WorkspaceSpec.copy(rule.when), style = clean, ["do"] = actions}
+        out[i] = {when = ns.WorkspaceSpec.copy(rule.when), style = clean, ["do"] = actions, always = rule.always or nil}
     end
     return out
 end

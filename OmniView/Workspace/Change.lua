@@ -107,7 +107,7 @@ function M.targets(def)
     if def.query then add({path={"query"},owner={},form="query"}) end
     for i in ipairs(def.flows or {}) do add({path={"flows",i,"query"},owner={"flows",i},form="flow"}) end
     for i,layer in ipairs(def.mapLayers or {}) do
-        add({path={"mapLayers",i,"query"},owner={"mapLayers",i},form=layer.kind=="path" and "path" or "layer",layer=i})
+        if layer.query or layer.kind=="path" then add({path={"mapLayers",i,"query"},owner={"mapLayers",i},form=layer.kind=="path" and "path" or "layer",layer=i}) end
     end
     if def.liveMap then add({path={"liveMap"},owner={},form="live"}) end
     for i,v in ipairs(def.parts and def.parts.values or {}) do
@@ -119,6 +119,9 @@ function M.targets(def)
         if p.query then add({path=joined(base,"query"),owner=base,form="query",piece=i}) end
         for s,line in ipairs(p.series or {}) do
             formula(line.formula,joined(base,"series",s,"formula"),joined(base,"series",s),{root=joined(base,"series",s,"formula"),piece=i,series=s})
+        end
+        for s,part in ipairs(p.type=="stack" and p.parts or {}) do
+            formula(part.formula,joined(base,"parts",s,"formula"),joined(base,"parts",s),{root=joined(base,"parts",s,"formula"),piece=i,series=s})
         end
         for c,col in ipairs(p.type=="table" and p.columns or {}) do
             if col.formula then formula(col.formula,joined(base,"columns",c,"formula"),joined(base,"columns",c),
@@ -146,7 +149,7 @@ local function small(def,t)
         for i=5,#path do rest[#rest+1]=path[i] end
         path,owner,root=rest,{},{"formula"}
     else
-        for _,k in ipairs({"view","formula","defs","query","flows","network","axes","mapLayers","liveMap","layer","cells","unit","scope"}) do out[k]=copy(def[k]) end
+        for _,k in ipairs({"view","formula","defs","query","flows","network","axes","mapLayers","mapViews","mapPlay","liveMap","layer","cells","unit","scope"}) do out[k]=copy(def[k]) end
     end
     local clean=S.validate(out)
     if not clean then return nil end
@@ -355,6 +358,7 @@ function M.group(g)
         if t.form~="query" or q.group==nil then return false end
         local kind=view(draft,t)
         if kind=="histogram" then return false end
+        if q.group~=g then q.list=nil end
         q.group=g
         -- further lines of a chart run over the same steps
         local function follow(node)
@@ -502,4 +506,31 @@ function M.title(def,t,lang)
     end
     local short=name:sub(1,last)
     return S.plain(short:match("^(.*)%s+%S*$"),S.MAX_TITLE) or S.plain(short,S.MAX_TITLE)
+end
+
+-- R4-251 (owner 22.12.2026: "statistiken/diagramme in ihrer darstellung per button durchschalten, also balken, kreis,
+-- linie usw."): the forms the same grouped data can take. A line needs an order in time.
+local FORMS={"bar","pie","line","list","table"}
+local COURSE={day=true,hour=true,minute=true,weekday=true,session=true}
+function M.forms(def)
+    local out={}
+    local q=type(def)=="table" and type(def.query)=="table" and def.query
+    if not q or q.group==nil or def.flows or def.axes then return out end
+    local can
+    for _,v in ipairs(FORMS) do if def.view==v then can=true end end
+    if not can then return out end
+    for _,v in ipairs(FORMS) do
+        if v~="line" or COURSE[q.group] or def.view=="line" then out[#out+1]=v end
+    end
+    return out
+end
+-- step: 1 = the next form, -1 = the one before; view: exactly this one
+function M.setForm(item,view,step,lang)
+    local def=ns.WorkspaceSpec.get(item.ref)
+    local list=M.forms(def)
+    if #list<2 then return nil end
+    if not view then
+        for i,v in ipairs(list) do if v==def.view then view=list[(i-1+(step or 1))%#list+1] end end
+    end
+    return ns.WorkspaceSpec.editPlacement(item,lang or "de",function(draft) draft.view=view end)
 end

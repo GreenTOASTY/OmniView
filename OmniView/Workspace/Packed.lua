@@ -10,26 +10,32 @@ local CHAR={}
 for i=0,255 do CHAR[i]=char(i) end
 
 -- 1. Ascending row numbers. The newest ones are plain entries of the list itself; every SEQS of them become one
--- text of differences (1 byte up to 127, 7 bits per byte above).
+-- text of differences. R4-225 (22.12.2026): 91 printable characters instead of 256, because the text is saved with the
+-- index (Snapshot.lua): one character up to LAST-1, above that in steps of MORE.
+local LAST,MORE=59,32
+local PRINT,VALUE={},{}
+for i=0,90 do local b=i<57 and i+35 or i+36; PRINT[i]=char(b); VALUE[b]=i end
+-- R4-224 (22.12.2026): the list of pieces is used again and again; a new one per block was 200 MB of waste per build.
+local PIECES={}
 function K.add(list,seq)
     local n=#list+1
     list[n]=seq
     if n<2*K.SEQS then return end
-    local out,size,before={},0,list.last or 0
+    local out,size,before=PIECES,0,list.last or 0
     local start=before
     for i=1,K.SEQS do
         local v=list[i]
         local d=v-before
         before=v
-        while d>127 do
-            local low=d%128
-            size=size+1; out[size]=CHAR[128+low]; d=(d-low)/128
+        while d>=LAST do
+            local low=d%MORE
+            size=size+1; out[size]=PRINT[LAST+low]; d=(d-low)/MORE
         end
-        size=size+1; out[size]=CHAR[d]
+        size=size+1; out[size]=PRINT[d]
     end
     local blocks=list.blocks
     if not blocks then blocks={}; list.blocks,list.starts=blocks,{} end
-    blocks[#blocks+1]=concat(out)
+    blocks[#blocks+1]=concat(out,"",1,size)
     list.starts[#blocks]=start
     list.last=before
     for i=1,K.SEQS do list[i]=list[i+K.SEQS] end
@@ -46,8 +52,8 @@ function K.each(list,visit)
             local text,seq,skip=blocks[b],list.starts[b],done%K.SEQS
             local d,f=0,1
             for i=1,#text do
-                local c=byte(text,i)
-                if c>127 then d=d+(c-128)*f; f=f*128
+                local c=VALUE[byte(text,i)]
+                if c>=LAST then d=d+(c-LAST)*f; f=f*MORE
                 else
                     seq=seq+d+c*f
                     d,f=0,1
@@ -93,7 +99,7 @@ function K.put(shelf,rec)
     tail[#tail+1]=rec
     shelf.first=shelf.first or rec.t
     if #tail<K.BLOCK then return end
-    local out,n,above,latest,fields={},0,{},rec.t,shelf.fields
+    local out,n,above,latest,fields=PIECES,0,{},rec.t,shelf.fields
     for _,r in ipairs(tail) do
         if r.t>latest then latest=r.t end
         for i=1,#fields do
@@ -108,7 +114,7 @@ function K.put(shelf,rec)
         n=n+1; out[n]=ROW
     end
     local at=#shelf.blocks+1
-    shelf.blocks[at],shelf.latest[at],shelf.tail=concat(out),latest,{}
+    shelf.blocks[at],shelf.latest[at],shelf.tail=concat(out,"",1,n),latest,{}
 end
 function K.size(shelf) return #shelf.blocks*K.BLOCK+#shelf.tail end
 -- Appends the records of all blocks that reach `from` or later to out; pause() after every few of them.

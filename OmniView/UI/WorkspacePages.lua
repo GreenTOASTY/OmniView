@@ -15,7 +15,7 @@ local TEXT={
         WS_RENAME="Workspace umbenennen",WS_REMOVE="Entfernen",CANCEL="Abbrechen",
         ORB_MAIN="Hauptfarbe: Hintergrund, Flächen und Linien",ORB_ACCENT="Akzentfarbe: Auswahl, Aktionen und Hervorhebungen",
         REC_OFF="Aufzeichnung aus",
-        RANGE_SESSION="Sitzung",RANGE_HOUR="Letzte Stunde",RANGE_MINUTES="Letzte %d Min.",RANGE_HOURS="Letzte %d Std.",RANGE_DAYS="Letzte %d Tage",RANGE_TODAY="Heute",RANGE_WEEK="7 Tage",RANGE_ALL="Alles",RANGE_CUSTOM="Eigener Zeitraum",
+        RANGE_SESSION="Sitzung",RANGE_HOUR="Letzte Stunde",RANGE_MINUTES="Letzte %d Min.",RANGE_HOURS="Letzte %d Std.",RANGE_DAYS="Letzte %d Tage",RANGE_TODAY="Heute",RANGE_RESET="Seit täglichem Reset",RANGE_WEEKRESET="Seit wöchentlichem Reset",RANGE_WEEK="7 Tage",RANGE_ALL="Alles",RANGE_CUSTOM="Eigener Zeitraum",
         RANGE_APPLY="Zeitraum anwenden",
         SCOPE_CHAR="Dieser Charakter",SCOPE_ALL="Alle Charaktere",SCOPE_RECORDED="Aufgezeichnete Charaktere",SCOPE_UNAVAILABLE="Charakter nicht verfügbar",
         LINE_DISPLAY="Zeitreihe darstellen",LINE_GROUPED="Gruppierte Werte",LINE_RAW="Einzelne Messpunkte",LINE_SMOOTH="Gleitender Mittelwert (3 Gruppen)",LINE_RAW_LIMIT="Die letzten %d Punkte · für frühere Punkte Zeitraum eingrenzen",
@@ -71,6 +71,7 @@ local TEXT={
         AI_GUIDE_HIDE="Hinweis in der Bibliothek ausblenden",AI_GUIDE_SHOWN="Hinweis wird ausgeblendet",
         LIB_AI_TIP_TITLE="Empfohlen: Lass deine KI bauen",LIB_AI_TIP_SUB="Du sagst, was du willst, sie zeigt dir erst einen Entwurf.",
         AI_TIP_SHOW="KI-Hinweis anzeigen",AI_TIP_HIDE="KI-Hinweis ausblenden",
+        OPT_OPENMAP_ON="Karten: OpenMap",OPT_OPENMAP_OFF="Karten: Spiel",MAP_SOURCE_OPEN="Karten von OpenMap nutzen",MAP_SOURCE_GAME="Karten des Spiels nutzen",TIP_OPT_OPENMAP="Du hast das Add-on OpenMap installiert. OmniView kann dessen Gebietskarten zeigen: vollständig aufgedeckt und schärfer beim Zoomen. Ein Klick wechselt zwischen OpenMap und den Karten des Spiels, für alle Karten. Städte und Kontinente bleiben bei den Karten des Spiels.",
         OPT_TIP_TRIGGER="Erklärungen: %s",OPT_OTHER_WS="Workspaces anderer Charaktere (%d)",TIP_OPT_OTHER_WS="Workspaces, die auf „Nur auf diesem Charakter“ stehen, erscheinen nur dort. Hier kannst du einen davon auch auf diesem Charakter zeigen.",OPT_TIP_hover="Maus ruhig halten",OPT_TIP_middle="Mittlere Maustaste",
         TIP_OPT_TIP_TRIGGER="Legt fest, wie Erklärungen aufgehen: wenn die Maus kurz ruhig über einem Element steht, oder erst beim Druck auf die mittlere Maustaste.",
         AI_GUIDE_TITLE="Komponente von einer KI bauen lassen",
@@ -98,13 +99,13 @@ local TEXT={
         STEP_HINT_1="Worum geht es? Wähle die Daten und verbinde bei Bedarf weitere.",STEP_HINT_2="Was soll zählen? Ohne Filter zählt alles.",STEP_HINT_3="Was wird ausgerechnet und wofür je eine Zeile?",STEP_HINT_4="Was steht oben und wie viele Zeilen?",STEP_HINT_5="Knöpfe und Felder, die Filter und Zeiträume steuern.",
         STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
         STEP_CONTROL_NEW="Neues Bedienelement",STEP_PANEL="Bedienfeld",STEP_CONTROLS="In diesem Workspace vorhanden. Du findest sie beim Filterwert, beim Zeitraum und bei der Bewertung unter „Steuerwert“:",STEP_NO_CONTROLS="Noch keines vorhanden. Ein neues Bedienelement wird als eigene Karte in den Workspace gelegt. Danach kannst du es beim Filterwert, beim Zeitraum und bei der Bewertung auswählen.",
-        CREATE_CONTROL="Steuerwert: %s",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
+        CREATE_CONTROL="Steuerwert: %s",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_run="Folgt: %s",RANGE_BY_last="Gewählter Zeitraum: %s",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
         IMP_READY="bereit",IMP_LINKED="Der Knopf „%s“ war mit nichts verbunden. Er setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_IDLE="Der Knopf „%s“ steuert noch nichts. Anzeige bearbeiten, Rechtsklick auf den Knopf › „Zahlen hier ab Klick neu zählen“.",
         MODEL_AUTO="Automatisch",MODEL_TARGET="Aktuelles Ziel",MODEL_LAST_TARGET="Letztes Ziel behalten",MODEL_SHOW_CONTROLS="Drehen und Zoomen einblenden",MODEL_HIDE_CONTROLS="Drehen und Zoomen ausblenden",MODEL_ROTATE_LEFT="Nach links drehen",MODEL_ROTATE_RIGHT="Nach rechts drehen",MODEL_ZOOM_IN="Heranzoomen",MODEL_ZOOM_OUT="Herauszoomen",MODEL_UNKNOWN_RACE="Volk der dargestellten Figur unbekannt",MODEL_UNKNOWN="Unbekannter Spieler",MODEL_PICK="Spieler wählen",MODEL_PICK_TIP="Wähle die Quelle des Modells oder einen aufgezeichneten Spieler.",MODEL_NONE="3D-Figuren sind in diesem Client nicht verfügbar.",
         MODEL_GROUP="Gruppe",MODEL_GROUP_WITH_SELF="Eigene Figur mit anzeigen",MODEL_GROUP_WITHOUT_SELF="Eigene Figur ausblenden",MODEL_NO_GROUP="Du bist in keiner Gruppe.",MODEL_NO_KILL="Noch keinen Spieler besiegt.",HUD_WHEN="Wann anzeigen …",HUD_WHEN_ROW="Wann …",HUD_WHEN_STATE="erscheint: %s",
         MODEL_NO_TARGET="Wähle einen Spieler in deiner Nähe an. OmniView inspiziert ihn außerhalb des Kampfes.",MODEL_EMPTY="Noch keine inspizierten Spieler aufgezeichnet.",MODEL_NOW="jetzt",
         MODEL_STAGE1="Ersatz: eigener Körper, das Volk wurde nicht aufgezeichnet",MODEL_STAGE1_CLIENT="Ersatz: eigener Körper, das Spiel zeigt dieses Volk hier nicht",MODEL_STAGE2="Figur: gleiches Volk, Gesicht und Frisur nicht bekannt",MODEL_STAGE3="Figur: echtes Aussehen",
-        V_HEATMAP="Heatmap",V_HISTOGRAM="Histogramm",V_SCATTER="Streudiagramm",V_BOXPLOT="Boxplot",V_SANKEY="Sankey",V_NETWORK="2D-Netz",NET_PRESET="Gemeinsame Sichtungen",NET_STYLE="Darstellung",NET_SIZE="Knotengröße",NET_STRENGTH="Linienstärke",NET_COLOR="Knotenfarbe",NET_LABELS="Beschriftung",NET_weight="nach Gewicht",NET_degree="nach Verbindungen",NET_uniform="gleich",NET_auto="automatisch",NET_always="immer",NET_hover="bei Mauszeiger",FLOW_FROM="Von (Feld oder =Name)",FLOW_TO="Nach (Feld oder =Name)",FLOW_STAGE="Spalte %d",FLOW_BAD="Wähle vorhandene Felder oder feste Namen mit =. Alle Flüsse brauchen dieselbe Einheit.",FLOW_EDGES="%s Verbindungen",FLOW_PARTIAL="%s ohne Messung · %s negative Werte",FLOW_LIMIT="Einige Verbindungen liegen außerhalb der Anzeigegrenze.",BOX_BAD="Wähle einen numerischen Messwert oder eine Berechnung je Gruppe.",BOX_MEDIAN="Median %s",BOX_NOTE="%s Messwerte · %s Ausreißer",BOX_SAMPLE="Stichprobe %s von %s · %s Ausreißer in der Stichprobe",BOX_LIMIT="Zu viele Gruppen für einen Boxplot. Begrenze Zeitraum oder Auswahl.",SCATTER_X="X-Achse",SCATTER_Y="Y-Achse",SCATTER_BAD="Wähle zwei numerische Achsenfelder.",SCATTER_SAMPLE="%s von %s Punkten",SCATTER_MISSING="%s ohne Wertepaar",SCATTER_PAIRS="%s Wertepaare",HIST_BOUNDS="Grenzen (0,100,200) oder Breite (100)",HIST_FIELD="Messwert",HIST_BAD="Gib steigende Klassengrenzen oder eine positive Breite ein und wähle einen numerischen Messwert.",HIST_MISSING="%s ohne Messwert",HEAT_PENDING="Raster wird berechnet",HEAT_EMPTY="Keine Werte mit Kartenposition",HEAT_MISSING="%s ohne Position · %s ohne Messwert",HEAT_LIMIT="Rastergrenze erreicht",HEAT_VALUES="Werte je Kartenfeld",HEAT_SCALE="%s bis %s je Feld",MAP_CHOOSE="Gebiet wählen",TURN_RESET="Set upright again",MAP_AREA="Gebiet ausschneiden",MAP_AREA_HINT="Klick auf ein Gebiet, z. B. ein Tal oder eine Stadt · Rechtsklick bricht ab",MAP_AREA_TAKE="Klick schneidet aus: %s",MAP_AREA_BUSY="Umriss wird gelesen …",MAP_AREA_NONE="Hier nennt das Spiel kein erkundetes Gebiet. Nimm die Schere.",MAP_CELLS="Kartenraster",MAP_CELLS_N="%d × %d Felder",MAP_SHOW="Ebenen ein- und ausblenden",MAP_SHOW_ON="%s: sichtbar",MAP_SHOW_OFF="%s: ausgeblendet",MAP_GAP="Lücke im Weg",MAP_GAP_TEXT="Zwischen %s und %s ist hier kein Weg aufgezeichnet.",HEAT_RECORDS="%s Datensätze",HEAT_POSITION="Wähle eine Datenquelle mit Kartenkoordinaten.",HEAT_MEASURE="Wähle Anzahl, Summe, Mittelwert, Minimum, Maximum oder den letzten Wert ohne weitere Verknüpfung.",V_PIE="Kreis",V_CANVAS="Freie Fläche",V_TIMER="Stoppuhr",TIMER_HINT="Eine Stoppuhr mit Start, Pause, Weiter und Stopp. Jede gestoppte Zeitspanne landet in der Quelle „Eigene Zeitspannen“; andere Komponenten können danach rechnen (z. B. Gold je Lauf).",TIMER_CATEGORY="Kategorie (frei, z. B. Farmen, Dungeon):",TIMER_IDLE_LABEL="Automatisch pausieren nach … Minuten ohne Aktivität (leer = nie):",TIMER_RESUME_NONE="nur von Hand weiter",TIMER_RESUME_ACTIVITY="weiter bei Aktivität",TIMER_RESUME_COMBAT="weiter beim nächsten Kampf",TIMER_ZONE="Beenden beim Verlassen des Gebiets",TIMER_USE="Die Aufzeichnung läuft unabhängig weiter. Die Stoppuhr setzt nur Zeitmarken; sie steuert nichts im Spiel.",TIMER_START="Start",TIMER_PAUSE="Pause",TIMER_RESUME="Weiter",TIMER_STOP="Stopp",TIMER_IDLE="Bereit",TIMER_RUNNING="läuft",TIMER_PAUSED="pausiert",TIMER_AUTO_PAUSED="automatisch pausiert",TIMER_LINE="aktiv %s · Pause %s",TIMER_LAST="Zuletzt: %s (%s aktiv) · %d beendet",TIMER_NONE="Noch keine beendete Zeitspanne.",PIE_OTHER="Sonstige",
+        V_HEATMAP="Heatmap",V_HISTOGRAM="Histogramm",V_SCATTER="Streudiagramm",V_BOXPLOT="Boxplot",V_SANKEY="Sankey",V_NETWORK="2D-Netz",NET_PRESET="Gemeinsame Sichtungen",NET_STYLE="Darstellung",NET_SIZE="Knotengröße",NET_STRENGTH="Linienstärke",NET_COLOR="Knotenfarbe",NET_LABELS="Beschriftung",NET_weight="nach Gewicht",NET_degree="nach Verbindungen",NET_uniform="gleich",NET_auto="automatisch",NET_always="immer",NET_hover="bei Mauszeiger",FLOW_FROM="Von (Feld oder =Name)",FLOW_TO="Nach (Feld oder =Name)",FLOW_STAGE="Spalte %d",FLOW_BAD="Wähle vorhandene Felder oder feste Namen mit =. Alle Flüsse brauchen dieselbe Einheit.",FLOW_EDGES="%s Verbindungen",FLOW_REST="%s weitere",FLOW_PENDING="Wird berechnet",FLOW_PARTIAL="%s ohne Messung · %s negative Werte",FLOW_LIMIT="Einige Verbindungen liegen außerhalb der Anzeigegrenze.",BOX_BAD="Wähle einen numerischen Messwert oder eine Berechnung je Gruppe.",BOX_MEDIAN="Median %s",BOX_NOTE="%s Messwerte · %s Ausreißer",BOX_SAMPLE="Stichprobe %s von %s · %s Ausreißer in der Stichprobe",BOX_LIMIT="Zu viele Gruppen für einen Boxplot. Begrenze Zeitraum oder Auswahl.",SCATTER_X="X-Achse",SCATTER_Y="Y-Achse",SCATTER_BAD="Wähle zwei numerische Achsenfelder.",SCATTER_SAMPLE="%s von %s Punkten",SCATTER_MISSING="%s ohne Wertepaar",SCATTER_PAIRS="%s Wertepaare",HIST_BOUNDS="Grenzen (0,100,200) oder Breite (100)",HIST_FIELD="Messwert",HIST_BAD="Gib steigende Klassengrenzen oder eine positive Breite ein und wähle einen numerischen Messwert.",HIST_MISSING="%s ohne Messwert",HEAT_PENDING="Raster wird berechnet",HEAT_EMPTY="Keine Werte mit Kartenposition",HEAT_MISSING="%s ohne Position · %s ohne Messwert",HEAT_LIMIT="Rastergrenze erreicht",HEAT_VALUES="Werte je Kartenfeld",HEAT_SCALE="%s bis %s je Feld",MAP_CHOOSE="Gebiet wählen",TURN_RESET="Set upright again",MAP_AREA="Gebiet ausschneiden",MAP_AREA_HINT="Klick auf ein Gebiet, z. B. ein Tal oder eine Stadt · Rechtsklick bricht ab",MAP_AREA_TAKE="Klick schneidet aus: %s",MAP_AREA_BUSY="Umriss wird gelesen …",MAP_AREA_NONE="Hier nennt das Spiel kein erkundetes Gebiet. Nimm die Schere.",MAP_CELLS="Kartenraster",MAP_CELLS_N="%d × %d Felder",MAP_SHOW="Ebenen ein- und ausblenden",MAP_SHOW_ON="%s: sichtbar",MAP_SHOW_OFF="%s: ausgeblendet",MAP_GAP="Lücke im Weg",MAP_GAP_TEXT="Zwischen %s und %s ist hier kein Weg aufgezeichnet.",HEAT_RECORDS="%s Datensätze",HEAT_POSITION="Wähle eine Datenquelle mit Kartenkoordinaten.",HEAT_MEASURE="Wähle Anzahl, Summe, Mittelwert, Minimum, Maximum oder den letzten Wert ohne weitere Verknüpfung.",V_PIE="Kreis",V_CANVAS="Freie Fläche",V_TIMER="Stoppuhr",TIMER_HINT="Eine Stoppuhr mit Start, Pause, Weiter und Stopp. Jede gestoppte Zeitspanne landet in der Quelle „Eigene Zeitspannen“; andere Komponenten können danach rechnen (z. B. Gold je Lauf).",TIMER_CATEGORY="Kategorie (frei, z. B. Farmen, Dungeon):",TIMER_IDLE_LABEL="Automatisch pausieren nach … Minuten ohne Aktivität (leer = nie):",TIMER_RESUME_NONE="nur von Hand weiter",TIMER_RESUME_ACTIVITY="weiter bei Aktivität",TIMER_RESUME_COMBAT="weiter beim nächsten Kampf",TIMER_ZONE="Beenden beim Verlassen des Gebiets",TIMER_USE="Die Aufzeichnung läuft unabhängig weiter. Die Stoppuhr setzt nur Zeitmarken; sie steuert nichts im Spiel.",TIMER_START="Start",TIMER_PAUSE="Pause",TIMER_RESUME="Weiter",TIMER_STOP="Stopp",TIMER_IDLE="Bereit",TIMER_RUNNING="läuft",TIMER_PAUSED="pausiert",TIMER_AUTO_PAUSED="automatisch pausiert",TIMER_LINE="aktiv %s · Pause %s",TIMER_LAST="Zuletzt: %s (%s aktiv) · %d beendet",TIMER_NONE="Noch keine beendete Zeitspanne.",PIE_OTHER="Sonstige",
         MAP_LIVE_EMPTY="Aktuelles Gebiet nicht verfügbar", MAP_LIVE_LAST="Letzte bekannte Karte. Das aktuelle Gebiet ist vorübergehend nicht verfügbar.", MAP_LIVE_HINT="Weg · ! Kampf · Gold am Beuteort",
         MAP_LIVE_ELSEWHERE="Du bist gerade nicht auf dieser Karte. Hier steht dein Weg aus dieser Sitzung, sobald du hier unterwegs warst.",
         MAP_LIVE_NOTHING="Noch kein Weg auf dieser Karte in dieser Sitzung. Lauf ein Stück, die Linie erscheint nach wenigen Sekunden.", MAP_EMPTY="Keine Kills mit Position", MAP_TILES="Kartengrafik nicht verfügbar",
@@ -120,11 +121,11 @@ local TEXT={
         ROUTE_limit="Dieser Laufweg ist zu lang. Wähle einen kürzeren Zeitraum.",
         ROUTE_indexing="Der Index wird aufgebaut. Versuche es gleich erneut.",
         ROUTE_history="Für diesen Zeitraum fehlt die Historie. Lade sie oder wähle einen kürzeren Zeitraum.",
-        MAP_COUNT="%s Kills", MAP_ZONE="Karte %d", MAP_CYCLE="%s  …", MAP_NAVIGATION="Mausrad zoomt · Ziehen verschiebt den Ausschnitt (wird gespeichert) · 1:1 setzt zurück",MAP_FIT="Kartenansicht",MAP_FIT_WHOLE="Ganze Karte zeigen",MAP_FIT_FILL="Karte füllt das Element",MAP_CUT="Ausschnitt ausschneiden (Schere)",MAP_UNCUT="Ganze Karte zeigen",MAP_RECUT="Ausschnitt neu ziehen",MAP_CUT_HERE="Diese Karte zuschneiden",MAP_OPTIONS="Karte und Ausschnitt",MAP_OPTIONS_TIP="Wähle die Karte, ändere ihren Umriss oder zeige wieder die ganze Karte.",MAP_PICK="Karte wählen",MAP_PICK_HERE="Wo ich gerade bin",MAP_CUT_HINT="Linke Maustaste halten und den Umriss zeichnen · Loslassen schneidet aus · Rechtsklick bricht ab",
+        MAP_COUNT="%s Kills", MAP_ZONE="Karte %d", MAP_CYCLE="%s  ›", MAP_NAVIGATION="Mausrad zoomt · Ziehen verschiebt den Ausschnitt (wird gespeichert) · 1:1 setzt zurück",MAP_FIT="Kartenansicht",MAP_FIT_WHOLE="Ganze Karte zeigen",MAP_FIT_FILL="Karte füllt das Element",MAP_CUT="Ausschnitt ausschneiden (Schere)",MAP_UNCUT="Ganze Karte zeigen",MAP_RECUT="Ausschnitt neu ziehen",MAP_CUT_HERE="Diese Karte zuschneiden",MAP_OPTIONS="Karte und Ausschnitt",MAP_OPTIONS_TIP="Wähle die Karte, ändere ihren Umriss oder zeige wieder die ganze Karte.",MAP_PICK="Karte wählen",MAP_PICK_HERE="Wo ich gerade bin",MAP_CUT_HINT="Linke Maustaste halten und den Umriss zeichnen · Loslassen schneidet aus · Rechtsklick bricht ab",
         FILTER_ADD="+ Filter",FILTER_SEL="Auswahl",FILTER_WS_TITLE="Filter für den Workspace",FILTER_CARD_TITLE="Filter dieser Karte",
         FILTER_FIELD="Feld",FILTER_VALUE="Wert",FILTER_APPLY="Hinzufügen",FILTER_CLEAR="Alle entfernen",FILTER_HINT="Zeigt in allen passenden Karten dieses Workspace nur Einträge, die zutreffen. Beispiel: „Gebiet ist Westfall“. Ein Klick auf eine Zeile oder Säule einer Karte wählt ebenfalls aus.",FILTER_EFFECT="Wirkt in %d von %d Karten. Karten, die „%s“ nicht kennen, bleiben unverändert.",FILTER_EFFECT_CARD="Gilt nur für diese Karte: Es zählen nur Einträge, bei denen „%s“ passt.",FILTER_EFFECT_EMPTY="Noch keine Karten in diesem Workspace. Der Filter wirkt, sobald Karten mit „%s“ dazukommen.",
         FILTER_CARD_HINT="Gilt nur für diese Karte. Die Filter des Workspace wirken zusätzlich.",FILTER_NONE="Keine Filter.",MENU_FILTER="Filter …",
-        TBL_KEY="Eintrag",TBL_VALUE="Wert",TBL_N="Anzahl",TBL_SHARE="Anteil",AXIS_MAX="Höchstwert %s",AXIS_TITLE="%s nach %s",FLOW_MORE="+ %s kleinere · %s",FLOW_TIP_IN="Herein: %s",FLOW_TIP_OUT="Hinaus: %s",FLOW_TIP_SHARE="%s der Spalte",
+        TBL_KEY="Eintrag",TBL_VALUE="Wert",TBL_N="Anzahl",TBL_SHARE="Anteil",AXIS_MAX="Höchstwert %s",AXIS_TITLE="%s nach %s",FLOW_TIP_IN="Herein: %s",FLOW_TIP_OUT="Hinaus: %s",FLOW_TIP_SHARE="%s der Spalte",
         AGG_avg="Ø %s",AGG_min="kleinster Wert %s",AGG_max="größter Wert %s",AGG_distinct="verschiedene %s",TL_COUNT="%d Ereignisse",
         MENU_TIMELINE="Zeitleiste …",TIP_MENU_TIMELINE="Ältere Ereignisse mit dem Mausrad, Zoom mit Strg und Mausrad.",MENU_RULES="Regeln und Schalter",TIP_MENU_RULES="Sichtbarkeit, Farben und Klickfilter dieser Karte ändern.",MENU_EDIT="Bearbeiten",MENU_EXPORT="Als Text exportieren",MENU_LEFT="Nach vorn",MENU_RIGHT="Nach hinten",MENU_REMOVE="Aus Workspace entfernen",
         EXPORT_TITLE="Komponente als Text (zum Teilen oder Importieren)",
@@ -159,7 +160,7 @@ local TEXT={
         HUD_OPT_TITLE="HUD-Anzeige · Darstellung",HUD_OPT_W="Breite (px)",HUD_OPT_H="Höhe (px)",HUD_OPT_ALPHA="Deckkraft: %d %%",
         HUD_OPT_LOCK="Fixiert (klickdurchlässig)",HUD_OPT_CLEAR="Transparenter Hintergrund",HUD_BG_LINKED="Hintergrund wie im Workspace",HUD_OPT_BARE="Nur Wert anzeigen (Mini-HUD)",
         HUD_OPT_INFO="Änderungen siehst du sofort. „Abbrechen“ stellt den alten Stand wieder her. Das Original in OmniView bleibt unverändert.",HUD_OPT_SAVE="Fertig",HUD_OPT_LAYER="Ebene: %s",HUD_LAYER_back="ganz hinten",HUD_LAYER_normal="normal",HUD_LAYER_front="vorne",HUD_LAYER_top="ganz vorne",HUD_OPT_CANCEL="Abbrechen",
-        OPT_LOG="Kampflog beim Login: %s",OPT_LOG_ask="jedes Mal fragen",OPT_LOG_always="immer starten",OPT_LOG_never="nie starten",TIP_OPT_LOG="Legt fest, ob OmniView beim Einloggen nach dem Kampflog fragt. „Immer starten“ schaltet es sofort und bei jedem Login ein, „nie starten“ fragt nicht mehr. Gilt für diesen Charakter.",OPT_LOOK="Erscheinungsbild",OPT_MAIN="Hauptfarbe wählen",OPT_ACCENT="Akzentfarbe wählen",WS_DUP="Duplizieren",WS_ONLY_CHAR="Nur auf diesem Charakter",WS_ALL_CHARS="Auf allen Charakteren zeigen",WS_COPY="%s · Kopie",WS_NEW_EMPTY="Leerer Workspace",WS_MORE="Weitere Workspaces auswählen",WS_NEW_STARTER="Vorlage: %s",WS_DELETE="Workspace löschen?",WS_PACKAGE="Komponenten exportieren",
+        OPT_LOG="Kampflog beim Login: %s",OPT_LOG_ask="jedes Mal fragen",OPT_LOG_always="immer starten",OPT_LOG_never="nie starten",TIP_OPT_LOG="Legt fest, ob OmniView beim Einloggen nach dem Kampflog fragt. „Immer starten“ schaltet es sofort und bei jedem Login ein, „nie starten“ fragt nicht mehr. Gilt für diesen Charakter.",OPT_LOOK="Erscheinungsbild",OPT_MAIN="Hauptfarbe wählen",OPT_ACCENT="Akzentfarbe wählen",WS_DUP="Duplizieren",WS_ONLY_CHAR="Nur auf diesem Charakter",WS_ALL_CHARS="Auf allen Charakteren zeigen",WS_COPY="%s · Kopie",WS_NEW_EMPTY="Leerer Workspace",WS_MORE="Weitere Workspaces auswählen",WS_DELETE="Workspace löschen?",WS_PACKAGE="Komponenten exportieren",
         OPT_LOOK_HINT="Presets setzen Haupt- und Akzentfarbe. Die Kugeln oben rechts öffnen denselben Farbwähler.",
         OPT_VIEW="Sprache und Ansicht",OPT_VIEW_HINT="Eine neue Sprache übernimmt OmniView beim nächsten Öffnen nach /reload.",OPT_MINIMAP_ON="Minimap-Knopf: an",OPT_MINIMAP_OFF="Minimap-Knopf: aus",
         REP_TITLE="Fehler melden oder Vorschlag machen",REP_HINT="Was ist passiert? (kurz)",REP_KIND_BUG="Art: Fehler",REP_KIND_IDEA="Art: Vorschlag",REP_HINT_IDEA="Dein Vorschlag (kurz)",
@@ -172,7 +173,7 @@ local TEXT={
         REP_WINDOW="OmniView Fehlerbericht",
         CAUSE_merchant="Händler",CAUSE_auction="Auktionshaus",CAUSE_mail="Post",CAUSE_trade="Handel",
         CAUSE_trainer="Lehrer",CAUSE_taxi="Flugmeister",CAUSE_loot="Beute",CAUSE_quest="Questbelohnung",
-        ["CAUSE_loot-model"]="Beute (aus Muster erschlossen)",CAUSE_early="Ältere Aufzeichnung ohne Beleg",CAUSE_unknown="Unbekannt (bitte melden)"},
+        ["CAUSE_loot-model"]="Beute (vermutet)",CAUSE_early="Ohne Beleg (älter)",CAUSE_unknown="Unbekannt (bitte melden)"},
     en={CAL_PROMPT="Choose the first and last day.",CAL_SINGLE="Choose a day.",CAL_PREV_YEAR="Previous year",
         CAL_NEXT_YEAR="Next year",CAL_PREV_MONTH="Previous month",CAL_NEXT_MONTH="Next month",
         CAL_today="Today",CAL_yesterday="Yesterday",CAL_week="This week",CAL_lastweek="Last week",
@@ -181,7 +182,7 @@ local TEXT={
         WS_RENAME="Rename workspace",WS_REMOVE="Remove",CANCEL="Cancel",
         ORB_MAIN="Main colour: background, surfaces and lines",ORB_ACCENT="Accent colour: selection, actions and highlights",
         REC_OFF="Recording off",
-        RANGE_SESSION="Session",RANGE_HOUR="Last hour",RANGE_MINUTES="Last %d min",RANGE_HOURS="Last %d h",RANGE_DAYS="Last %d days",RANGE_TODAY="Today",RANGE_WEEK="7 days",RANGE_ALL="All",RANGE_CUSTOM="Custom range",
+        RANGE_SESSION="Session",RANGE_HOUR="Last hour",RANGE_MINUTES="Last %d min",RANGE_HOURS="Last %d h",RANGE_DAYS="Last %d days",RANGE_TODAY="Today",RANGE_RESET="Since the daily reset",RANGE_WEEKRESET="Since the weekly reset",RANGE_WEEK="7 days",RANGE_ALL="All",RANGE_CUSTOM="Custom range",
         RANGE_APPLY="Apply range",
         SCOPE_CHAR="This character",SCOPE_ALL="All characters",SCOPE_RECORDED="Recorded characters",SCOPE_UNAVAILABLE="Character unavailable",
         LINE_DISPLAY="Time series display",LINE_GROUPED="Grouped values",LINE_RAW="Individual observations",LINE_SMOOTH="Moving average (3 groups)",LINE_RAW_LIMIT="Latest %d points · narrow the period to see earlier points",
@@ -236,6 +237,7 @@ local TEXT={
         AI_GUIDE_HIDE="Hide the hint in the library",AI_GUIDE_SHOWN="The hint will be hidden",
         LIB_AI_TIP_TITLE="Recommended: let your AI build it",LIB_AI_TIP_SUB="You say what you want, it shows you a draft first.",
         AI_TIP_SHOW="Show AI hint",AI_TIP_HIDE="Hide AI hint",
+        OPT_OPENMAP_ON="Maps: OpenMap",OPT_OPENMAP_OFF="Maps: game",MAP_SOURCE_OPEN="Use the maps of OpenMap",MAP_SOURCE_GAME="Use the maps of the game",TIP_OPT_OPENMAP="You have the add-on OpenMap installed. OmniView can show its zone maps: fully revealed and sharper when zoomed. One click switches between OpenMap and the maps of the game, for all maps. Cities and continents keep the maps of the game.",
         OPT_TIP_TRIGGER="Explanations: %s",OPT_OTHER_WS="Workspaces of other characters (%d)",TIP_OPT_OTHER_WS="Workspaces set to \"Only on this character\" appear only there. Here you can show one of them on this character as well.",OPT_TIP_hover="Hold mouse still",OPT_TIP_middle="Middle mouse button",
         TIP_OPT_TIP_TRIGGER="Sets how explanations open: when the mouse rests on an element for a moment, or only when you press the middle mouse button.",
         AI_GUIDE_TITLE="Let an AI build a component",
@@ -262,13 +264,13 @@ local TEXT={
         STEP_HINT_1="What is it about? Choose the data and link more if needed.",STEP_HINT_2="What should count? Without a filter everything counts.",STEP_HINT_3="What is calculated, and one row for each what?",STEP_HINT_4="What comes first and how many rows?",STEP_HINT_5="Buttons and fields that steer filters and periods.",
         STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
         STEP_CONTROL_NEW="New control",STEP_PANEL="Controls",STEP_CONTROLS="Available in this workspace. You find them as \"Control\" when choosing a filter value, the period or the valuation:",STEP_NO_CONTROLS="None yet. A new control is placed in the workspace as its own card. Afterwards you can choose it for a filter value, the period and the valuation.",
-        CREATE_CONTROL="Control: %s",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
+        CREATE_CONTROL="Control: %s",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_run="Follows: %s",RANGE_BY_last="Chosen period: %s",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
         IMP_READY="ready",IMP_LINKED="The button \"%s\" was not connected to anything. It now resets the numbers of this display.",CTRL_IDLE="The button \"%s\" does not control anything yet. Edit the display, right click on the button › \"Count numbers here from the click\".",
         MODEL_AUTO="Automatic",MODEL_TARGET="Current target",MODEL_LAST_TARGET="Keep last target",MODEL_SHOW_CONTROLS="Show rotation and zoom controls",MODEL_HIDE_CONTROLS="Hide rotation and zoom controls",MODEL_ROTATE_LEFT="Rotate left",MODEL_ROTATE_RIGHT="Rotate right",MODEL_ZOOM_IN="Zoom in",MODEL_ZOOM_OUT="Zoom out",MODEL_UNKNOWN_RACE="Displayed figure's race unknown",MODEL_UNKNOWN="Unknown player",MODEL_PICK="Choose a player",MODEL_PICK_TIP="Choose the model source or a recorded player.",MODEL_NONE="3D figures are not available in this client.",
         MODEL_GROUP="Group",MODEL_GROUP_WITH_SELF="Show own figure too",MODEL_GROUP_WITHOUT_SELF="Hide own figure",MODEL_NO_GROUP="You are not in a group.",MODEL_NO_KILL="No player defeated yet.",HUD_WHEN="When to show …",HUD_WHEN_ROW="When …",HUD_WHEN_STATE="appears: %s",
         MODEL_NO_TARGET="Target a player near you. OmniView inspects them out of combat.",MODEL_EMPTY="No inspected players recorded yet.",MODEL_NOW="now",
         MODEL_STAGE1="Stand-in: your own body, the race was not recorded",MODEL_STAGE1_CLIENT="Stand-in: your own body, the game cannot show this race here",MODEL_STAGE2="Figure: same race, face and hair unknown",MODEL_STAGE3="Figure: real look",
-        V_HEATMAP="Heatmap",V_HISTOGRAM="Histogram",V_SCATTER="Scatterplot",V_BOXPLOT="Box plot",V_SANKEY="Sankey",V_NETWORK="2D network",NET_PRESET="Overlapping sightings",NET_STYLE="Appearance",NET_SIZE="Node size",NET_STRENGTH="Line width",NET_COLOR="Node color",NET_LABELS="Labels",NET_weight="by weight",NET_degree="by connections",NET_uniform="uniform",NET_auto="automatic",NET_always="always",NET_hover="on hover",FLOW_FROM="From (field or =name)",FLOW_TO="To (field or =name)",FLOW_STAGE="Column %d",FLOW_BAD="Choose existing fields or fixed names using =. All flows need the same unit.",FLOW_EDGES="%s connections",FLOW_PARTIAL="%s missing measurements · %s negative values",FLOW_LIMIT="Some connections exceed the display limit.",BOX_BAD="Choose a numeric measurement or a calculation per group.",BOX_MEDIAN="Median %s",BOX_NOTE="%s values · %s outliers",BOX_SAMPLE="Sample of %s from %s · %s outliers in sample",BOX_LIMIT="Too many groups for a box plot. Narrow the period or selection.",SCATTER_X="X axis",SCATTER_Y="Y axis",SCATTER_BAD="Choose two numeric fields for the axes.",SCATTER_SAMPLE="%s of %s points",SCATTER_MISSING="%s missing pairs",SCATTER_PAIRS="%s pairs",HIST_BOUNDS="Boundaries (0,100,200) or width (100)",HIST_FIELD="Measurement",HIST_BAD="Enter increasing class boundaries or a positive width and choose a numeric measurement.",HIST_MISSING="%s missing values",HEAT_PENDING="Calculating grid",HEAT_EMPTY="No values with map coordinates",HEAT_MISSING="%s missing positions · %s missing values",HEAT_LIMIT="Grid limit reached",HEAT_VALUES="Values per map cell",HEAT_SCALE="%s to %s per cell",MAP_CHOOSE="Choose area",TURN_RESET="Set upright again",MAP_AREA="Cut out an area",MAP_AREA_HINT="Click an area, such as a valley or a city · Right click cancels",MAP_AREA_TAKE="Click cuts out: %s",MAP_AREA_BUSY="Reading the outline …",MAP_AREA_NONE="The game names no explored area here. Use the scissors.",MAP_CELLS="Map grid",MAP_CELLS_N="%d × %d cells",MAP_SHOW="Show and hide layers",MAP_SHOW_ON="%s: visible",MAP_SHOW_OFF="%s: hidden",MAP_GAP="Gap in the trail",MAP_GAP_TEXT="No trail was recorded here between %s and %s.",HEAT_RECORDS="%s records",HEAT_POSITION="Choose a data source with map coordinates.",HEAT_MEASURE="Choose count, sum, average, minimum, maximum, or latest without an additional join.",V_PIE="Pie",V_CANVAS="Free surface",V_TIMER="Stopwatch",TIMER_HINT="A stopwatch with start, pause, resume and stop. Every stopped time span goes to the source “Own time spans”; other components can calculate with it (e.g. gold per run).",TIMER_CATEGORY="Category (free, e.g. farming, dungeon):",TIMER_IDLE_LABEL="Pause automatically after … minutes without activity (empty = never):",TIMER_RESUME_NONE="resume by hand only",TIMER_RESUME_ACTIVITY="resume on activity",TIMER_RESUME_COMBAT="resume at the next fight",TIMER_ZONE="Stop when leaving the zone",TIMER_USE="Recording runs on independently. The stopwatch only sets time marks; it controls nothing in the game.",TIMER_START="Start",TIMER_PAUSE="Pause",TIMER_RESUME="Resume",TIMER_STOP="Stop",TIMER_IDLE="Ready",TIMER_RUNNING="running",TIMER_PAUSED="paused",TIMER_AUTO_PAUSED="paused automatically",TIMER_LINE="active %s · paused %s",TIMER_LAST="Last: %s (%s active) · %d finished",TIMER_NONE="No finished time span yet.",PIE_OTHER="Other",
+        V_HEATMAP="Heatmap",V_HISTOGRAM="Histogram",V_SCATTER="Scatterplot",V_BOXPLOT="Box plot",V_SANKEY="Sankey",V_NETWORK="2D network",NET_PRESET="Overlapping sightings",NET_STYLE="Appearance",NET_SIZE="Node size",NET_STRENGTH="Line width",NET_COLOR="Node color",NET_LABELS="Labels",NET_weight="by weight",NET_degree="by connections",NET_uniform="uniform",NET_auto="automatic",NET_always="always",NET_hover="on hover",FLOW_FROM="From (field or =name)",FLOW_TO="To (field or =name)",FLOW_STAGE="Column %d",FLOW_BAD="Choose existing fields or fixed names using =. All flows need the same unit.",FLOW_EDGES="%s connections",FLOW_REST="%s more",FLOW_PENDING="Calculating",FLOW_PARTIAL="%s missing measurements · %s negative values",FLOW_LIMIT="Some connections exceed the display limit.",BOX_BAD="Choose a numeric measurement or a calculation per group.",BOX_MEDIAN="Median %s",BOX_NOTE="%s values · %s outliers",BOX_SAMPLE="Sample of %s from %s · %s outliers in sample",BOX_LIMIT="Too many groups for a box plot. Narrow the period or selection.",SCATTER_X="X axis",SCATTER_Y="Y axis",SCATTER_BAD="Choose two numeric fields for the axes.",SCATTER_SAMPLE="%s of %s points",SCATTER_MISSING="%s missing pairs",SCATTER_PAIRS="%s pairs",HIST_BOUNDS="Boundaries (0,100,200) or width (100)",HIST_FIELD="Measurement",HIST_BAD="Enter increasing class boundaries or a positive width and choose a numeric measurement.",HIST_MISSING="%s missing values",HEAT_PENDING="Calculating grid",HEAT_EMPTY="No values with map coordinates",HEAT_MISSING="%s missing positions · %s missing values",HEAT_LIMIT="Grid limit reached",HEAT_VALUES="Values per map cell",HEAT_SCALE="%s to %s per cell",MAP_CHOOSE="Choose area",TURN_RESET="Set upright again",MAP_AREA="Cut out an area",MAP_AREA_HINT="Click an area, such as a valley or a city · Right click cancels",MAP_AREA_TAKE="Click cuts out: %s",MAP_AREA_BUSY="Reading the outline …",MAP_AREA_NONE="The game names no explored area here. Use the scissors.",MAP_CELLS="Map grid",MAP_CELLS_N="%d × %d cells",MAP_SHOW="Show and hide layers",MAP_SHOW_ON="%s: visible",MAP_SHOW_OFF="%s: hidden",MAP_GAP="Gap in the trail",MAP_GAP_TEXT="No trail was recorded here between %s and %s.",HEAT_RECORDS="%s records",HEAT_POSITION="Choose a data source with map coordinates.",HEAT_MEASURE="Choose count, sum, average, minimum, maximum, or latest without an additional join.",V_PIE="Pie",V_CANVAS="Free surface",V_TIMER="Stopwatch",TIMER_HINT="A stopwatch with start, pause, resume and stop. Every stopped time span goes to the source “Own time spans”; other components can calculate with it (e.g. gold per run).",TIMER_CATEGORY="Category (free, e.g. farming, dungeon):",TIMER_IDLE_LABEL="Pause automatically after … minutes without activity (empty = never):",TIMER_RESUME_NONE="resume by hand only",TIMER_RESUME_ACTIVITY="resume on activity",TIMER_RESUME_COMBAT="resume at the next fight",TIMER_ZONE="Stop when leaving the zone",TIMER_USE="Recording runs on independently. The stopwatch only sets time marks; it controls nothing in the game.",TIMER_START="Start",TIMER_PAUSE="Pause",TIMER_RESUME="Resume",TIMER_STOP="Stop",TIMER_IDLE="Ready",TIMER_RUNNING="running",TIMER_PAUSED="paused",TIMER_AUTO_PAUSED="paused automatically",TIMER_LINE="active %s · paused %s",TIMER_LAST="Last: %s (%s active) · %d finished",TIMER_NONE="No finished time span yet.",PIE_OTHER="Other",
         MAP_LIVE_EMPTY="Current area unavailable", MAP_LIVE_LAST="Last known map. The current area is temporarily unavailable.", MAP_LIVE_HINT="Trail · ! Combat · Gold at loot locations",
         MAP_LIVE_ELSEWHERE="You are not on this map right now. Your trail from this session appears here once you have been here.",
         MAP_LAYERS="Map layers",MAP_LAYER_ON="Click: show layer",MAP_LAYER_OFF="Click: hide layer",
@@ -285,11 +287,11 @@ local TEXT={
         ROUTE_limit="This route is too long. Select a shorter range.",
         ROUTE_indexing="The index is building. Try again shortly.",
         ROUTE_history="History is missing for this range. Load it or select a shorter range.",
-        MAP_COUNT="%s kills", MAP_ZONE="Map %d", MAP_CYCLE="%s  …", MAP_NAVIGATION="Mouse wheel zooms · Drag moves the part shown (kept) · 1:1 resets",MAP_FIT="Map view",MAP_FIT_WHOLE="Show whole map",MAP_FIT_FILL="Map fills the element",MAP_CUT="Cut out a part (scissors)",MAP_UNCUT="Show the whole map",MAP_RECUT="Draw the cut again",MAP_CUT_HERE="Cut this map",MAP_OPTIONS="Map and outline",MAP_OPTIONS_TIP="Choose the map, change its outline or show the whole map again.",MAP_PICK="Choose map",MAP_PICK_HERE="Where I am now",MAP_CUT_HINT="Hold the left button and draw the outline · Release to cut · Right click cancels",
+        MAP_COUNT="%s kills", MAP_ZONE="Map %d", MAP_CYCLE="%s  ›", MAP_NAVIGATION="Mouse wheel zooms · Drag moves the part shown (kept) · 1:1 resets",MAP_FIT="Map view",MAP_FIT_WHOLE="Show whole map",MAP_FIT_FILL="Map fills the element",MAP_CUT="Cut out a part (scissors)",MAP_UNCUT="Show the whole map",MAP_RECUT="Draw the cut again",MAP_CUT_HERE="Cut this map",MAP_OPTIONS="Map and outline",MAP_OPTIONS_TIP="Choose the map, change its outline or show the whole map again.",MAP_PICK="Choose map",MAP_PICK_HERE="Where I am now",MAP_CUT_HINT="Hold the left button and draw the outline · Release to cut · Right click cancels",
         FILTER_ADD="+ Filter",FILTER_SEL="Selection",FILTER_WS_TITLE="Workspace filter",FILTER_CARD_TITLE="Filter of this card",
         FILTER_FIELD="Field",FILTER_VALUE="Value",FILTER_APPLY="Add",FILTER_CLEAR="Remove all",FILTER_HINT="Shows only matching entries in every suitable card of this workspace. Example: \"Zone is Westfall\". Clicking a row or column of a card selects as well.",FILTER_EFFECT="Applies to %d of %d cards. Cards that do not know \"%s\" stay unchanged.",FILTER_EFFECT_CARD="Applies to this card only: only entries where \"%s\" matches count.",FILTER_EFFECT_EMPTY="No cards in this workspace yet. The filter applies as soon as cards with \"%s\" are added.",
         FILTER_CARD_HINT="Applies to this card only. The workspace filters apply as well.",FILTER_NONE="No filters.",MENU_FILTER="Filter …",
-        TBL_KEY="Entry",TBL_VALUE="Value",TBL_N="Count",TBL_SHARE="Share",AXIS_MAX="Maximum %s",AXIS_TITLE="%s by %s",FLOW_MORE="+ %s smaller · %s",FLOW_TIP_IN="In: %s",FLOW_TIP_OUT="Out: %s",FLOW_TIP_SHARE="%s of the column",
+        TBL_KEY="Entry",TBL_VALUE="Value",TBL_N="Count",TBL_SHARE="Share",AXIS_MAX="Maximum %s",AXIS_TITLE="%s by %s",FLOW_TIP_IN="In: %s",FLOW_TIP_OUT="Out: %s",FLOW_TIP_SHARE="%s of the column",
         AGG_avg="Average %s",AGG_min="Lowest %s",AGG_max="Highest %s",AGG_distinct="Distinct %s",TL_COUNT="%d events",
         MENU_TIMELINE="Timeline …",TIP_MENU_TIMELINE="Wheel to browse, Ctrl and wheel to zoom.",MENU_RULES="Rules and switches",TIP_MENU_RULES="Set visibility, colours and click filters for this card.",MENU_EDIT="Edit",MENU_EXPORT="Export as text",MENU_LEFT="Move forward",MENU_RIGHT="Move back",MENU_REMOVE="Remove from workspace",
         EXPORT_TITLE="Component as text (to share or import)",
@@ -324,7 +326,7 @@ local TEXT={
         HUD_OPT_TITLE="HUD display · Appearance",HUD_OPT_W="Width (px)",HUD_OPT_H="Height (px)",HUD_OPT_ALPHA="Opacity: %d %%",
         HUD_OPT_LOCK="Locked (click-through)",HUD_OPT_CLEAR="Transparent background",HUD_BG_LINKED="Use workspace background",HUD_OPT_BARE="Show value only (mini HUD)",
         HUD_OPT_INFO="Changes show at once. “Cancel” restores the previous state. The original in OmniView stays unchanged.",HUD_OPT_SAVE="Done",HUD_OPT_LAYER="Layer: %s",HUD_LAYER_back="at the back",HUD_LAYER_normal="normal",HUD_LAYER_front="in front",HUD_LAYER_top="topmost",HUD_OPT_CANCEL="Cancel",
-        OPT_LOG="Combat log at login: %s",OPT_LOG_ask="ask every time",OPT_LOG_always="always start",OPT_LOG_never="never start",TIP_OPT_LOG="Sets whether OmniView asks about the combat log when you log in. \"Always start\" switches it on now and at every login, \"never start\" stops asking. Applies to this character.",OPT_LOOK="Appearance",OPT_MAIN="Choose main colour",OPT_ACCENT="Choose accent colour",WS_DUP="Duplicate",WS_ONLY_CHAR="Only on this character",WS_ALL_CHARS="Show on all characters",WS_COPY="%s · Copy",WS_NEW_EMPTY="Empty workspace",WS_MORE="Choose more workspaces",WS_NEW_STARTER="Template: %s",WS_DELETE="Delete workspace?",WS_PACKAGE="Export components",
+        OPT_LOG="Combat log at login: %s",OPT_LOG_ask="ask every time",OPT_LOG_always="always start",OPT_LOG_never="never start",TIP_OPT_LOG="Sets whether OmniView asks about the combat log when you log in. \"Always start\" switches it on now and at every login, \"never start\" stops asking. Applies to this character.",OPT_LOOK="Appearance",OPT_MAIN="Choose main colour",OPT_ACCENT="Choose accent colour",WS_DUP="Duplicate",WS_ONLY_CHAR="Only on this character",WS_ALL_CHARS="Show on all characters",WS_COPY="%s · Copy",WS_NEW_EMPTY="Empty workspace",WS_MORE="Choose more workspaces",WS_DELETE="Delete workspace?",WS_PACKAGE="Export components",
         OPT_LOOK_HINT="Presets set main and accent colour. The orbs at the top right open the same colour picker.",
         OPT_VIEW="Language and view",OPT_VIEW_HINT="OmniView takes a new language the next time it opens after /reload.",OPT_MINIMAP_ON="Minimap button: on",OPT_MINIMAP_OFF="Minimap button: off",
         REP_TITLE="Report a problem or suggest something",REP_HINT="What happened? (briefly)",REP_KIND_BUG="Type: problem",REP_KIND_IDEA="Type: suggestion",REP_HINT_IDEA="Your suggestion (short)",
@@ -337,7 +339,7 @@ local TEXT={
         REP_WINDOW="OmniView error report",
         CAUSE_merchant="Merchant",CAUSE_auction="Auction house",CAUSE_mail="Mail",CAUSE_trade="Trade",
         CAUSE_trainer="Trainer",CAUSE_taxi="Flight master",CAUSE_loot="Loot",CAUSE_quest="Quest reward",
-        ["CAUSE_loot-model"]="Loot (inferred from pattern)",CAUSE_early="Older recording without evidence",CAUSE_unknown="Unknown (please report)"},
+        ["CAUSE_loot-model"]="Loot (presumed)",CAUSE_early="No receipt (older)",CAUSE_unknown="Unknown (please report)"},
 }
 for lang,t in pairs(TEXT) do for k,v in pairs(t) do L.TEXT[lang][k]=v end end
 
@@ -508,6 +510,8 @@ function S.RangeLabel(id)
             return f(pat,id.from).."–"..f(pat,id.to)
         end
         if type(id.since)=="string" then return T("RANGE_SINCE",id.since) end
+        if type(id.run)=="string" then return T("RANGE_CONTROL",id.run) end
+        if type(id.last)=="table" then return T("RANGE_CONTROL",tostring(id.last.var)) end
         for _,k in ipairs({"minutes","hours","days"}) do if type(id[k])=="table" then return T("RANGE_CONTROL",tostring(id[k].var)) end end
         -- R4-07: fixed periods of a component (hours, days, session …)
         if type(id.minutes)=="number" then return T("RANGE_MINUTES",id.minutes) end
@@ -596,7 +600,7 @@ function S.filterScope(ws,item,def)
     local list={}
     for _,c in ipairs(type(ws)=="table" and type(ws.where)=="table" and ws.where or {}) do list[#list+1]=c end
     local sel=type(ws)=="table" and ws.select
-    if type(sel)=="table" and sel.field then list[#list+1]={sel.field,"eq",sel.value} end
+    if type(sel)=="table" and sel.field and sel.page then list[#list+1]={sel.field,"eq",sel.value} end
     for _,c in ipairs(type(item)=="table" and type(item.where)=="table" and item.where or {}) do list[#list+1]=c end
     local link=def and def.interaction
     local owner=ws
@@ -659,15 +663,15 @@ function S.evaluateItem(item,ws,definition,previous)
             historyMissing=historyMissing or r.historyMissing,primaryHistoryMissing=r.historyMissing,recordingOff=r.recordingOff,log=r.log}
     end
     if def.view=="heatmap" then
-        local heat=Q.heatPoints(def.query,range,scope,item and item.mapCells or def.cells)
+        local heat=Q.heatPoints(def.query,range,scope,item and item.mapCells or def.cells or not S.HeatTiles(def,item) and ns.WorkspaceHeat.CELLS or nil)
         return {def=def,kind="map",values=values,range=range,scope=scope,maps=heat.maps,heat=heat,
             status=heat.coverage.status or "ok",historyMissing=historyMissing or heat.coverage.historyMissing}
     end
     if def.view=="map" then
         local maps,c={},{}
         local here,liveMap
-        if def.mapLayers then
-            maps,c=ns.WorkspaceMapLayers.evaluate(def.mapLayers,range,scope,item and item.mapOff)
+        if def.mapLayers or def.mapViews then
+            maps,c=ns.WorkspaceMapLayers.evaluate(ns.WorkspaceMapViews.layers(def,item),range,scope,item and item.mapOff,ns.WorkspaceMapDeck.wants(item))
         elseif def.liveMap then
             -- R4-30 (13.12.2026): a cut shows the trail of its own map, wherever the player is now
             here=ns.WorkspaceMapView.playerMap()
@@ -705,9 +709,10 @@ function S.evaluateItem(item,ws,definition,previous)
     end
     if def.view=="sankey" or def.view=="network" then
         local parts,pending,missing,negative,limited={},false,0,0,false
-        local status="ok"
+        local status,unit="ok",def.unit
         for i,flow in ipairs(def.flows) do
             local r=Q.flow(flow,range,scope)
+            unit=unit or r.unit
             parts[i]={source=flow,edges=r.edges or {}}
             pending=pending or r.pending
             missing=missing+(r.missing or 0)
@@ -716,7 +721,7 @@ function S.evaluateItem(item,ws,definition,previous)
             if r.coverage.status~="ok" then status=r.coverage.status end
             historyMissing=historyMissing or r.coverage.historyMissing
         end
-        return {def=def,kind="line",flows=parts,pending=pending,unit=def.unit,missingValues=missing,negative=negative,limited=limited,
+        return {def=def,kind="line",flows=parts,pending=pending,unit=unit,missingValues=missing,negative=negative,limited=limited,
             values=values,range=range,scope=scope,status=status,historyMissing=historyMissing}
     end
     if def.view=="boxplot" then
@@ -788,6 +793,18 @@ function S.SeriesPoints(rows,mode,interval,limit)
     return smoothed
 end
 local PIE_COLORS={{0x33,0x8c,0xed},{0xe7,0x66,0x24},{0x00,0xa8,0x88},{0xd2,0x8e,0x05},{0xe2,0x4d,0x8b},{0x0a,0xac,0x23}}
+-- R4-252: a line below every row, only when the player chose a colour for lines
+function S.RowLine(row,hex)
+    local rule=rawget(row,"gridLine")
+    if not hex then if rule then rule:Hide() end return end
+    if not rule then
+        rule=row:CreateTexture(nil,"BACKGROUND")
+        rule:SetPoint("BOTTOMLEFT",0,0); rule:SetPoint("BOTTOMRIGHT",0,0); rule:SetHeight(1)
+        row.gridLine=rule
+    end
+    rule:SetColorTexture(ns.WorkspaceTheme.rgb(hex)); rule:Show()
+end
+S.PIE_HEX={"#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23"}
 local PIE_OTHER={0x8c,0x8c,0x8c}
 local function pieColor(i,other,style)
     local own=not other and type(style)=="table" and type(style.colors)=="table" and #style.colors>0 and style.colors[(i-1)%#style.colors+1]
@@ -855,194 +872,382 @@ local function plotArea(card,r,w,h,lo,hi,above)
         rule:ClearAllPoints()
         rule:SetPoint("BOTTOMLEFT",chart,"BOTTOMLEFT",gutter,y)
         rule:SetSize(math.max(1,area.w),1)
+        local own=S.StyleOf(rawget(card,"def"),rawget(card,"item")).grid
         local red,green,blue=ns.Theme.Color("muted")
-        rule:SetColorTexture(red,green,blue,v==0 and 0.55 or 0.22)
+        if own then red,green,blue=ns.WorkspaceTheme.rgb(own) end
+        rule:SetColorTexture(red,green,blue,own and (v==0 and 1 or 0.7) or v==0 and 0.55 or 0.22)
         rule:Show()
     end
     return area
 end
--- QA-083: places names of very different amounts in a column of height h without overlap. Names keep the
--- order of their bands; what finds no room is added up in the last line. Returns the list and the rest.
-S.LABEL_ROW=12
-function S.spreadLabels(column,h,row)
-    row=row or S.LABEL_ROW
-    local room=math.max(0,math.floor(h/row))
-    local out,rest={},nil
-    local shown=#column<=room and #column or math.max(0,room-1)
-    for i=1,shown do out[i]={node=column[i],y=math.max(row/2,math.min(h-row/2,column[i].mid))} end
-    if shown<#column and room>0 then
-        rest={count=0,sum=0}
-        for i=shown+1,#column do rest.count,rest.sum=rest.count+1,rest.sum+column[i].weight end
-        out[#out+1]={rest=rest,y=h-row/2}
-    end
-    for i=2,#out do out[i].y=math.max(out[i].y,out[i-1].y+row) end
-    local limit=h-row/2
-    for i=#out,1,-1 do out[i].y=math.min(out[i].y,limit); limit=out[i].y-row end
-    return out,rest
-end
-local function drawSankey(card,r,w,h)
-    local columns,nodes,edges={{},{},{}},{},{}
+-- R4-236 (picture of the owner, 22.12.2026): every entry has a bar and a colour of its own, its parts carry shades of
+-- that colour, the bands are curved and half transparent, name and amount stand at the bar. Every entry has at
+-- least the height of its label, so names never cover each other; the smallest ones are added up when room is short.
+local FLOW_COLORS={{0x33,0x8c,0xed},{0xe7,0x66,0x24},{0x00,0xa8,0x88},{0xe0,0xb0,0x25},{0xe2,0x4d,0x8b},{0x55,0xb8,0x3c},{0x9a,0x6b,0xe6},{0x25,0xb8,0xd0},{0xd8,0x5a,0x52},{0xa5,0x9a,0x3a},{0x6c,0x88,0xd8},{0xb8,0x6a,0xb0}}
+local FLOW_HUB={0x6d/255,0x79/255,0x96/255}
+local FLOW_TINT={0,0.32,0.16,0.48}
+S.FLOW_ROW=14
+-- Nodes and connections of the columns; adds up what finds no room. most: entries one column may show.
+function S.flowGraph(flows,most)
+    local columns,byKey,edges,byPair={},{},{},{}
     local function node(column,endpoint,value)
         local field=type(endpoint)=="string" and endpoint
-        local key=ns.WorkspaceQuery.serialize({column,field or false,value})
-        if not nodes[key] then
-            local label=field and ns.WorkspaceProvider.keyLabel(field,value,lang()) or tostring(value)
-            nodes[key]={label=label,income=0,expense=0,fromUsed=0,toUsed=0,column=column,key=key}
-            columns[column][#columns[column]+1]=nodes[key]
+        local entry=ns.WorkspaceQuery.serialize({field or false,value})
+        local key=column..":"..entry
+        local n=byKey[key]
+        if not n then
+            n={label=field and ns.WorkspaceProvider.keyLabel(field,value,lang()) or tostring(value),entry=entry,key=key,column=column,income=0,expense=0,into={},out={}}
+            byKey[key]=n
+            columns[column]=columns[column] or {}
+            table.insert(columns[column],n)
         end
-        return nodes[key]
+        return n
     end
-    for _,flow in ipairs(r.flows) do
+    local raw={}
+    for _,flow in ipairs(flows) do
         for _,edge in ipairs(flow.edges) do
-            local a=node(flow.source.stage,flow.source.from,edge.from)
-            local b=node(flow.source.stage+1,flow.source.to,edge.to)
-            a.expense=a.expense+edge.value
-            b.income=b.income+edge.value
-            edges[#edges+1]={a=a,b=b,value=edge.value}
+            if edge.value>0 then
+                local a,b=node(flow.source.stage,flow.source.from,edge.from),node(flow.source.stage+1,flow.source.to,edge.to)
+                a.expense,b.income=a.expense+edge.value,b.income+edge.value
+                raw[#raw+1]={a,b,edge.value}
+            end
         end
     end
+    local list={}
+    for c=1,6 do if columns[c] then list[#list+1]=columns[c] end end
+    for c,column in ipairs(list) do
+        for _,n in ipairs(column) do n.weight,n.column=math.max(n.income,n.expense),c end
+    end
+    -- the entry of the inner neighbour column an outer entry mostly belongs to (an item belongs to the auction house)
+    if #list>2 then
+        for _,e in ipairs(raw) do
+            local a,b,value=e[1],e[2],e[3]
+            if a.column==1 and value>(a.homeValue or 0) then a.home,a.homeValue=b,value end
+            if b.column==#list and value>(b.homeValue or 0) then b.home,b.homeValue=a,value end
+        end
+    end
+    for c,column in ipairs(list) do
+        table.sort(column,function(a,b) if a.weight~=b.weight then return a.weight>b.weight end return a.key<b.key end)
+        if #column>most then
+            -- R4-261: what no longer fits is added up per origin ("Auction house: 40 more"), at most three such sums and one for all others
+            local sums,order={},{}
+            for i=most,#column do
+                local home=column[i].home
+                if home then
+                    if not sums[home] then sums[home]={home=home,weight=0,count=0}; order[#order+1]=sums[home] end
+                    sums[home].weight,sums[home].count=sums[home].weight+column[i].weight,sums[home].count+1
+                end
+            end
+            table.sort(order,function(a,b) if a.weight~=b.weight then return a.weight>b.weight end return a.home.key<b.home.key end)
+            local own={}
+            local extra=0
+            if #order>1 then
+                for i=1,math.min(3,math.max(0,math.floor(most/4)),#order) do
+                    if order[i].count>1 then own[order[i].home]=true; extra=extra+1 end
+                end
+            end
+            local rests={}
+            local function restOf(home)
+                local key="rest"..c..(home and home.key or "")
+                local rest=rests[key]
+                if not rest then
+                    rest={label="",key=key,entry=key,column=c,income=0,expense=0,into={},out={},rest={},home=home}
+                    rests[key]=rest; rests[#rests+1]=rest
+                end
+                return rest
+            end
+            for i=#column,math.max(2,most-extra),-1 do
+                local n=table.remove(column)
+                local rest=restOf(own[n.home] and n.home or nil)
+                n.gone=rest
+                table.insert(rest.rest,1,n)
+                rest.income,rest.expense=rest.income+n.income,rest.expense+n.expense
+            end
+            for i,rest in ipairs(rests) do
+                -- a sum of one is that entry itself
+                if #rest.rest==1 then rest=rest.rest[1]; rest.gone=nil; rests[i]=rest end
+            end
+            for _,rest in ipairs(rests) do if rest.rest then
+                rest.label=T("FLOW_REST",ns.Locale.number(#rest.rest))
+                if rest.home then rest.label=rest.home.label..": "..rest.label end
+                rest.weight=math.max(rest.income,rest.expense) end
+                column[#column+1]=rest
+            end
+        end
+        -- entries of one origin stand together, so few bands cross
+        if c==1 and #list>2 then
+            local function rank(n) return n.home and not n.home.gone and n.home.weight or -1 end
+            table.sort(column,function(a,b)
+                local ra,rb=rank(a),rank(b)
+                if ra~=rb then return ra>rb end
+                if a.home~=b.home and a.home and b.home then return a.home.key<b.home.key end
+                if (a.rest~=nil)~=(b.rest~=nil) then return b.rest~=nil end
+                if a.weight~=b.weight then return a.weight>b.weight end
+                return a.key<b.key
+            end)
+        end
+    end
+    for _,e in ipairs(raw) do
+        local a,b=e[1].gone or e[1],e[2].gone or e[2]
+        local key=a.key.."\1"..b.key
+        local edge=byPair[key]
+        if not edge then
+            edge={a=a,b=b,value=0}
+            byPair[key]=edge
+            edges[#edges+1],a.out[#a.out+1],b.into[#b.into+1]=edge,edge,edge
+        end
+        edge.value=edge.value+e[3]
+    end
+    return list,edges,#raw
+end
+-- Heights and places: one scale for all columns, every entry at least one row high, columns stand in the middle.
+function S.flowLayout(columns,h,row)
+    local gap=math.max(2,math.min(8,h*0.012))
+    local function need(column,scale)
+        local sum=(#column-1)*gap
+        for _,n in ipairs(column) do sum=sum+math.max(row,n.weight*scale) end
+        return sum
+    end
+    local scale
+    for _,column in ipairs(columns) do
+        local total=0
+        for _,n in ipairs(column) do total=total+n.weight end
+        local low,high=0,h/math.max(1e-9,total)
+        for _=1,24 do
+            local mid=(low+high)/2
+            if need(column,mid)<=h then low=mid else high=mid end
+        end
+        if total>0 then scale=scale and math.min(scale,low) or low end
+    end
+    scale=scale or 0
+    for c,column in ipairs(columns) do
+        if c>1 then
+            -- parts stand in the order of the entries they come from, so few bands cross
+            for _,n in ipairs(column) do
+                local sum,weight=0,0
+                for _,e in ipairs(n.into) do sum,weight=sum+e.a.mid*e.value,weight+e.value end
+                n.pull=n.rest and not n.home and math.huge or weight>0 and math.floor(sum/weight*10+0.5) or 1e9
+            end
+            table.sort(column,function(a,b)
+                if a.pull~=b.pull then return a.pull<b.pull end
+                if (a.rest~=nil)~=(b.rest~=nil) then return b.rest~=nil end
+                if a.weight~=b.weight then return a.weight>b.weight end
+                return a.key<b.key
+            end)
+        end
+        local y=math.max(0,(h-need(column,scale))/2)
+        for _,n in ipairs(column) do
+            n.slot=math.max(row,n.weight*scale)
+            n.high=math.max(1,n.weight*scale)
+            n.mid=y+n.slot/2
+            n.y=n.mid-n.weight*scale/2
+            y=y+n.slot+gap
+        end
+    end
+    -- where a band leaves and arrives
+    local function stack(list,side,at)
+        table.sort(list,function(a,b) if a[side].mid~=b[side].mid then return a[side].mid<b[side].mid end return a[side].key<b[side].key end)
+        local used=0
+        for _,e in ipairs(list) do e[at]=used+e.value*scale/2; used=used+e.value*scale end
+    end
+    for _,column in ipairs(columns) do
+        for _,n in ipairs(column) do stack(n.out,"b","leave"); stack(n.into,"a","arrive") end
+    end
+    return scale
+end
+-- One colour per entry, the same one wherever the entry appears; parts of an entry carry its shades.
+function S.flowColors(columns,style)
+    local byEntry,used={},0
+    local own=type(style)=="table" and type(style.colors)=="table" and #style.colors>0
+    local function fresh(n)
+        if n.rest then return PIE_OTHER[1]/255,PIE_OTHER[2]/255,PIE_OTHER[3]/255 end
+        local c=byEntry[n.entry]
+        if not c then
+            used=used+1
+            if own then c={pieColor(used,false,style)}
+            else local p=FLOW_COLORS[(used-1)%#FLOW_COLORS+1]; c={p[1]/255,p[2]/255,p[3]/255} end
+            byEntry[n.entry]=c
+        end
+        return c[1],c[2],c[3]
+    end
+    local crowded=false
+    for _,column in ipairs(columns) do crowded=crowded or #column>1 end
+    for c,column in ipairs(columns) do
+        for _,n in ipairs(column) do
+            n.hub=crowded and #column==1
+            local main
+            for _,e in ipairs(n.into) do if not main or e.value>main.value then main=e end end
+            n.from=main and main.a
+            if n.hub then n.red,n.green,n.blue=FLOW_HUB[1],FLOW_HUB[2],FLOW_HUB[3]
+            elseif c==1 or n.rest or not n.from or n.from.hub or n.from.rest or byEntry[n.entry] then n.red,n.green,n.blue=fresh(n)
+            else
+                local p=n.from
+                p.parts=(p.parts or 0)+1
+                local t=FLOW_TINT[(p.parts-1)%#FLOW_TINT+1]
+                n.red,n.green,n.blue=p.red+(1-p.red)*t,p.green+(1-p.green)*t,p.blue+(1-p.blue)*t
+            end
+        end
+    end
+end
+local function flowTip(self)
+    local n,layer=self.node,self.layer
+    if not n then return end
+    for _,band in ipairs(layer.bands) do
+        local e=band.edge
+        if e then for _,t in ipairs(band) do t:SetAlpha((e.a==n or e.b==n) and 1 or 0.3) end end
+    end
+    if not GameTooltip then return end
+    ns.Theme.AnchorTooltip(self)
+    GameTooltip:SetText(n.label,1,1,1)
+    for _,line in ipairs(self.lines) do GameTooltip:AddLine(line,0.8,0.8,0.8) end
+    GameTooltip:Show()
+end
+local function flowTipOff(self)
+    for _,band in ipairs(self.layer.bands) do for _,t in ipairs(band) do t:SetAlpha(1) end end
+    if GameTooltip then GameTooltip:Hide() end
+end
+local function drawSankey(card,r,w,h,style)
+    local layer=rawget(card,"sankey")
+    if not layer then
+        layer=CreateFrame("Frame",nil,card.box.chart)
+        layer:SetAllPoints(card.box.chart)
+        -- the names stand on a frame of their own above the bands
+        layer.front=CreateFrame("Frame",nil,layer)
+        layer.front:SetAllPoints(layer)
+        layer.bands,layer.bars,layer.nodes,layer.values,layer.hits={},{},{},{},{}
+        card.sankey=layer
+    end
+    local inked=card.resolvedParts and card.resolvedParts.plotNames
+    local row=math.max(S.FLOW_ROW,(inked and inked.fontSize or 0)+3)
+    local columns,edges,total=S.flowGraph(r.flows,math.max(2,math.floor(h*0.62/row)))
+    local scale=S.flowLayout(columns,h,row)
+    S.flowColors(columns,style)
+    local bar=math.max(6,math.min(26,w*0.03))
+    local step=#columns>1 and (w-bar)/(#columns-1) or 0
+    local function clash(n,column)
+        for _,o in ipairs(column or {}) do if math.abs(o.mid-n.mid)<row*(math.max(o.slot,n.slot)>=2*row and 1.5 or 1) then return true end end
+        return false
+    end
+    local used=0
+    -- names stand on the side of the middle, so two columns share a gap only next to it
+    local middle=2
+    for c,column in ipairs(columns) do if c>1 and c<#columns and #columns>3 and column[1].hub then middle=c; break end end
+    for c,column in ipairs(columns) do
+        local x=(c-1)*step
+        local sum=0
+        for _,n in ipairs(column) do n.x=x; sum=sum+n.weight end
+        for _,n in ipairs(column) do
+            used=used+1
+            local shape=layer.bars[used]
+            if not shape then shape=layer:CreateTexture(nil,"OVERLAY"); layer.bars[used]=shape end
+            shape:ClearAllPoints()
+            shape:SetPoint("TOPLEFT",layer,"TOPLEFT",x,-(n.mid-n.high/2))
+            shape:SetSize(bar,n.high)
+            shape:SetColorTexture(n.red,n.green,n.blue,1)
+            shape:Show()
+            local name,value=layer.nodes[used],layer.values[used]
+            if not name then
+                name,value=ns.WorkspaceChrome.text(layer.front,"meta","text"),ns.WorkspaceChrome.text(layer.front,"meta","text")
+                name:SetWordWrap(false); value:SetWordWrap(false)
+                layer.nodes[used],layer.values[used]=name,value
+            end
+            -- columns before the middle write to the right of their bars, all others to the left; two labels at one height share the gap
+            local first=c<middle
+            local side=first and "LEFT" or "RIGHT"
+            local shared=c==middle-1 and clash(n,columns[c+1]) or c==middle and clash(n,columns[c-1])
+            local room=math.max(8,(#columns>1 and step or w)-bar-10)
+            if shared then room=math.max(8,room/2-3) end
+            local at=first and x+bar+5 or x-5
+            local Room=ns.WorkspaceRoom
+            for _,fs in ipairs({name,value}) do
+                fs:ClearAllPoints(); fs:SetWidth(0); fs:SetJustifyH(side); fs:Show()
+                S.PartInk(card,"plotNames",fs,"meta","text")
+            end
+            name:SetText(n.label)
+            value:SetText(format(r.unit,n.weight))
+            local wide=Room.width(name)+1
+            local lines=n.slot>=2*row
+            if wide+7+Room.width(value)>room and not (lines and math.max(wide,Room.width(value))<=room) then value:SetText(Room.short(r.unit,n.weight)) end
+            local amount=Room.width(value)+1
+            if wide+7+amount<=room then
+                name:SetPoint(side,layer,"TOPLEFT",at+(first and 0 or -amount-7),-n.mid)
+                value:SetPoint(side,layer,"TOPLEFT",at+(first and wide+7 or 0),-n.mid)
+                wide=wide+7+amount
+            elseif lines then
+                name:SetWidth(math.min(room,wide)); value:SetWidth(math.min(room,amount))
+                name:SetPoint(side,layer,"TOPLEFT",at,-(n.mid-row/2)); value:SetPoint(side,layer,"TOPLEFT",at,-(n.mid+row/2))
+                wide=math.min(room,math.max(wide,amount))
+            else
+                local left=room-7-amount
+                if left<20 then value:Hide(); left=room end
+                left=math.min(left,wide)
+                name:SetWidth(left)
+                name:SetPoint(side,layer,"TOPLEFT",at+((first or not value:IsShown()) and 0 or -amount-7),-n.mid)
+                value:SetPoint(side,layer,"TOPLEFT",at+(first and left+7 or 0),-n.mid)
+                wide=room
+            end
+            local hit=layer.hits[used]
+            if not hit then
+                hit=CreateFrame("Frame",nil,layer.front)
+                hit.layer=layer
+                hit:EnableMouse(true)
+                hit:SetScript("OnEnter",flowTip)
+                hit:SetScript("OnLeave",flowTipOff)
+                hit:SetScript("OnMouseUp",function(_,button) if button=="RightButton" and S.OpenItemMenu then S.OpenItemMenu(card) end end)
+                layer.hits[used]=hit
+            end
+            hit.node=n
+            hit:ClearAllPoints()
+            hit:SetPoint(first and "LEFT" or "RIGHT",layer,"TOPLEFT",first and x or x+bar,-n.mid)
+            hit:SetSize(math.max(8,bar+5+wide),math.max(row,n.high))
+            local tip={}
+            local function add(text,list,other)
+                tip[#tip+1]=text
+                if #list<2 then return end
+                for i,e in ipairs(list) do
+                    if i>8 then tip[#tip+1]="   "..T("FLOW_REST",ns.Locale.number(#list-8)); break end
+                    tip[#tip+1]="   "..e[other].label.."  "..format(r.unit,e.value)
+                end
+            end
+            if n.income>0 and n.expense>0 then
+                add(T("FLOW_TIP_IN",format(r.unit,n.income)),n.into,"a"); add(T("FLOW_TIP_OUT",format(r.unit,n.expense)),n.out,"b")
+            elseif n.income>0 then add(format(r.unit,n.weight),n.into,"a") else add(format(r.unit,n.weight),n.out,"b") end
+            if sum>0 and #column>1 then tip[#tip+1]=T("FLOW_TIP_SHARE",format("ratio",n.weight/sum)) end
+            for i,o in ipairs(n.rest or {}) do
+                if i>16 then break end
+                tip[#tip+1]="   "..o.label.."  "..format(r.unit,o.weight)
+            end
+            hit.lines=tip
+            hit:Show()
+        end
+    end
+    for i=used+1,#layer.nodes do layer.bars[i]:Hide(); layer.nodes[i]:Hide(); layer.values[i]:Hide(); layer.hits[i].node=nil; layer.hits[i]:Hide() end
+    -- the widest bands lie at the back
     table.sort(edges,function(a,b)
         if a.value~=b.value then return a.value>b.value end
         if a.a.key~=b.a.key then return a.a.key<b.a.key end
         return a.b.key<b.b.key
     end)
-    local shown=math.min(80,#edges)
-    if shown<#edges then
-        local keep={}
-        for i=1,shown do
-            local e=edges[i]
-            keep[e.a],keep[e.b]=true,true
-        end
-        for _,column in ipairs(columns) do
-            for i=#column,1,-1 do if not keep[column[i]] then table.remove(column,i) end end
-        end
-    end
-    local layer=rawget(card,"sankey")
-    if not layer then
-        layer=CreateFrame("Frame",nil,card.box.chart)
-        layer:SetAllPoints(card.box.chart)
-        layer.lines,layer.nodes,layer.hits,layer.leaders={},{},{},{}
-        card.sankey=layer
-    end
-    local gap=math.min(4,h/100)
-    local scale
-    for _,column in ipairs(columns) do
-        local total=0
-        table.sort(column,function(a,b)
-            local x,y=math.max(a.income,a.expense),math.max(b.income,b.expense)
-            if x~=y then return x>y end
-            return a.key<b.key
-        end)
-        for _,n in ipairs(column) do
-            n.weight=math.max(n.income,n.expense)
-            total=total+n.weight
-        end
-        if total>0 then
-            local fit=math.max(1,h-(#column-1)*gap)/total
-            scale=scale and math.min(scale,fit) or fit
-        end
-    end
-    scale=scale or 0
-    local used=0
-    for col,column in ipairs(columns) do
-        local y,x=0,8+(col-1)*math.max(1,w-16)/2
-        local total=0
-        for _,n in ipairs(column) do
-            n.x,n.y,n.mid=x,y,y+n.weight*scale/2
-            y=y+n.weight*scale+gap
-            total=total+n.weight
-        end
-        local inked=card.resolvedParts and card.resolvedParts.plotNames
-        for _,place in ipairs(S.spreadLabels(column,h,math.max(S.LABEL_ROW,(inked and inked.fontSize or 0)+1))) do
-            local n=place.node
-            used=used+1
-            local label=layer.nodes[used]
-            if not label then
-                label=ns.WorkspaceChrome.text(layer,"meta","text")
-                label:SetWordWrap(false)
-                layer.nodes[used]=label
-            end
-            label:ClearAllPoints()
-            label:SetPoint(col==3 and "RIGHT" or "LEFT",layer,"TOPLEFT",x+(col==3 and -9 or 9),-place.y)
-            label:SetWidth(math.max(8,w/3-12))
-            label:SetJustifyH(col==3 and "RIGHT" or "LEFT")
-            if n then
-                -- a narrow column shows the amount first, so it is never cut off
-                label:SetText(col==2 and n.label or w<330 and format(r.unit,n.weight).."  "..n.label or n.label.."  "..format(r.unit,n.weight))
-            else label:SetText(T("FLOW_MORE",ns.Locale.number(place.rest.count),format(r.unit,place.rest.sum))) end
-            label:Show()
-            S.PartInk(card,"plotNames",label,"meta","text")
-            local hit=layer.hits[used]
-            if not hit then
-                hit=CreateFrame("Frame",nil,layer)
-                hit:EnableMouse(true)
-                hit:SetScript("OnEnter",function(self)
-                    if not GameTooltip or not self.lines then return end
-                    ns.Theme.AnchorTooltip(self)
-                    GameTooltip:SetText(self.lines[1],1,1,1)
-                    for i=2,#self.lines do GameTooltip:AddLine(self.lines[i],0.8,0.8,0.8) end
-                    GameTooltip:Show()
-                end)
-                hit:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-                hit:SetScript("OnMouseUp",function(_,button) if button=="RightButton" and S.OpenItemMenu then S.OpenItemMenu(card) end end)
-                hit.mark=hit:CreateTexture(nil,"OVERLAY")
-                layer.hits[used]=hit
-            end
-            hit:ClearAllPoints()
-            hit:SetPoint(col==3 and "TOPRIGHT" or "TOPLEFT",layer,"TOPLEFT",x,-place.y+S.LABEL_ROW/2)
-            hit:SetSize(math.max(8,w/3-4),S.LABEL_ROW)
-            -- the short tick shows which band a moved name belongs to
-            local leader=layer.leaders[used]
-            if not leader then leader=layer:CreateLine(nil,"OVERLAY"); leader:SetThickness(1); layer.leaders[used]=leader end
-            leader:SetColorTexture(ns.Theme.Color("muted"))
-            local side=col==3 and -7 or 7
-            if n then
-                leader:SetStartPoint("TOPLEFT",layer,x,-n.mid); leader:SetEndPoint("TOPLEFT",layer,x+side,-place.y)
-                hit.lines={n.label,format(r.unit,n.weight)}
-                if n.income>0 and n.expense>0 then
-                    hit.lines[2]=T("FLOW_TIP_IN",format(r.unit,n.income)); hit.lines[3]=T("FLOW_TIP_OUT",format(r.unit,n.expense))
-                end
-                if total>0 then hit.lines[#hit.lines+1]=T("FLOW_TIP_SHARE",format("ratio",n.weight/total)) end
-            else
-                hit.lines={T("FLOW_MORE",ns.Locale.number(place.rest.count),format(r.unit,place.rest.sum))}
-                for i=#column-place.rest.count+1,math.min(#column,#column-place.rest.count+20) do
-                    hit.lines[#hit.lines+1]=column[i].label.."  "..format(r.unit,column[i].weight)
-                end
-            end
-            leader:SetShown(n~=nil)
-            hit:Show()
-        end
-    end
-    for i=used+1,#layer.nodes do layer.nodes[i]:Hide(); layer.hits[i]:Hide(); layer.leaders[i]:Hide() end
+    local shown=math.min(100,#edges)
+    local steps=math.max(7,math.min(20,math.floor(700/math.max(1,shown))))
     for i=1,shown do
-        local edge=edges[i]
-        local strips=layer.lines[i] or {}
-        layer.lines[i]=strips
-        local a,b,width=edge.a,edge.b,edge.value*scale
-        local red,green,blue=ns.Theme.Color(a.column==1 and "accent" or "warning")
-        local x0,x1=a.x,b.x
-        local y0,y1=a.y+a.fromUsed+width/2,b.y+b.toUsed+width/2
-        local steps=math.max(4,math.min(20,math.ceil((x1-x0)/12)))
-        local x,y=x0,y0
-        for j=1,steps do
-            local t=j/steps
-            local xx,yy=x0+(x1-x0)*t,y0+(y1-y0)*t*t*(3-2*t)
-            local dx,dy=xx-x,yy-y
-            local line=strips[j] or layer:CreateLine(nil,"ARTWORK")
-            strips[j]=line
-            line:SetColorTexture(red,green,blue,0.68)
-            line:SetThickness(math.max(1,width*dx/math.max(1,math.sqrt(dx*dx+dy*dy))))
-            line:SetStartPoint("TOPLEFT",layer,x,-y)
-            line:SetEndPoint("TOPLEFT",layer,xx,-yy)
-            line:SetShown(edge.value>0)
-            x,y=xx,yy
+        local e=edges[i]
+        local band=layer.bands[i] or {}
+        layer.bands[i]=band
+        band.edge=e
+        local a,b=e.a,e.b
+        local from=(b.from==a and not b.hub and not b.rest or a.hub) and b or a
+        local y0,y1,thick=a.y+e.leave,b.y+e.arrive,math.max(0.6,e.value*scale)
+        -- only what changed is drawn again
+        local key=table.concat({a.x,y0,b.x,y1,thick,steps,from.red,from.green,from.blue,ns.Shapes.density(layer)},",")
+        if band.key~=key or not band[1] or not band[1]:IsShown() then
+            band.key=key
+            ns.Shapes.band(layer,band,a.x+bar,y0,b.x,y1,thick,steps,from.red,from.green,from.blue,0.6)
         end
-        for j=steps+1,#strips do strips[j]:Hide() end
-        a.fromUsed,b.toUsed=a.fromUsed+width,b.toUsed+width
     end
-    for i=shown+1,#layer.lines do for _,line in ipairs(layer.lines[i]) do line:Hide() end end
+    for i=shown+1,#layer.bands do local band=layer.bands[i]; band.key,band.edge=nil,nil; for _,t in ipairs(band) do t:Hide() end end
     layer:Show()
-    local note=r.pending and T("HEAT_PENDING") or (#edges>0 and T("FLOW_EDGES",ns.Locale.number(#edges)) or T("C_EMPTY_LIST"))
+    local note=r.pending and T("FLOW_PENDING") or (total>0 and T("FLOW_EDGES",ns.Locale.number(total)) or T("C_EMPTY_LIST"))
     if r.missingValues>0 or r.negative>0 then note=note.." · "..T("FLOW_PARTIAL",ns.Locale.number(r.missingValues),ns.Locale.number(r.negative)) end
     if r.limited or #edges>shown then note=note.." · "..T("FLOW_LIMIT") end
     card.caption:SetText(caption(r.status=="ok" and "" or r.status,note))
@@ -1183,7 +1388,7 @@ local function drawNetwork(card,r,w,h)
     end
     for i=used+1,#layer.lines do layer.lines[i]:Hide() end
     layer:Show()
-    local note=r.pending and T("HEAT_PENDING") or (#edges>0 and T("FLOW_EDGES",ns.Locale.number(#edges)) or T("C_EMPTY_LIST"))
+    local note=r.pending and T("FLOW_PENDING") or (#edges>0 and T("FLOW_EDGES",ns.Locale.number(#edges)) or T("C_EMPTY_LIST"))
     if r.missingValues>0 or r.negative>0 then note=note.." · "..T("FLOW_PARTIAL",ns.Locale.number(r.missingValues),ns.Locale.number(r.negative)) end
     if r.limited or #edges>used then note=note.." · "..T("FLOW_LIMIT") end
     card.caption:SetText(caption(r.status=="ok" and "" or r.status,note))
@@ -1280,6 +1485,7 @@ end
 local SILENT=setmetatable({},{__index=function() return function() end end}) -- takes calls for a heading that stands elsewhere
 S.OwnText,S.SeatText=ownText,seatText
 local AXIS_PARTS={axisFirst={"first","BOTTOMLEFT"},axisTop={"top","CENTER"},axisLast={"last","BOTTOMRIGHT"}}
+local SORT_COLUMN={key=true,value=true,n=true,share=true}
 local HEAD_PARTS={headKey="key",headValue="value",headCount="n",headShare="share"}
 local function seatInner(card)
     if rawget(card,"first") and rawget(card.box,"axis") then
@@ -1330,6 +1536,30 @@ local function newCard(content,kind)
         if rawget(card,"projection") or type(rawget(card,"index"))~="number" then return end
         if button=="LeftButton" then S.OpenItemDates(card.index)
         elseif button=="RightButton" then S.OpenItemMenu(card) end
+    end)
+    -- R4-251: the word for the form is a button: left half the form before, right half the next one
+    card.box.viewType:EnableMouse(true)
+    card.box.viewType:SetScript("OnMouseUp",function(self,button)
+        if button=="RightButton" then if S.OpenItemMenu then S.OpenItemMenu(card) end return end
+        if button~="LeftButton" or not rawget(card,"canForm") then return end
+        local left,wide=self:GetLeft(),self:GetWidth()
+        local x=GetCursorPosition and GetCursorPosition()
+        local scale=self:GetEffectiveScale()
+        local back=x and left and scale and scale>0 and card.viewType:GetStringWidth()>0 and x/scale-left<math.min(wide,card.viewType:GetStringWidth())*0.3
+        S.SwitchForm(card,nil,back and -1 or 1)
+    end)
+    card.box.viewType:SetScript("OnEnter",function(self)
+        if not rawget(card,"canForm") then return end
+        card.viewType:SetTextColor(ns.Theme.Color("accent"))
+        if GameTooltip then
+            ns.Theme.AnchorTooltip(self)
+            GameTooltip:SetText(T("FORM_MENU"),1,1,1); GameTooltip:AddLine(ns.Locale.tip("FORM_MENU"),0.8,0.8,0.8,true); GameTooltip:Show()
+        end
+    end)
+    card.box.viewType:SetScript("OnLeave",function()
+        local own=rawget(card,"resolvedParts") and card.resolvedParts.viewType
+        if own and own.color then card.viewType:SetTextColor(ns.WorkspaceTheme.rgb(own.color)) else card.viewType:SetTextColor(ns.Theme.Color("muted")) end
+        if GameTooltip then GameTooltip:Hide() end
     end)
     card.caption=boxText(card,card.box.caption,"meta","muted")
     for _,id in ipairs({"title","meta","period","viewType","caption"}) do ownText(card[id]) end
@@ -1423,6 +1653,7 @@ local function newCard(content,kind)
     elseif kind=="map" then
         card.mapPanel=ns.WorkspaceMapView.create(chart,T,function() if S.OpenItemMenu then S.OpenItemMenu(card) end end,nil,
             function(unit,v) return format(unit,v,S.StyleOf(rawget(card,"def"),rawget(card,"item"))) end)
+        card.mapDeck=ns.WorkspaceMapDeck.create(chart,card.mapPanel,card)
         card.mapPanel.part=function(id) return card.resolvedParts and card.resolvedParts[id],rawget(card.box,id) end
         card.mapPanel.ink=function(id,fs,font,color) S.PartInk(card,id,fs,font,color) end
         card.mapName=ownText(card.mapPanel.nameText); card.mapPick=ownText(card.mapPanel.selector.label)
@@ -1440,7 +1671,7 @@ local function newCard(content,kind)
             name:SetWordWrap(false)
             local value=C.text(chart,"small","muted")
             value:SetJustifyH("RIGHT")
-            -- M5: a click on a row selects its key for the whole workspace (linked selection)
+            -- M5: a click on a row marks it (S.SelectKey)
             local hit=CreateFrame("Button",nil,chart)
             hit:SetScript("OnClick",function(self,button)
                 if button=="RightButton" then S.OpenRowMenu(card,self,rawget(self,"itemKey"))
@@ -1597,6 +1828,61 @@ end
 -- M4: places come from Workspace/Layout.lua (grid or canvas), drawn by UI/WorkspaceBoard.lua.
 local function layoutCards(view) S.LayoutBoard(view) end
 
+-- R4-250: colours, form and tone of a map, one click each
+function S.UsesHeat(def)
+    if type(def)~="table" then return false end
+    if def.view=="heatmap" then return true end
+    for _,layer in ipairs(ns.WorkspaceMapViews.every(def)) do if layer.kind=="cells" then return true end end
+    return false
+end
+function S.HeatTiles(def,item)
+    return (item and item.paint and item.paint.heatForm or def and def.style and def.style.heatForm)=="tiles"
+end
+S.HEAT_COLORS=ns.WorkspaceHeat and ns.WorkspaceHeat.PALETTES[1].colors
+function S.MapLookEntries(card,key)
+    local item,def=card.item,rawget(card,"def")
+    local list={}
+    local style=styleOf(def,item)
+    local function set(name,v)
+        item.paint=item.paint or {}
+        item.paint[name]=v
+        if not next(item.paint) then item.paint=nil end
+        S.RefreshBehavior()
+    end
+    if key=="HEAT_COLORS" then
+        local now=style.heat and table.concat(style.heat,",") or nil
+        for i,p in ipairs(ns.WorkspaceHeat.PALETTES) do
+            local mark=""
+            for _,hex in ipairs(p.colors) do mark=mark.."|cff"..hex:sub(2).."■|r" end
+            local same=now==table.concat(p.colors,",") or not now and i==1
+            list[#list+1]={(same and "» " or "   ")..mark.."  "..p[lang()=="de" and "de" or "en"],function() set("heat",ns.WorkspaceSpec.copy(p.colors)) end}
+        end
+        list[#list+1]={"   "..T("HEAT_OWN"),function() S.OpenColors(card) end}
+    elseif key=="HEAT_FORM" then
+        for _,form in ipairs({"soft","tiles"}) do
+            list[#list+1]={((style.heatForm or "soft")==form and "» " or "   ")..T("HEAT_FORM_"..form),function() set("heatForm",form) end}
+        end
+    else
+        for _,tone in ipairs(ns.WorkspaceMapView.TONE_ORDER) do
+            list[#list+1]={((style.mapTone or S.UsesHeat(def) and "soft" or "original")==tone and "» " or "   ")..T("MAP_TONE_"..tone),function() set("mapTone",tone) end}
+        end
+    end
+    return list
+end
+function S.SwitchForm(card,view,step)
+    local item=rawget(card,"item")
+    if type(item)~="table" or not ns.WorkspaceChange.setForm(item,view,step,lang()) then return false end
+    S.marked[item]=nil
+    S.RefreshBehavior()
+    return true
+end
+function S.FormEntries(card)
+    local def,list=rawget(card,"def"),{}
+    for _,v in ipairs(ns.WorkspaceChange.forms(def)) do
+        list[#list+1]={(def.view==v and "» " or "   ")..T(VIEW_NAMES[v]),function() S.SwitchForm(card,v) end}
+    end
+    return list
+end
 function S.SetCardMeta(card,def,range)
     local period=def and S.RangeLabel(range) or ""
     local kind=def and T(VIEW_NAMES[def.view] or "V_METRIC") or ""
@@ -1606,6 +1892,8 @@ function S.SetCardMeta(card,def,range)
         period=lang()=="de" and "Aktueller oder letzter Kampf" or "Current or last fight"
         kind=lang()=="de" and "WoW-Schadensmesser" or "WoW damage meter"
     end
+    card.canForm=type(rawget(card,"item"))=="table" and #ns.WorkspaceChange.forms(def)>1 or nil
+    if rawget(card,"canForm") then kind="‹ "..kind.." ›" end
     card.meta:SetText(def and (period.." · "..kind) or "")
     card.period:SetText(period)
     card.viewType:SetText(kind)
@@ -1813,7 +2101,10 @@ S.shapedCards=setmetatable({},{__mode="k"})
 function S.UnmuteCard(card)
     local muted=rawget(card,"muted")
     card.muted=nil
-    for _,f in ipairs(muted or {}) do f:EnableMouse(true) end
+    for _,f in ipairs(muted or {}) do
+        f:EnableMouse(true)
+        if rawget(f,"ovTipOnly") and f.SetMouseClickEnabled then f:SetMouseClickEnabled(false) end -- tooltips never take clicks
+    end
 end
 local function muteCard(card)
     local list=rawget(card,"muted") or {}
@@ -2313,7 +2604,7 @@ local function adaptCard(card,w,h,previewItem)
                 local side=math.max(1,math.min(e.w,e.h))
                 tex:SetSize(side,side)
                 S.SetPartIcon(tex,e.icon)
-                if e.color then tex:SetVertexColor(ns.WorkspaceTheme.rgb(e.color)) else tex:SetVertexColor(1,1,1) end
+                if e.color then S.TintIcon(tex,e.icon,ns.WorkspaceTheme.rgb(e.color)) else S.TintIcon(tex,e.icon) end
                 if tex.SetRotation then tex:SetRotation(math.rad(e.rot or 0)) end
                 tex:Show()
             else
@@ -2410,6 +2701,17 @@ local function hudWaiting(card,ws)
     card:Hide()
     return true
 end
+-- R4-230d: what a condition needs of an element that is not on the screen
+function S.ruleContext(item,ws,def,needsSelf)
+    if needsSelf and def.view~="map" and def.view~="heatmap" and def.view~="timeline" then
+        local r=S.evaluateItem(item,ws,def)
+        return {self=selfValue(r,{}),range=r.range,scope=r.scope}
+    end
+    local actor=workspaceActor(ws,item,def)
+    local scope=S.filterScope(ws,item,def)
+    if actor then scope=scope or {}; scope.actor=actor end
+    return {range=ns.WorkspaceSpec.itemRange(item) or def.range or rangeOf(ws),scope=scope}
+end
 local function applyConditions(card,ws,r)
     local Cn=ns.WorkspaceConditions
     local def=r and r.def
@@ -2448,13 +2750,10 @@ local function applyConditions(card,ws,r)
     ruleStyles[item]=next(style) and style or nil
     if rawget(card,"ruleDef")~=def or sig~=(rawget(card,"ruleSig") or "") then
         -- R4-230 Block 40: a warning that just started may sound once (not on the first look and not after an edit)
-        if rawget(card,"ruleDef")==def and not rawget(card,"projectionPreview") then
-            for _,name in ipairs(Cn.newSounds(def.rules,rawget(card,"ruleSig"),sig)) do Cn.play(name) end
-            -- R4-230 Block 41: what a rule does when it starts (an own entry, a value, a stopwatch)
-            local K=ns.WorkspaceControls
-            for _,rule in ipairs(Cn.started(def.rules,rawget(card,"ruleSig"),sig)) do
-                if rule["do"] and K then K.act(owner,{actions=rule["do"]},def,nil,{range=ctx.range,scope=ctx.scope}) end
-            end
+        -- R4-230 Block 41: ... and does what it says when it starts (an own entry, a value, a stopwatch)
+        if def.rules and not rawget(card,"projectionPreview") then
+            local Watch=ns.WorkspaceWatch
+            Watch.run(Watch.started(def,rawget(card,"ruleDef")==def and (rawget(card,"ruleSig") or "") or nil,sig),owner,def,ctx)
         end
         card.ruleDef=def
         card.ruleSig=sig
@@ -2574,6 +2873,38 @@ function S.FitTable(card,rows,offset,shown,cw,unit,full,columns)
         end
     end
     at.key=x
+end
+-- R4-260: the headings of a table as buttons. One click: largest first or from A, second click: the other way round,
+-- third click: the usual order again.
+function S.SortHeads(card,ws,on)
+    card.sortHits=rawget(card,"sortHits") or {}
+    for key in pairs(SORT_COLUMN) do
+        local head,hit=card.head[key],rawget(card.sortHits,key)
+        if not hit then
+            hit=CreateFrame("Button",nil,card.box.chart)
+            hit.glow=hit:CreateTexture(nil,"BACKGROUND"); hit.glow:SetAllPoints(); hit.glow:SetColorTexture(1,1,1,0.10); hit.glow:Hide()
+            hit:SetScript("OnEnter",function(self) self.glow:Show() end)
+            hit:SetScript("OnLeave",function(self) self.glow:Hide() end)
+            if hit.RegisterForClicks then hit:RegisterForClicks("LeftButtonUp","RightButtonUp") end
+            hit:SetScript("OnClick",function(_,button)
+                if button=="RightButton" then if S.OpenItemMenu then S.OpenItemMenu(card) end return end
+                S.SortTable(card,key)
+            end)
+            ns.Theme.SetTip(hit,function() return T("SORT_TIP") end,"ANCHOR_TOP")
+            card.sortHits[key]=hit
+        end
+        hit:ClearAllPoints()
+        hit:SetPoint("TOPLEFT",head,"TOPLEFT",-2,2); hit:SetPoint("BOTTOMRIGHT",head,"BOTTOMRIGHT",2,-2)
+        hit:SetShown(on and head:IsShown() and (head:GetText() or "")~="")
+    end
+end
+function S.SortTable(card,key)
+    local item=card.item
+    local old=type(item.sortBy)=="table" and item.sortBy or {}
+    local by,desc=ns.WorkspaceCanvas.nextSort(old.by,old.desc,key,key=="key")
+    item.sortBy=by and {by=by,desc=desc or nil} or nil
+    if rawget(card,"wheelRows") then card.wheelRows.offset=0 end
+    S.RefreshBehavior()
 end
 function S.ShowTableColumns(card,columns)
     local parts=card.resolvedParts or {}
@@ -2709,13 +3040,18 @@ function fillCardBody(card,ws)
     local function isSelected(key)
         local link=r.def.interaction
         if link and link.send then return key~=nil and ns.WorkspaceConditions.get(ws,link.send)==key end
-        return selectable and type(sel)=="table" and sel.field==group and sel.value==key end
+        if not (link and link.page) then return key~=nil and S.marked[card.item]==key end
+        return selectable and type(sel)=="table" and sel.page and sel.field==group and sel.value==key end
     -- rows of loot by item can be valued per item with a right click
     local valuable=src=="loot" and (group=="item" or group=="itemID")
     local cw=rawget(card,"chartW") or (card:GetWidth() or 300)-20
     local chh=math.max(1,rawget(card,"chartH") or (card:GetHeight() or 200)-70)
     if card.kind=="map" then
+        card.mapPanel.look={heat=style.heat,form=style.heatForm,tone=style.mapTone,area=r.def.mapArea}
+        -- R4-253/R4-254: the menu and the time line stand around the map
+        cw,chh=ns.WorkspaceMapDeck.fit(card.mapDeck,r.def,card.item,cw,chh)
         local hasArt=card.mapPanel:update(r.maps,card.item,cw,chh)
+        ns.WorkspaceMapDeck.after(card.mapDeck)
         S.SetCutOutline(card)
         if r.heat then
             local heat=r.heat
@@ -2728,7 +3064,7 @@ function fillCardBody(card,ws)
             card.caption:SetText(caption(r.status=="ok" and "" or r.status,msg))
             return
         end
-        if r.def.mapLayers then
+        if r.def.mapLayers or r.def.mapViews then
             local text=#r.maps==0 and T("MAP_LAYERS_EMPTY") or not hasArt and T("MAP_TILES") or ""
             if (r.missingPositions or 0)>0 then text=text..(text~="" and " · " or "")..T("MAP_NO_PLACE",ns.Locale.number(r.missingPositions)) end
             if r.limited then text=text..(text~="" and " · " or "")..T("MAP_TOO_MANY") end
@@ -2767,7 +3103,7 @@ function fillCardBody(card,ws)
         for _,segment in ipairs(card.segs) do segment:Hide() end
         card.first:SetText(""); card.top:SetText(""); card.last:SetText("")
         if r.def.view=="network" then drawNetwork(card,r,cw,chh)
-        else drawSankey(card,r,cw,chh) end
+        else drawSankey(card,r,cw,chh,style) end
         return
     end
     if r.boxplot then
@@ -2889,7 +3225,7 @@ function fillCardBody(card,ws)
     end
     local rows,max=r.rows,0
     for _,row in ipairs(rows) do if type(row.value)=="number" and math.abs(row.value)>max then max=math.abs(row.value) end end
-    local function keyText(row) return labelText(row.key) end
+    local function keyText(row) return row.label or labelText(row.key) end
     if card.kind=="line" then
         local interval=S.SeriesInterval(r.def.query)
         local pts=S.SeriesPoints(rows,r.seriesMode,interval,interval and 180 or POINTS)
@@ -2970,23 +3306,9 @@ function fillCardBody(card,ws)
             local full=2*math.pi
             for si,s in ipairs(slices) do
                 local span=s.value/total*full
-                local gap=#slices>1 and math.min(span*0.3,0.04) or 0
-                local from,to=angle+gap/2,angle+span-gap/2
-                local segments=math.max(96,math.min(288,math.ceil(2*math.pi*rad/1.7)))
-                local steps=math.max(1,math.ceil(span/full*segments))
-                for k=0,steps-1 do
-                    local t0=from+(to-from)*k/steps
-                    local overlap=math.min(0.01,0.6/math.max(1,rad))
-                    local t1=from+(to-from)*(k+1)/steps+(k<steps-1 and overlap or 0)
-                    n=n+1
-                    local l=card.ring[n]
-                    if not l then l=card.box.chart:CreateLine(nil,"ARTWORK"); card.ring[n]=l end
-                    l:SetThickness(thick)
-                    l:SetColorTexture(pieColor(si,s.other,style))
-                    l:SetStartPoint("BOTTOMLEFT",card.box.chart,cx+rad*math.sin(t0),cy+rad*math.cos(t0))
-                    l:SetEndPoint("BOTTOMLEFT",card.box.chart,cx+rad*math.sin(t1),cy+rad*math.cos(t1))
-                    l:Show()
-                end
+                local gap=#slices>1 and math.min(span*0.3,math.max(0.012,1.5/math.max(1,radius))) or 0
+                local red,green,blue=pieColor(si,s.other,style)
+                n=ns.Shapes.slice(card.box.chart,card.ring,n,cx,cy,radius,angle+gap/2,angle+span-gap/2+(#slices==1 and 0.05 or 0),red,green,blue)
                 angle=angle+span
             end
         end
@@ -3053,6 +3375,17 @@ function fillCardBody(card,ws)
         return
     end
     if card.kind=="table" then
+        -- R4-260: a click on a heading sorts what is shown; the choice belongs to the placed element
+        local by=type(card.item.sortBy)=="table" and SORT_COLUMN[card.item.sortBy.by] and card.item.sortBy or nil
+        if by then
+            local column={show=by.by=="key" and "key" or by.by=="n" and "cell" or "value"}
+            local shares=by.by=="share"
+            local list={}
+            for i,row in ipairs(rows) do list[i]=column.show=="cell" and {row=row,cells={row.n}} or {row=row,key=row.key,value=shares and type(row.value)=="number" and math.abs(row.value) or row.value} end
+            list=ns.WorkspaceCanvas.sortedRows(list,column,1,by.desc==true,by.by=="key" and function(key,e) return ns.WorkspaceCanvas.sortWord(group,key,keyText(e.row)) end or nil)
+            rows={}
+            for i,e in ipairs(list) do rows[i]=e.row end
+        end
         local total=0
         for _,row in ipairs(rows) do if type(row.value)=="number" then total=total+math.abs(row.value) end end
         local parts=card.resolvedParts or {}
@@ -3074,6 +3407,7 @@ function fillCardBody(card,ws)
         card.head.key:SetText(group and Prov.fieldLabel(group,lang()) or T("TBL_KEY"))
         card.head.value:SetText(valueHead)
         card.head.n:SetText(Prov.recordNoun(src,lang()))
+        if by then card.head[by.by]:SetText((card.head[by.by]:GetText() or "")..(by.desc and " ↓" or " ↑")) end
         local function place(o,parent,y)
             local at=rawget(card,"tableColumns")
             o.key:ClearAllPoints(); o.key:SetPoint("TOPLEFT",parent,"TOPLEFT",0,y); o.key:SetWidth(at and math.max(1,at.key) or math.max(10,cw*0.46))
@@ -3122,6 +3456,7 @@ function fillCardBody(card,ws)
                 row.n:SetText(data.n and tostring(data.n) or "")
                 row.share:SetText(total>0 and type(data.value)=="number" and string.format("%d %%",math.floor(math.abs(data.value)/total*100+0.5)) or "")
                 for key,id in pairs(COLUMNS) do S.PartInk(card,id,row[key],"small") end
+                S.RowLine(row,style.grid)
                 row.rawKey=selectable and data.key or nil
                 row.itemKey=valuable and data.key or nil
                 row:Show()
@@ -3132,6 +3467,7 @@ function fillCardBody(card,ws)
         seatInner(card)
         for n,row in ipairs(card.trows) do if n<=fit and rows[n+offset] then place(row,row,0,n) end end
         S.ShowTableColumns(card,COLUMNS)
+        S.SortHeads(card,ws,#rows>1)
         card.caption:SetText(#rows==0 and caption(r.status,T("C_EMPTY_LIST")) or caption(r.status=="ok" and "" or r.status,rowsNote(r)))
         return
     end
@@ -3212,6 +3548,7 @@ function fillCardBody(card,ws)
         line.hit:SetSize(cw,pitch)
         line.hit.key=row and selectable and row.key or nil
         line.hit.itemKey=row and valuable and row.key or nil
+        S.RowLine(line.hit,style.grid)
         line.hit:SetShown(row~=nil)
     end
     -- R4-197: names and values share the line; a value never runs over its name
@@ -3473,8 +3810,10 @@ local function filterText(c)
     return P.fieldLabel(c[1],lang()).." "..opWord(c[2]).." "..P.keyLabel(c[1],c[3],lang())
 end
 S.FilterText=filterText
--- Linked selection: a click on a row, column or point of a card with a field group filters every card
--- of the workspace on that key; a second click on the same key clears it.
+-- A click on a row, column or point of a card with a field group marks it in this card, a second click clears it.
+-- R4-246: other displays only follow when the element says so: "interaction":{"page":true} filters the whole page,
+-- "send" publishes the key for those that listen.
+S.marked=setmetatable({},{__mode="k"})
 function S.RefreshBehavior()
     refreshWorkspace()
     if S.hudRoot then S.RefreshHUD() end
@@ -3491,8 +3830,14 @@ function S.SelectKey(card,key)
     end
     local field=def.query.group
     local sel=ws.select
-    if type(sel)=="table" and sel.field==field and sel.value==key then ws.select=nil
-    else ws.select={field=field,value=key} end
+    if not (def.interaction and def.interaction.page) then
+        local item=card.item
+        S.marked[item]=S.marked[item]~=key and key or nil
+        refreshWorkspace()
+        return S.marked[item]
+    end
+    if type(sel)=="table" and sel.page and sel.field==field and sel.value==key then ws.select=nil
+    else ws.select={field=field,value=key,page=true} end
     refreshWorkspace()
     return ws.select
 end
@@ -3503,7 +3848,7 @@ function S.DrawFilterChips(view,ws)
     for i,c in ipairs(type(ws.where)=="table" and ws.where or {}) do
         list[#list+1]={filterText(c).."  ×",function() table.remove(ws.where,i); if #ws.where==0 then ws.where=nil end; refreshWorkspace() end}
     end
-    if type(ws.select)=="table" then
+    if type(ws.select)=="table" and ws.select.page then
         list[#list+1]={T("FILTER_SEL")..": "..filterText({ws.select.field,"eq",ws.select.value}).."  ×",function() ws.select=nil; refreshWorkspace() end}
     end
     local anchor=view.filterAdd
@@ -3893,9 +4238,11 @@ function S.OpenBehavior(card)
             write(d.visible,{variable=name})
         end,tr("Links den Schalternamen der anderen Karte eingeben.","Enter the other card's switch name on the left."))
         -- Build another rule without requiring the user to know the JSON vocabulary.
-        local choices={{"self","Kartenwert","Card value"},{"healthPct","Leben (%)","Health (%)"},
-            {"powerPct","Ressource (%)","Power (%)"},{"targetHealthPct","Zielleben (%)","Target health (%)"},
-            {"freeBagSlots","Freie Plätze","Free slots"},{"level","Stufe","Level"},{"money","Geld (Kupfer)","Money (copper)"}}
+        local choices={{"self","Kartenwert","Card value"}}
+        for _,name in ipairs(ns.WorkspaceConditions.GAME_ORDER) do
+            local l=ns.WorkspaceConditions.GAME_LABELS[name]
+            choices[#choices+1]={name,l[1],l[2]}
+        end
         local function picker(x,width,items)
             local pick=C.dropdown(d,width,function(self)
                 local entries={}
@@ -3946,6 +4293,7 @@ function S.OpenBehavior(card)
                 if text~="" then link[k]=text end
             end
             if link.listen then link.field=rawget(d,"fieldName") end
+            if d.def.interaction and d.def.interaction.page and not link.send then link.page=true end
             if next(link) then draft.interaction=link end
             local def,errors=Spec.setBehavior(d.item,draft,lang())
             if not def then
@@ -3998,6 +4346,9 @@ function S.TimelineStep(card,action)
 end
 -- R4-191: {name, action, only when, topic}. Without a topic an entry stands open at the top (S.MenuTopics).
 local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
+    -- R4-252: every colour of the element in one list
+    {"FORM_MENU",nil,"forms"},
+    {"COLORS_OPEN",function(c) S.OpenColors(c) end,"colors"},
     {"HUD_ADD",function(c) S.AddHUDCard(c.item,workspaceSettings(),c:GetWidth(),c:GetHeight()) end},
     -- R4-19 (owner 13.12.2026): stacking order of overlapping blocks, only in the canvas
     {"PARTS_STACK",nil,"canvas"},
@@ -4020,11 +4371,18 @@ local MENU={{"MENU_EDIT",function(c) S.EditParts(c) end},
         item.mapView=next(view) and view or nil
         refreshWorkspace()
     end,"mapfit","map"},
+    -- R4-237: the tiles of the map add-on OpenMap or the map of the game, for all maps
+    {"MAP_SOURCE",function() S.ToggleOpenMap() end,"mapsource","map"},
     -- R4-25: freehand cut, becomes an element of its own next to the map
     {"MAP_CUT",function(c) S.StartMapCut(c) end,"mapcut","map"},
     {"MAP_AREA",function(c) S.StartMapCut(c,true) end,"mapcut","map"},
     -- QA-140/141: change a cut where it is, back to the whole map, another map
     {"MAP_PICK",nil,"mappick","map"},
+    {"MAP_VIEWS",nil,"mapviews","map"},
+    {"MAP_TIMELINE",function(c) S.ToggleTimeline(c) end,"mapviews","map"},
+    {"HEAT_COLORS",nil,"heatcolors","map"},
+    {"HEAT_FORM",nil,"heatcolors","map"},
+    {"MAP_TONE",nil,"maptone","map"},
     {"MAP_CELLS",nil,"mapcells","map"},
     {"MAP_SHOW",nil,"mapshow","map"},
     {"ROUTE_MENU",function(c) S.OpenRouteDialog(c) end,"route","map"},
@@ -4111,11 +4469,15 @@ function S.OpenItemMenu(card)
     local definition=rawget(card,"def")
     local mapCard=card.kind=="map" and type(definition)=="table" and definition.view=="map" and not definition.liveMap
     local w=workspaceSettings()
-    local show={timeline=card.kind=="timeline" and not rawget(card,"projection"),behavior=rawget(card,"def")~=nil and not rawget(card,"projection"),pieces=card.kind=="canvas" and rawget(card,"def")~=nil,route=mapCard and card.def.query~=nil,map=mapCard,
+    local show={forms=definition~=nil and type(rawget(card,"item"))=="table" and #ns.WorkspaceChange.forms(definition)>1,colors=definition~=nil and type(rawget(card,"item"))=="table",timeline=card.kind=="timeline" and not rawget(card,"projection"),behavior=rawget(card,"def")~=nil and not rawget(card,"projection"),pieces=card.kind=="canvas" and rawget(card,"def")~=nil,route=mapCard and card.def.query~=nil,map=mapCard,
         maplayers=mapCard and (definition.mapLayers~=nil or definition.query~=nil),
+        mapviews=card.kind=="map" and type(rawget(card,"item"))=="table" and S.CanMapViews(definition),
         canvas=not rawget(card,"projection") and w~=nil and ns.WorkspaceLayout.page(w).layout=="canvas",
-        mapfit=card.kind=="map" and type(rawget(card,"item"))=="table" and not ns.WorkspaceMapView.cutOf(card.item),
+        mapsource=card.kind=="map" and ns.WorkspaceMapView.openMap()~=nil,
+        mapfit=card.kind=="map" and not (rawget(card,"mapPanel") and card.mapPanel.seam) and type(rawget(card,"item"))=="table" and not ns.WorkspaceMapView.cutOf(card.item),
         turned=type(rawget(card,"item"))=="table" and ns.WorkspaceParts.turnOf(card.item,definition)~=0,
+        heatcolors=card.kind=="map" and type(rawget(card,"item"))=="table" and definition~=nil and S.UsesHeat(definition),
+        maptone=card.kind=="map" and type(rawget(card,"item"))=="table",
         mapcells=card.kind=="map" and definition and definition.view=="heatmap" and type(rawget(card,"item"))=="table",
         mapshow=card.kind=="map" and #S.mapLayerEntries(card)>0,
         mapcut=card.kind=="map" and definition and (definition.view=="map" or definition.view=="heatmap") and type(rawget(card,"item"))=="table"
@@ -4151,6 +4513,12 @@ function S.OpenItemMenu(card)
                 end
                 if #maps>0 then sub[#sub+1]={T("MAP_PICK"),sub=maps} end
                 for _,e in ipairs(sub) do e.topic=topic; entries[#entries+1]=e end
+            elseif key=="MAP_VIEWS" then
+                entries[#entries+1]={T(key),sub=S.MapViewEntries(card),tip=ns.Locale.tip(key),key=key,topic=topic}
+            elseif key=="FORM_MENU" then
+                entries[#entries+1]={T(key),sub=S.FormEntries(card),tip=ns.Locale.tip(key),key=key}
+            elseif key=="HEAT_COLORS" or key=="HEAT_FORM" or key=="MAP_TONE" then
+                entries[#entries+1]={T(key),sub=S.MapLookEntries(card,key),tip=ns.Locale.tip(key),key=key}
             elseif key=="MAP_CELLS" then
                 local sub={}
                 local now=card.item.mapCells or definition.cells or 20
@@ -4175,6 +4543,8 @@ function S.OpenItemMenu(card)
             else
                 if key=="MAP_FIT" then
                     key=ns.WorkspaceMapView.fitOf(card.item)=="fill" and "MAP_FIT_WHOLE" or "MAP_FIT_FILL"
+                elseif key=="MAP_SOURCE" then
+                    key=ns.WorkspaceMapView.openMapOn() and "MAP_SOURCE_GAME" or "MAP_SOURCE_OPEN"
                 end
                 local tip=ns.Locale.tip(key)
                 local enabled=mode~="mapcut" or S.CanCutMap(card)
@@ -4544,7 +4914,7 @@ end
 local BUILDER_RANGES={{false,"B_RANGE_WS"},{"session","RANGE_SESSION"},{"today","RANGE_TODAY"},{"week","RANGE_WEEK"},{"all","RANGE_ALL"}}
 -- E29: the component creator also offers calendar periods (Spec.ITEM_RANGES)
 local COMPONENT_RANGES={{false,"B_RANGE_WS"},{"session","RANGE_SESSION"},{"today","RANGE_TODAY"},{"yesterday","RANGE_YESTERDAY"},
-    {"calweek","RANGE_CALWEEK"},{"lastweek","RANGE_LASTWEEK"},{"week","RANGE_WEEK"},{"month","RANGE_MONTH"},{"lastmonth","RANGE_LASTMONTH"},
+    {"calweek","RANGE_CALWEEK"},{"lastweek","RANGE_LASTWEEK"},{"week","RANGE_WEEK"},{"month","RANGE_MONTH"},{"lastmonth","RANGE_LASTMONTH"},{"reset","RANGE_RESET"},{"weekreset","RANGE_WEEKRESET"},
     {"days30","RANGE_30"},{"all","RANGE_ALL"}}
 local BUILDER_SCOPES={{false,"B_RANGE_WS"},{"character","SCOPE_CHAR"},{"all","SCOPE_ALL"}}
 function S.OpenBuilder(index)
@@ -5015,7 +5385,7 @@ S.ComponentDefinition=componentDefinition
 local CALC_INNER={"count","sum","avg","min","max","distinct","latest"}
 local CALC_RANGES={{false,"CALC_RANGE_CARD"},{{last="session"},"RANGE_SESSION"},{{last="today"},"RANGE_TODAY"},
     {{last="yesterday"},"RANGE_YESTERDAY"},{{last="week"},"RANGE_CALWEEK"},{{last="lastweek"},"RANGE_LASTWEEK"},
-    {{last="month"},"RANGE_MONTH"},{{last="lastmonth"},"RANGE_LASTMONTH"},{{minutes=60},"CALC_R_MIN",unit="minutes"},
+    {{last="month"},"RANGE_MONTH"},{{last="lastmonth"},"RANGE_LASTMONTH"},{{last="reset"},"RANGE_RESET"},{{last="weekreset"},"RANGE_WEEKRESET"},{{minutes=60},"CALC_R_MIN",unit="minutes"},
     {{hours=24},"CALC_R_HOURS",unit="hours"},{{days=7},"CALC_R_DAYS",unit="days"},{{last="all"},"RANGE_ALL"}}
 local TIME_KEYS={"day","hour","minute","weekday","session"}
 -- "100" → {step=100}; "0,100,1000" → {bins={0,100,1000}}; nil when it is no rising list of numbers
@@ -5647,9 +6017,11 @@ function S.OpenComponentBuilder(mode)
                 entries[#entries+1]={T(range[2]),function() b.range=range[1]; b:update() end}
             end
             -- R4-35: periods set by a control of this workspace
-            for _,c in ipairs(ns.WorkspaceControls.choices(workspaceSettings(),{now=true,number=true})) do
+            for _,c in ipairs(ns.WorkspaceControls.choices(workspaceSettings(),{now=true,number=true,time=true,stopwatch=true,select=true,cycle=true})) do
                 local p=c[1]
-                for _,how in ipairs(p.control=="now" and {"since"} or {"minutes","hours","days"}) do
+                -- R4-230a: the run of a stopwatch, a chosen span or the place of a time slider
+                local hows=p.control=="cycle" and (ns.WorkspaceControls.isPeriod(p) and {"last"} or {}) or p.control=="now" and {"since"} or p.control=="number" and {"minutes","hours","days"} or (p.control~="select" or p.span) and {"run"} or {}
+                for _,how in ipairs(hows) do
                     entries[#entries+1]={T("RANGE_BY_"..how,c[2]),function() b.range=how..":"..p.var; b:update() end}
                 end
             end
@@ -6339,7 +6711,7 @@ function S.OpenComponentBuilder(mode)
         b.flowStage=button(b.flowPanel,"FLOW_STAGE",320,-15,82,function()
             local current=term()
             current.flow=current.flow or {}
-            current.flow.stage=current.flow.stage==2 and 1 or 2
+            current.flow.stage=(current.flow.stage or 1)%ns.WorkspaceQuery.FLOW_STAGES+1
             b:update()
         end)
         local function changeEndpoint(key,field)
@@ -7356,6 +7728,7 @@ local function blocksOf(ws)
     for i,it in ipairs(out) do if not it.item then out[i]={item=it,page=1} end end
     return out
 end
+S.blocksOf=blocksOf
 -- item, workspace, page of a linked display; false when its block or workspace is gone; nil when unlinked
 function S.hudLink(entry)
     local l=type(entry)=="table" and entry.link
@@ -8033,6 +8406,12 @@ S.RegisterPage("hud","NAV_HUD",function(view)
 end,refreshHUDPage)
 
 -- Options -------------------------------------------------------------------------------------------
+function S.ToggleOpenMap()
+    local M=ns.WorkspaceMapView
+    M.setOpenMap(not M.openMapOn())
+    refreshWorkspace()
+    S.RefreshHUD()
+end
 local function optionsBuild(view)
     local Theme,N=ns.Theme,ns.WorkspaceTheme
     local look=Theme.CreateCard(view,T("OPT_LOOK"))
@@ -8132,6 +8511,13 @@ local function optionsBuild(view)
     end)
     view.otherWs:SetTip(T("TIP_OPT_OTHER_WS"))
     view.otherWs:SetPoint("TOPLEFT",12,-92)
+    -- R4-237: only with OpenMap installed
+    view.openMap=Theme.CreateButton(lv,"",230,24,"default",function()
+        S.ToggleOpenMap()
+        view.openMap:SetLabel(T(ns.WorkspaceMapView.openMapOn() and "OPT_OPENMAP_ON" or "OPT_OPENMAP_OFF"))
+    end)
+    view.openMap:SetTip(T("TIP_OPT_OPENMAP"))
+    view.openMap:SetPoint("LEFT",view.otherWs,"RIGHT",8,0)
     local ch=Theme.CreateText(lv,"GameFontHighlightSmall","muted")
     ch:SetPoint("TOPLEFT",12,-126); ch:SetPoint("RIGHT",-12,0)
     ch:SetText(T("OPT_VIEW_HINT"))
@@ -8269,6 +8655,8 @@ local function optionsRefresh(view)
     local t=N.settings()
     view.history:SetLabel(T(OmniViewDB.ui.hideHistoryNotice and "HISTORY_SHOW" or "HISTORY_HIDE"))
     view.aiTip:SetLabel(T(OmniViewDB.ui.hideAiTip and "AI_TIP_SHOW" or "AI_TIP_HIDE"))
+    view.openMap:SetShown(ns.WorkspaceMapView.openMap()~=nil)
+    view.openMap:SetLabel(T(ns.WorkspaceMapView.openMapOn() and "OPT_OPENMAP_ON" or "OPT_OPENMAP_OFF"))
     if view.tipTrigger then view.tipTrigger:SetLabel(T("OPT_TIP_TRIGGER",T("OPT_TIP_"..ns.Theme.TipTrigger()))) end
     if view.otherWs then
         local n=0

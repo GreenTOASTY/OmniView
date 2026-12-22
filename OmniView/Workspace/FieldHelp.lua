@@ -163,6 +163,7 @@ encounter.state.id|Nummer des Bosskampfes.|Number of the boss encounter.
 inKBs|Daten vom Server, in Byte je Sekunde.|Data from the server, in bytes per second.
 incoming|Gold, das der andere Spieler im Handel anbot.|Money the other player offered in the trade.
 index|Wievieltes Ziel der Quest es ist.|Which objective of the quest it is.
+askedFor|Wonach gefragt wurde, etwa der Name eines Add-ons oder einer Einstellung.|What was asked about, such as the name of an add-on or a setting.
 instance|Kennung des Kontinents oder der Instanz.|Identifier of the continent or instance.
 player.aura.instance|Kennung genau dieses einen Effekts, solange er läuft.|Identifier of exactly this one effect while it lasts.
 instanceName|Name des Kontinents, Dungeons oder Schlachtfelds.|Name of the continent, dungeon or battleground.
@@ -286,6 +287,18 @@ postage|Porto für die Post.|Postage for the mail.
 present|Ob dein Begleiter bei dir war.|Whether your pet was with you.
 previous|Verweis auf den vorherigen Eintrag dieser Art. So erkennt OmniView Lücken.|Reference to the previous entry of this kind. OmniView finds gaps that way.
 price|Preis, den das Preis-Add-on für ein Stück nennt.|Price the price add-on gives for one piece.
+own_entries.progress|So viel wurde seit dem Anlegen des Eintrags gezählt.|What has been counted since the entry was made.
+goal|Das Ziel, das du dem Eintrag gegeben hast.|The goal you gave the entry.
+percent|Fortschritt zum Ziel in Prozent, höchstens 100.|Progress towards the goal in percent, at most 100.
+kills.isPlayer|Ob der Besiegte ein anderer Spieler war.|Whether the defeated one was another player.
+duels.seconds|Dauer des Duells ab dem Ende des Countdowns.|Duration of the duel from the end of the countdown.
+rollChoice|Wofür sich der Spieler entschieden hat: Bedarf, Gier, gepasst oder Entzaubern.|What the player chose: need, greed, passed or disenchant.
+rolled|Die gewürfelte Zahl von 1 bis 100.|The number rolled, from 1 to 100.
+won|Ob dieser Spieler den Wurf gewonnen hat. Das belegt noch nicht, dass der Gegenstand auch angekommen ist.|Whether this player won the roll. That is not yet proof that the item arrived.
+own_entries.item|Der Gegenstand, für den der Eintrag steht.|The item the entry stands for.
+own_entries.spell|Der Zauber, für den der Eintrag steht.|The ability the entry stands for.
+ammo.item|Welche Munition im Munitionsplatz lag.|Which ammunition lay in the ammunition slot.
+reached|Wann das Ziel erreicht wurde.|When the goal was reached.
 progress|Fortschritt zum nächsten PvP-Rang in Tausendsteln. 1000 bedeutet geschafft.|Progress to the next PvP rank in thousandths. 1000 means done.
 pvp|Ob du für PvP markiert und damit angreifbar warst.|Whether you were flagged for PvP and could be attacked.
 quality|Seltenheit des Gegenstands: 0 grau, 1 weiß, 2 grün, 3 blau, 4 lila.|Rarity of the item: 0 grey, 1 white, 2 green, 3 blue, 4 purple.
@@ -466,6 +479,9 @@ cause|Wodurch das Gold kam oder ging: Beute, Händler, Post, Quest, Reparatur un
 changed|Ob sich der Wert gegenüber vorher geändert hat.|Whether the value changed compared to before.
 className|Warengruppe als Wort, wie das Spiel sie nennt.|Item group as a word, as the game calls it.
 command|Welcher Befehl auf der Taste liegt.|Which command the key has.
+what|Wofür das Gold genau war: der verkaufte Gegenstand, die Quest, die Kreatur oder ein Wort wie Reparatur, Flug, Gebot.|What exactly the money was for: the item sold, the quest, the creature or a word like repair, flight, bid.
+system|Ob die Post vom Spiel kam (Auktionshaus, Belohnung), also keine Antwort möglich ist.|Whether the mail came from the game (auction house, reward), so no answer is possible.
+notice|Was das Auktionshaus im Betreff meldet: verkauft, überboten, ersteigert, abgelaufen, zurückgezogen.|What the auction house reports in the subject: sold, outbid, won, expired, cancelled.
 crafted|Ob der verkaufte Gegenstand selbst hergestellt war.|Whether the sold item was crafted by you.
 credit|Ob der Kill dir zählte, also Beute oder Erfahrung brachte.|Whether the kill counted for you, so it gave loot or experience.
 criticalHits|Wie viele Treffer kritisch waren.|How many hits were critical.
@@ -489,6 +505,8 @@ pieces|Wie viele Stück insgesamt dort liegen.|How many pieces are stored there 
 usedSlots|Wie viele Plätze belegt sind.|How many slots are used.
 unpriced|Belegte Plätze, für die kein Preis bekannt ist. Sie fehlen im Wert.|Used slots without a known price. They are missing from the value.
 gain|Um wie viel das Questziel vorankam.|How much the quest objective advanced.
+airSeconds|Zeit, in der das Spiel dich als fallend meldete: Sprünge, Stürze und langsames Fallen, ohne Fliegen und Schwimmen.|Time the game reported you as falling: jumps, falls and slow falls, without flying and swimming.
+longFalls|Fallphasen ab 1,5 Sekunden. Ein normaler Sprung dauert höchstens etwa eine Sekunde, hier ging es also tief hinunter oder langsam abwärts.|Falling episodes of 1.5 seconds or more. A normal jump takes about one second at most, so this was a long way down or a slow fall.
 glideSeconds|Zeit, in der dein Charakter geglitten ist, laut Spiel.|Time your character was gliding, according to the game.
 healed|Geheilte Lebenspunkte.|Health healed.
 healing|Geleistete Heilung.|Healing done.
@@ -684,14 +702,14 @@ local WORDS={
         event="Wert „%s“, den das Spiel beim Ereignis %s mitliefert. Eine eigene Erklärung gibt das Spiel dazu nicht.",
         state="Wert „%s“ aus der Spielabfrage %s. Eine eigene Erklärung gibt das Spiel dazu nicht.",
         numbered="%s. Wert, den das Spiel bei %s mitliefert. Das Spiel nennt dafür keinen Namen.",
-        reason="Warum OmniView diesen Zustand abgefragt hat.",unit="Für welche Einheit gefragt wurde, etwa dich selbst oder dein Ziel.",index="Für welchen Platz oder Listeneintrag gefragt wurde.",
+        reason="Warum OmniView diesen Zustand abgefragt hat.",unit="Für welche Einheit gefragt wurde, etwa dich selbst oder dein Ziel.",index="Für welchen Platz oder Listeneintrag gefragt wurde.",askedFor="Wonach gefragt wurde, etwa der Name eines Add-ons oder einer Einstellung.",
         off="Wird gerade nicht aufgezeichnet. Einschalten unter „Aufzeichnung“.",use="Als Verlauf mit „+“ hinzufügen oder in den Workspace ziehen."},
     en={kinds={int="number",number="number",text="text",bool="yes or no"},units={copper="money",seconds="duration"},
         form="Type: %s",from="Data set: %s. %s",unknown="Value \"%s\" of this data set.",
         event="Value \"%s\" the game delivers with the event %s. The game gives no explanation of its own.",
         state="Value \"%s\" from the game query %s. The game gives no explanation of its own.",
         numbered="Value no. %s the game delivers with %s. The game has no name for it.",
-        reason="Why OmniView asked for this state.",unit="Which unit was asked about, such as yourself or your target.",index="Which slot or list entry was asked about.",
+        reason="Why OmniView asked for this state.",unit="Which unit was asked about, such as yourself or your target.",index="Which slot or list entry was asked about.",askedFor="What was asked about, such as the name of an add-on or a setting.",
         off="Not being recorded at the moment. Switch it on under \"Recording\".",use="Add it as a timeline with \"+\" or drag it into the workspace."},
 }
 -- Full tooltip of a recorded value: what it is, its kind, where it comes from and whether it is recorded now.
@@ -705,7 +723,7 @@ function H.tip(source,field,lang)
     local first
     if src.generic then
         local number=tostring(field):match("^v(%d+)$")
-        first=src.generic=="st" and (field=="reason" or field=="unit" or field=="index") and w[field]
+        first=src.generic=="st" and (field=="reason" or field=="unit" or field=="index" or field=="askedFor") and w[field]
             or number and string.format(w.numbered,number,src.genericName)
             or string.format(src.generic=="ev" and w.event or w.state,P.fieldLabel(field,lang),src.genericName)
     else first=H.field(src.raw,field,lang) or string.format(w.unknown,P.fieldLabel(field,lang)) end

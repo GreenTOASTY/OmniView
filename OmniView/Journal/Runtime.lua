@@ -214,6 +214,7 @@ function Runtime:Open()
         -- frame, some 40 times in a row. The decoder now asks here every 32 rows whether the frame is used up.
         local function pause()
             if timer and measure and measure()-slice >= (self.inWorld and 4 or 40) then
+                if ns.Economy and ns.Economy.cost then ns.Economy.cost("journal-open",slice,measure()) end
                 coroutine.yield()
                 slice = measure()
             end
@@ -224,6 +225,7 @@ function Runtime:Open()
             if timer and seq % 16 == 0 then
                 local budget = self.inWorld and 4 or 40
                 if (measure and measure()-slice >= budget) or (not measure and seq % 256 == 0) then
+                    if measure and ns.Economy and ns.Economy.cost then ns.Economy.cost("journal-open",slice,measure()) end
                     coroutine.yield()
                     slice = measure and measure()
                 end

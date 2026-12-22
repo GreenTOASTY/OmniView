@@ -142,9 +142,9 @@ end
 local function run(T,s)
     if T.running then return end
     local P=ns.WorkspaceProvider
-    local timer,clock=clocked()
+    local _,clock=clocked()
     T.running=true
-    local frames,lost,worker,till,begun,used=0,{},nil,0,nil,nil
+    local frames,lost,worker,till=0,{},nil,0
     local function pause() if clock()>=till then coroutine.yield() end end
     local function work()
         while true do
@@ -162,20 +162,16 @@ local function run(T,s)
     end
     local function tick()
         if P.state~=s then return end
-        -- R4-224: the same share of a frame as the index (more while standing still)
-        local now=clock()
-        till=now+(begun and P.frameMs(now-begun,used) or P.FRAME_MS)
-        begun=now
+        till=P.stopAt()
         frames=frames+1
         worker=worker or coroutine.create(work)
         local ok,err=coroutine.resume(worker)
         if not ok or coroutine.status(worker)=="dead" then worker=nil end
         if not ok and ns.Diag then ns.Diag.error("route","loading paths: %s",tostring(err):sub(1,160)) end
-        used=clock()-now
-        if worker or #T.queue>0 or #T.jobs>0 then timer(0,tick) else T.running=nil end
+        if worker or #T.queue>0 or #T.jobs>0 then P.later(tick,"paths") else T.running=nil end
         if not T.running or frames%240==0 then P.touch() end
     end
-    timer(0,tick)
+    P.later(tick,"paths")
 end
 
 -- Newest blocks first; what does not fit into this frame follows in the next ones.
@@ -183,7 +179,7 @@ local function decode(list)
     local P=ns.WorkspaceProvider
     local T,s=trail()
     local _,clock=clocked()
-    local stop=clock and clock()+2*P.FRAME_MS
+    local stop=clock and P.stopAt()
     local failed,missing,busy={},false,false
     for i=#list,1,-1 do
         local r=list[i]

@@ -16,6 +16,11 @@ for l,list in pairs({
         DATA_U_yards="In Yards",DATA_U_meters="In Metern",DATA_U_km="In Kilometern",DATA_U_miles="In Meilen",
         DATA_DONE="Daten geändert: %s",DATA_PLAIN="Eine Farbe",DATA_SPEED="Nach Tempo färben",DATA_COMBAT="Kampf rot färben",
         DATA_PATH="Weg",DATA_FIGHTS="Kämpfe",DATA_GOLD="Gold",
+        DATA_LIST="Feste Liste",DATA_LIST_NEW="Liste anlegen …",DATA_LIST_EDIT="Liste bearbeiten …",DATA_LIST_open="Nur Offenes zeigen",DATA_LIST_done="Nur Erledigtes zeigen",DATA_LIST_all="Alles zeigen",DATA_LIST_OFF="Liste entfernen",
+        DATA_LIST_HINT="Eine Zeile je Eintrag: Kennung; Name; Bereich. Name und Bereich dürfen fehlen. Höchstens %d Zeilen.",
+        TIP_DATA_LIST="Du legst fest, was vorkommen soll, zum Beispiel alle Bosse eines Dungeons. Das Element zeigt dann auch, was im Zeitraum noch fehlt.",
+        DATA_CLICK="Klick auf eine Zeile",DATA_CLICK_mark="Hebt sie nur hier hervor",DATA_CLICK_page="Filtert die ganze Seite danach",
+        TIP_DATA_CLICK="Was passiert, wenn du eine Zeile, einen Balken oder ein Kreisstück anklickst. Ein zweiter Klick hebt es wieder auf.",
         TIP_DATA_SHOWS="Das zeigt dieses Element gerade.",
         TIP_DATA_VALUE="Wähle einen anderen Wert. Farben, Form und Größe bleiben, die Überschrift passt sich an.",
         TIP_DATA_PRICE="Zu welchem Preis Gegenstände in Gold umgerechnet werden.",
@@ -24,12 +29,17 @@ for l,list in pairs({
         TIP_DATA_GROUP="Wonach die Werte aufgeteilt werden, zum Beispiel je Tag oder je Gebiet.",
         TIP_DATA_PERIOD="Aus welchem Zeitraum die Daten stammen."},
     en={DATA_SHOWS="Shows: %s",DATA_VALUE="Value",DATA_PRICE="Price",DATA_UNIT="Unit",DATA_CALC="Calculation",DATA_GROUP="Split by",DATA_PERIOD="Period",
+        DATA_CLICK="Click on a row",DATA_CLICK_mark="Only highlights it here",DATA_CLICK_page="Filters the whole page by it",
+        TIP_DATA_CLICK="What happens when you click a row, a bar or a slice. A second click takes it back.",
         DATA_FIELDS="More from the same data",DATA_ALL="All recordings",DATA_COUNT="Count: %s",DATA_DISTINCT="Different: %s",
         DATA_AUTO="Automatic",DATA_FULL="Numbers in full",DATA_SHORT="Numbers in short (12.5k)",DATA_CLOCK="Clock (H:MM:SS)",
         DATA_U_gold="In gold",DATA_U_silver="In silver",DATA_U_copper="In copper",DATA_U_seconds="In seconds",DATA_U_minutes="In minutes",DATA_U_hours="In hours",DATA_U_days="In days",
         DATA_U_yards="In yards",DATA_U_meters="In metres",DATA_U_km="In kilometres",DATA_U_miles="In miles",
         DATA_DONE="Data changed: %s",DATA_PLAIN="One colour",DATA_SPEED="Colour by speed",DATA_COMBAT="Combat in red",
         DATA_PATH="Trail",DATA_FIGHTS="Fights",DATA_GOLD="Gold",
+        DATA_LIST="Fixed list",DATA_LIST_NEW="Create a list …",DATA_LIST_EDIT="Edit the list …",DATA_LIST_open="Show only what is open",DATA_LIST_done="Show only what is done",DATA_LIST_all="Show everything",DATA_LIST_OFF="Remove the list",
+        DATA_LIST_HINT="One line per entry: ID; name; part. Name and part may be left out. At most %d lines.",
+        TIP_DATA_LIST="You decide what should be there, for example every boss of a dungeon. The element then also shows what is still missing in the period.",
         TIP_DATA_SHOWS="What this element shows right now.",
         TIP_DATA_VALUE="Choose another value. Colours, shape and size stay, the title follows.",
         TIP_DATA_PRICE="The price used to turn items into gold.",
@@ -239,7 +249,7 @@ end
 S.DataUnits=unitsOf
 -- Period: the element has one for everything; a measurement with a period of its own gets it changed right there.
 local PERIODS={{false,"B_RANGE_WS"},{"session","RANGE_SESSION"},{"today","RANGE_TODAY"},{"yesterday","RANGE_YESTERDAY"},{"calweek","RANGE_CALWEEK"},
-    {"lastweek","RANGE_LASTWEEK"},{"week","RANGE_WEEK"},{"month","RANGE_MONTH"},{"lastmonth","RANGE_LASTMONTH"},{"days30","RANGE_30"},{"all","RANGE_ALL"}}
+    {"lastweek","RANGE_LASTWEEK"},{"week","RANGE_WEEK"},{"month","RANGE_MONTH"},{"lastmonth","RANGE_LASTMONTH"},{"reset","RANGE_RESET"},{"weekreset","RANGE_WEEKRESET"},{"days30","RANGE_30"},{"all","RANGE_ALL"}}
 local function periodEntries(card,t)
     local Spec=ns.WorkspaceSpec
     local item,def=card.item,card.def
@@ -290,6 +300,54 @@ local function add(list,key,entries,more)
     for k,v in pairs(more or {}) do e[k]=v end
     list[#list+1]=e
 end
+-- R4-234: what should be there. A new list starts with the keys the element shows right now, with their names.
+function S.ParseList(text,number)
+    local rows={}
+    for line in tostring(text or ""):gmatch("[^\r\n]+") do
+        local cells={}
+        for cell in (line:gsub("\t",";")..";"):gmatch("(.-);") do cells[#cells+1]=cell:match("^%s*(.-)%s*$") end
+        local key=cells[1]
+        if key and key~="" then
+            if number then key=tonumber(key) or key end
+            local name,part=cells[2]~="" and cells[2] or nil,cells[3]~="" and cells[3] or nil
+            rows[#rows+1]={key,name or part and tostring(key) or nil,part}
+        end
+    end
+    return rows
+end
+local function listEntries(card,t)
+    local P,Q=ns.WorkspaceProvider,ns.WorkspaceQuery
+    local q=C.get(card.def,t)
+    local list=q.list
+    local kind=(Q.fields(q)[q.group] or {})[1]
+    local function edit()
+        local lines={}
+        local rows=list and list.rows
+        if not rows then
+            rows={}
+            local plain=ns.WorkspaceSpec.copy(q)
+            plain.limit=Q.MAX_LIST
+            for i,row in ipairs(Q.run(plain,card.def.range or {last="all"}).rows or {}) do
+                rows[i]={row.key,P.keyLabel(q.group,row.key,lang(),q.source)}
+            end
+        end
+        for i,row in ipairs(rows) do lines[i]=table.concat({tostring(row[1]),row[2],row[3]},"; ") end
+        S.OpenTextDialog(T("DATA_LIST"),T("DATA_LIST_HINT",Q.MAX_LIST),table.concat(lines,"\n"),function(value)
+            local new=S.ParseList(value,kind=="int" or kind=="number")
+            return S.StoreData(card,t,function(draft,x)
+                C.get(draft,x).list=#new>0 and {rows=new,show=list and list.show or nil,part=list and list.part or nil} or nil
+            end)
+        end)
+    end
+    local out={{T(list and "DATA_LIST_EDIT" or "DATA_LIST_NEW"),edit}}
+    if list then
+        for _,show in ipairs({"open","done","all"}) do
+            push(out,choice(card,t,T("DATA_LIST_"..show),function(draft,x) C.get(draft,x).list.show=show end,(list.show or "open")==show))
+        end
+        out[#out+1]={T("DATA_LIST_OFF"),function() S.StoreData(card,t,function(draft,x) C.get(draft,x).list=nil end) end}
+    end
+    return out
+end
 local function targetEntries(card,t)
     local def=card.def
     local list={}
@@ -301,6 +359,7 @@ local function targetEntries(card,t)
         if C.priceOf(q) then add(list,"DATA_PRICE",priceEntries(card,t)) end
         if t.piece or not ((def.view=="map" and def.query) or def.view=="timeline" or def.view=="scatter") then add(list,"DATA_CALC",calcEntries(card,t)) end
         if t.form=="query" and q.group~=nil and not (def.view=="histogram" and not t.piece) then add(list,"DATA_GROUP",function() return groupEntries(card,t) end) end
+        if t.form=="query" and type(q.group)=="string" and C.try(def,t,function(draft,x) C.get(draft,x).list={rows={{"1"}}} end) then add(list,"DATA_LIST",listEntries(card,t)) end
     end
     if C.ownPeriod(def,t) then add(list,"DATA_PERIOD",periodEntries(card,t)) end
     return list
@@ -321,6 +380,25 @@ function S.DataEntries(card,piece,value)
         end
     end
     add(list,"DATA_UNIT",S.UnitEntries(card,unitsOf(def,(piece or value) and targets[1])))
+    -- R4-246: whether a click filters the page is the player's choice for each element
+    local link=def.interaction
+    if not piece and not value and not (link and link.send) and ns.WorkspaceConditions.binding({page=true},def) and def.view~="canvas" then
+        local function set(page)
+            return function()
+                local new={}
+                for k,v in pairs(link or {}) do new[k]=v end
+                new.page=page or nil
+                if ns.WorkspaceSpec.setBehavior(item,{visible=def.visible,rules=def.rules,interaction=next(new) and new or nil},lang()) then
+                    local ws=S.activeWorkspace()
+                    if ws then ws.select=nil end
+                    S.marked[item]=nil
+                    S.RefreshBehavior()
+                end
+            end
+        end
+        local on=link and link.page
+        add(list,"DATA_CLICK",{{mark(not on,T("DATA_CLICK_mark")),set(false)},{mark(on,T("DATA_CLICK_page")),set(true)}})
+    end
     if not piece and not value and (#targets>0) and not (#targets==1 and C.ownPeriod(def,targets[1])) then add(list,"DATA_PERIOD",periodEntries(card)) end
     return list
 end

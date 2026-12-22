@@ -3,7 +3,7 @@ import re
 
 NUMBERS = {"amountPerSecond", "amount", "overkillAmount", "totalAmount", "deathTimeSeconds", "deathRecapID", "maxAmount", "durationSeconds"}
 NUMBER = re.compile(r"([A-Za-z]+)=(-?\d[\d.eE+-]*)(?=[,}]|$)")
-MARK, POINT, MAX_LIST = "\2", "\4", 60
+MARK, POINT, REST, MAX_LIST, MAX_TEXT = "\2", "\4", "\6", 60, 8000
 NAME = re.compile(r"C_DamageMeter\.GetCombatSession(Source)?From(ID|Type)\[(-?\d+),(-?\d+)(?:,(.+))?\]$")
 
 
@@ -84,7 +84,11 @@ def read(f, old=None, get=None):
     s.head, s.seconds, s.head_values = f.get("head") or old.head, f.get("seconds"), ""
     s.keys = [] if f.get("head") else list(old.keys)
     s.values = {} if f.get("head") else dict(old.values)
+    data = f.get("data") or ""
     for key in f.get("keys") or ():
+        if key.startswith(REST):
+            data += ";" + key[1:]
+            continue
         m = re.fullmatch(POINT + r"(\d+)\.(\d+)", key)
         if m:
             row = get and get((f.get("from") or ())[int(m[1]) - 1])
@@ -92,7 +96,7 @@ def read(f, old=None, get=None):
                 return None
             key = row["keys"][int(m[2]) - 1]
         s.keys.append(key)
-    for part in (f.get("data") or "").split(";"):
+    for part in data.split(";"):
         i, colon, value = part.partition(":")
         if colon:
             if i == "0":
@@ -242,14 +246,20 @@ def fields(s, old=None, known=None):
     data += [f"{i}:{s.values[i]}" for i in range(1, len(s.keys) + 1) if i > first or old.values[i] != s.values[i]]
     if rows:
         f["from"] = rows
+    pieces = [""]
+    for part in data:  # the rest of a long text goes on behind the keys
+        if len(pieces[-1]) + 1 + len(part) > MAX_TEXT:
+            pieces.append("")
+        pieces[-1] += (";" if pieces[-1] else "") + part
+    keys += [REST + piece for piece in pieces[1:]]
     if keys:
         f["keys"] = keys
     if data:
-        f["data"] = ";".join(data)
+        f["data"] = pieces[0]
     if s.order != usual(s.values):
         f["order"] = ",".join(map(str, s.order)) or "-"
     size = lambda text: len(text.encode("utf-8", "surrogateescape"))
-    if len(keys) > 500 or len(rows) > 500 or any(size(t) > 8000 for t in (*keys, f.get("data", ""), f.get("order", ""), s.head)):
+    if len(keys) > 500 or len(rows) > 500 or any(size(t) > MAX_TEXT + 1 for t in (*keys, f.get("data", ""), f.get("order", ""), s.head)):
         return None
     return f
 

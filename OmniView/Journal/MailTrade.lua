@@ -56,6 +56,23 @@ local function readDraft()
     draft = {seq=seq,key=key,fields=fields,items=items}
 end
 
+-- R4-261: mail of the auction house has no sender to answer. What it reports stands in its subject, whose wording the game
+-- gives as a text of its own ("Outbid on %s"). Subjects of other players are never read.
+local NOTICES={sold="AUCTION_SOLD_MAIL_SUBJECT",outbid="AUCTION_OUTBID_MAIL_SUBJECT",won="AUCTION_WON_MAIL_SUBJECT",
+    expired="AUCTION_EXPIRED_MAIL_SUBJECT",cancelled="AUCTION_REMOVED_MAIL_SUBJECT",invoice="AUCTION_INVOICE_MAIL_SUBJECT"}
+local function notice(subject)
+    if not subject then return end
+    for name,key in pairs(NOTICES) do
+        local words=rawget(_G,key)
+        if type(words)=="string" and words:find("%s",1,true) then
+            local pattern="^"..words:gsub("[%^%$%(%)%.%[%]%*%+%-%?]","%%%0"):gsub("%%s","(.+)",1).."$"
+            local ok,item=pcall(string.match,subject,pattern)
+            if ok and item then return name,(item:gsub(" ?%(%d+%)$","")) end
+        end
+    end
+end
+E.mailNotice=notice
+
 local function scanInbox()
     local ctx = E.contexts.mail
     if not ctx then return end
@@ -65,7 +82,7 @@ local function scanInbox()
     if not count then E.emit("diagnostic",{source="inbox",reason="count-unavailable"}); return end
     local complete = total ~= nil and total == count
     E.scan("mail",count,function(index)
-        local _, _, sender, _, money, cod, days, hasItem, _, returned = read(GetInboxHeaderInfo,index)
+        local _, _, sender, subject, money, cod, days, hasItem, _, returned, _, canReply = read(GetInboxHeaderInfo,index)
         if int(money)==nil and int(cod)==nil and E.bool(returned)==nil then complete=false; return end
         local role, itemName, _, bid, buyout, deposit, cut, _, _, _, quantity = read(GetInboxInvoiceInfo,index)
         role = txt(role)
@@ -80,6 +97,12 @@ local function scanInbox()
         local fields = {state="visible",context=ctx,slot=index,amount=int(money),cod=int(cod),
             counterparty=E.own(sender),attachments=int(hasItem),returned=E.bool(returned),
             itemsComplete=full and (not int(hasItem) or int(hasItem)==#items)}
+        local reply,origin=E.bool(canReply),nil
+        if reply~=nil then
+            origin={system=not reply}
+            if not reply then origin.notice,origin.itemName=notice(txt(subject)) end
+            if not origin.notice and (int(money) or 0)==0 then origin=nil end
+        end
         -- Remaining lifetime continuously decreases and is recorded with each material revision.
         if (type(issecretvalue) ~= "function" or not issecretvalue(days))
             and type(days)=="number" and days>=0 and days<=365 then fields.days=days end
@@ -91,6 +114,7 @@ local function scanInbox()
             if not seq then return end
             writeItems(seq,items)
             if invoice then invoice.mail=seq; E.emit("invoice",invoice) end
+            if origin then origin.mail=seq; E.emit("mailorigin",origin) end
             box[index] = {key=key,seq=seq}
         end
         available[index]=box[index].seq

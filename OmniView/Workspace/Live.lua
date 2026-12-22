@@ -4,8 +4,12 @@ local _,ns=...
 -- asks the client directly and hands each value straight to a font string. Nothing here is recorded or calculated,
 -- and the player's own meter is never reset. After the fight everything is readable in the sources attackers,
 -- fight_spells and fight_stats.
-local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,time=true,attackers=true,spells=true},
-    ORDER={"target","class","level","taken","done","healing","time","attackers","spells"},MAX_ROWS=12,INTERVAL=0.3}
+local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,time=true,attackers=true,spells=true,group=true,threat=true},
+    ORDER={"target","class","level","taken","done","healing","time","attackers","spells","group","threat"},LISTS={attackers=true,spells=true,group=true,threat=true},MAX_ROWS=12,INTERVAL=0.3}
+-- R4-230c: every game value of the conditions can stand on the surface too
+-- ("level" is already the level of the target here)
+M.GAME={}
+for name,game in pairs(ns.WorkspaceConditions.GAME) do if not M.SHOW[name] then M.SHOW[name]=true; M.GAME[name]=game end end
 ns.WorkspaceLive=M
 local CURRENT=1 -- Enum.DamageMeterSessionType.Current
 local KIND={taken=7,done=0,healing=2}
@@ -74,6 +78,14 @@ M.cleared=cleared
 -- one value of the fight, ready for SetText
 function M.value(show,ws,def,format)
     M.look()
+    local game=M.GAME[show]
+    if game then
+        local v=game[1]()
+        if type(v)~="number" then return "–" end
+        local words=game[3] and game[3][v]
+        if words then return words[(not ns.Locale or ns.Locale.lang()=="de") and 1 or 2] end
+        return game[2]=="percent" and math.floor(v+0.5).." %" or format(game[2],v)
+    end
     if cleared(ws,def) then return "–" end
     if show=="target" then return known(state.name) and state.name or "–"
     elseif show=="class" then return known(state.class) and state.class or "–"
@@ -130,11 +142,63 @@ function M.spells(ws,def,format,limit)
     end
     return out
 end
+-- R4-230c: the own group as it is now: {{name,health,power},...}. What the client locks in a fight goes to the
+-- screen as it is.
+local function share(unit,now,most,percent,format)
+    local v,max=call(now,unit),call(most,unit)
+    if not secret(v) and not secret(max) then
+        return type(v)=="number" and type(max)=="number" and max>0 and math.floor(v/max*100+0.5).." %" or "–"
+    end
+    local curve=type(CurveConstants)=="table" and CurveConstants.ScaleTo100 or nil
+    local p=percent=="health" and call(UnitHealthPercent,unit,true,curve) or percent=="power" and call(UnitPowerPercent,unit,nil,true,curve) or nil
+    if secret(p) or p~=nil then return M.number(p,format) end
+    return M.number(v,format)
+end
+function M.group(ws,def,format,limit)
+    local out={}
+    local Cn=ns.WorkspaceConditions
+    local de=not ns.Locale or ns.Locale.lang()=="de"
+    for i,unit in ipairs(Cn.units()) do
+        if i>limit then break end
+        local name=call(UnitName,unit)
+        local dead,on=call(UnitIsDeadOrGhost,unit),call(UnitIsConnected,unit)
+        local state=not secret(on) and on==false and "offline" or not secret(dead) and dead==true and (de and "tot" or "dead")
+        out[i]={known(name) and name or "–",state or share(unit,UnitHealth,UnitHealthMax,"health",format),state and "" or share(unit,UnitPower,UnitPowerMax,"power",format)}
+    end
+    return out
+end
+-- R4-238: who of the group (pets included) has how much threat against the current target. Asked anew each time, so a new
+-- target starts empty. Percent as the client gives it: 100 = this one gets or already has the target. {name,percent,share}
+function M.threat(ws,def,format,limit)
+    local out={}
+    if type(UnitDetailedThreatSituation)~="function" or call(UnitExists,"target")~=true or call(UnitCanAttack,"player","target")~=true then return out end
+    local plain=true
+    for _,unit in ipairs(ns.WorkspaceConditions.units()) do
+        for _,who in ipairs({unit,unit=="player" and "pet" or (unit:gsub("^(%a+)","%1pet"))}) do
+            if call(UnitExists,who)==true then
+                local tanking,_,share=call(UnitDetailedThreatSituation,who,"target")
+                if secret(share) then plain=false end
+                if secret(share) or type(share)=="number" then
+                    local name=call(UnitName,who)
+                    out[#out+1]={known(name) and name or "–",secret(share) and M.number(share,format) or math.floor(share+0.5).." %",share,
+                        not secret(tanking) and tanking==true}
+                end
+            end
+        end
+    end
+    if plain then table.sort(out,function(a,b) return a[3]>b[3] end) end
+    for i,r in ipairs(out) do
+        if i>limit then out[i]=nil elseif r[4] and not secret(r[1]) then r[1]="> "..r[1] end
+    end
+    return out
+end
+local THREAT_COLUMNS={0.68,0.32}
 local ATTACK_COLUMNS={0.32,0.2,0.3,0.18}
+local GROUP_COLUMNS={0.5,0.25,0.25}
 local SPELL_COLUMNS={0.72,0.28}
 
 -- Drawing: own font strings that nothing measures, because a font string with a locked value has no readable size.
-function M.draw(view,v,p,box,make)
+function M.draw(view,v,p,box,make,bar)
     local ctx=view.context
     local fills=view.lives
     local function put(x,y,w,h,align,value)
@@ -147,29 +211,67 @@ function M.draw(view,v,p,box,make)
         fills[#fills+1]=fill
         return fs
     end
-    if p.show~="attackers" and p.show~="spells" then
+    if not M.LISTS[p.show] and M.GAME[p.show] and (p.look or p.colors) then
+        -- R4-239: a value of the game with its warning colour, as a ring, speedometer, column or boxes
+        local fs=p.number~=false and make(box.x,box.y,box.w,box.h,box.align or "CENTER") or nil
+        local last
+        local function fill()
+            local v=M.GAME[p.show][1]()
+            if secret(v) or type(v)~="number" then v=nil end
+            local c=box.color
+            local hit=v and ns.WorkspaceCanvas.colorOf(p.colors,v,function(to)
+                return ns.WorkspaceControls.isVar(to) and tonumber(ns.WorkspaceControls.get(ctx.ws,to.var,ctx.def)) or nil
+            end)
+            if hit then c={box.rgb(hit)} end
+            if fs then
+                fs:SetText(M.value(p.show,ctx.ws,ctx.def,ctx.format))
+                fs:SetTextColor(c[1],c[2],c[3],1)
+            end
+            local key=tostring(v)..tostring(hit)
+            if box.gauge and key~=last then last=key; box.gauge(v and v/(p.barMax or 100))(c[1],c[2],c[3]) end
+        end
+        fill()
+        fills[#fills+1]=fill
+        return fs
+    end
+    if not M.LISTS[p.show] then
         return put(box.x,box.y,box.w,box.h,box.align or "CENTER",function() return M.value(p.show,ctx.ws,ctx.def,ctx.format) end)
     end
     local lang=ns.Locale.lang()
     local rowH=math.max(box.size*1.35,8)
-    local count=math.max(1,math.min(M.MAX_ROWS,math.floor(box.h/rowH)-1))
+    local count=math.max(1,math.min(p.show=="group" and 40 or M.MAX_ROWS,math.floor(box.h/rowH)-1))
     local spells=p.show=="spells"
-    local read=spells and M.spells or M.attackers
-    local columns=spells and SPELL_COLUMNS or ATTACK_COLUMNS
+    local read=spells and M.spells or p.show=="group" and M.group or p.show=="threat" and M.threat or M.attackers
+    local columns=spells and SPELL_COLUMNS or p.show=="group" and GROUP_COLUMNS or p.show=="threat" and THREAT_COLUMNS or ATTACK_COLUMNS
     local rows,asked={},nil
     local function cell(n,c) return function()
-        if c==1 and n==1 or not asked then asked=true; rows=read(ctx.ws,ctx.def,ctx.format,count) end
+        if c==1 and n==1 and not (p.show=="threat" and bar) or not asked then asked=true; rows=read(ctx.ws,ctx.def,ctx.format,count) end
         local r=rows[n]
         if r then return r[c] end
         return n==1 and c==1 and "–" or ""
     end end
     local head
     if spells then head=lang=="de" and {"Fähigkeit","Schaden"} or {"Ability","Damage"}
+    elseif p.show=="threat" then head=lang=="de" and {"Bedrohung am Ziel","Anteil"} or {"Threat on the target","Share"}
+    elseif p.show=="group" then head=lang=="de" and {"Mitglied","Leben","Ressource"} or {"Member","Health","Power"}
     else head=lang=="de" and {"Wer","Klasse","Zauber","Schaden"} or {"Who","Class","Spell","Damage"} end
+    -- a bar behind each row; a status bar may show a locked value too
+    if p.show=="threat" and bar then
+        for n=1,count do
+            local b=bar(box.x,box.y+n*rowH+1,box.w,rowH-2)
+            local function fill()
+                if n==1 then asked=true; rows=read(ctx.ws,ctx.def,ctx.format,count) end
+                local r=rows[n]
+                if r and pcall(b.SetValue,b,r[3]) then b:Show() else b:Hide() end
+            end
+            fill()
+            fills[#fills+1]=fill
+        end
+    end
     local x=box.x
     for c,share in ipairs(columns) do
         local w=box.w*share
-        local align=c==#columns and "RIGHT" or "LEFT"
+        local align=(c==#columns or p.show=="group" and c>1) and "RIGHT" or "LEFT"
         make(x,box.y,w-4,rowH,align):SetText(head[c])
         for n=1,count do put(x,box.y+n*rowH,w-4,rowH,align,cell(n,c)) end
         x=x+w

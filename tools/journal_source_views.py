@@ -48,6 +48,17 @@ def split_up(values):
     return bool(values) and str(values[-1]).startswith("\x1e")
 
 
+def unclock(text, at):
+    """Running numbers are stored as the moment they count from or to (Journal/StateStream.lua CLOCKS)."""
+    if not isinstance(text, str) or "\x05" not in text:
+        return text
+
+    def value(m):
+        scale = 1 if m[1] in "ud" else 1000
+        return str(max(0, at * scale - int(m[2]) if m[1] in "uU" else int(m[2]) - at * scale))
+    return re.sub(r"\x05([udUD])(\d+)", value, text)
+
+
 def block_rows(kind, fields):
     """Every occurrence inside a block: (recorded name, time, values as a list of texts)."""
     words = [text.split("\x1f") if isinstance(text, str) else [] for text in fields.get("dict") or ()]
@@ -68,7 +79,7 @@ def block_rows(kind, fields):
     for dt, query, index, argument in re.findall(r"(\d+)\.(\d+)\.(\d+)[a-z]?([^;]*)", data):
         at += int(dt)
         if 0 < int(query) <= len(names):
-            yield names[int(query) - 1] + argument, at, values(int(index))
+            yield names[int(query) - 1] + argument, at, [unclock(v, at) for v in values(int(index))]
 
 
 @lru_cache(maxsize=1)
@@ -134,8 +145,9 @@ class SourceViews:
             _, name, values, _ = RAW[form]
             source, whole = event.f.get(name), event.f.get(values)
             base = re.split(r"[\[({]", source, maxsplit=1)[0] if isinstance(source, str) else ""
-            if base and split_up(whole):  # put together as a row of its own
-                whole = joined(whole)
+            clock = base and any(isinstance(v, str) and "\x05" in v for v in whole or ())
+            if base and (clock or split_up(whole)):  # put together as a row of its own
+                whole = [unclock(v, event.time) for v in joined(whole)]
                 self.rows.append((form, base, event.seq, 0, event.time, source, json.dumps([display_text(v) for v in whole], ensure_ascii=False)))
             elif base:
                 self.index.append((form, base, event.seq))

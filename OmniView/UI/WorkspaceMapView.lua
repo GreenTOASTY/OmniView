@@ -95,6 +95,70 @@ function M.overlays(api,map,art)
     return out
 end
 
+-- R4-237 (owner 22.12.2026: "openmap mit integrieren … und diese karten nutzen, wenn man selbst openmap installiert hat.
+-- man soll es aber bei bedarf auch ausschalten können"): the map add-on OpenMap carries every zone as finished tiles that
+-- meet at the borders without a seam. With OpenMap installed and switched on, the zone maps of OmniView show these files
+-- from the player's own OpenMap folder. Nothing of it is part of OmniView, and nothing in OpenMap is changed. Whatever
+-- does not look as expected (another version, a missing language) leaves the map of the game.
+M.OPEN_MAX=48           -- more tiles than this: a continent, the game's own map is clearer there
+M.OPEN_COARSE=0.6       -- a city's own map is much finer than its place on the zone tiles
+function M.openMap()
+    local O=rawget(_G,"OpenMap")
+    local art=type(O)=="table" and rawget(O,"MapZoneArt")
+    local media=type(O)=="table" and rawget(O,"Media")
+    if type(art)~="table" or type(media)~="table" or type(media.tex)~="string" or type(art.tiles)~="table" then return nil end
+    if not (dimension(art.px) and dimension(art.size) and dimension(art.step)) or art.step>art.size then return nil end
+    local lang=type(GetLocale)=="function" and GetLocale() or "enUS"
+    local base=media.tex.."MapZones\\"
+    if lang:sub(1,2)=="en" then return art,base,base end
+    if type(art.locales)~="table" or not art.locales[lang] then return nil end
+    return art,base..lang.."\\",base,type(art.shared)=="table" and art.shared[lang] or nil
+end
+function M.openMapOn()
+    local ui=type(OmniViewDB)=="table" and OmniViewDB.ui
+    return M.openMap()~=nil and not (type(ui)=="table" and ui.gameMaps)
+end
+function M.setOpenMap(on)
+    if type(OmniViewDB)~="table" then return end
+    OmniViewDB.ui=type(OmniViewDB.ui)=="table" and OmniViewDB.ui or {}
+    OmniViewDB.ui.gameMaps=not on or nil
+end
+local openCache,openFor={},nil
+-- The tiles over one map in its own coordinates (0..1), l,t,u,v: the part of the file; nil: use the game's map.
+function M.openTiles(map,own)
+    if type(own)~="table" or not own.w or not M.openMapOn() then return nil end
+    local art,dir,base,shared=M.openMap()
+    if openFor~=art then openFor,openCache=art,{} end
+    local known=openCache[map]
+    if known~=nil then return known or nil end
+    openCache[map]=false
+    local world=M.tiles(C_Map,947)
+    if map==947 or not world or type(C_Map.GetMapRectOnMap)~="function" then return nil end
+    local ok,x0,x1,y0,y1=pcall(C_Map.GetMapRectOnMap,map,947)
+    if not ok or restricted(x0) or not (type(x0)=="number" and type(x1)=="number" and type(y0)=="number" and type(y1)=="number")
+        or x1<=x0 or y1<=y0 or (x1-x0)*world.w*art.px<own.w*M.OPEN_COARSE then return nil end
+    local same={}
+    for _,key in ipairs(shared or {}) do same[key]=true end
+    local size,inset=art.step/art.px,(art.size-art.step)/2/art.size
+    local out={}
+    for _,key in ipairs(art.tiles) do
+        if type(key)~="number" then return nil end
+        local i,j=math.floor(key/256),key%256
+        local w,h=size/world.w/(x1-x0),size/world.h/(y1-y0)
+        local x,y=(i*size/world.w-x0)/(x1-x0),(j*size/world.h-y0)/(y1-y0)
+        local l,r,t,b=math.max(0,x),math.min(1,x+w),math.max(0,y),math.min(1,y+h)
+        if r-l>1e-6 and b-t>1e-6 then
+            if #out>=M.OPEN_MAX then return nil end
+            local function at(part) return inset+part*(1-2*inset) end
+            out[#out+1]={id=(same[key] and base or dir)..i.."_"..j,x=l,y=t,w=r-l,h=b-t,
+                l=at((l-x)/w),u=at((r-x)/w),t=at((t-y)/h),v=at((b-y)/h)}
+        end
+    end
+    if #out==0 then return nil end
+    openCache[map]=out
+    return out
+end
+
 -- R4-24 (owner 13.12.2026): maps look like the world map the player knows, whichever map add-on draws it.
 -- While the world map is open, the overlays it shows are read (file, place, tint), also those a map add-on
 -- laid over unexplored areas. Reading only, kept until logout, for maps that were opened at least once.
@@ -163,6 +227,7 @@ end
 local function mapName(id,t)
     local info=C_Map and fromAPI(C_Map.GetMapInfo,id)
     local name=type(info)=="table" and info.name
+    if id==947 then return t("MAP_WORLD") end
     return not restricted(name) and ns.WorkspaceSpec.plain(name,90) or t("MAP_ZONE",id)
 end
 
@@ -236,9 +301,65 @@ function M.hereCut()
     return outline and {map=map,cut=outline} or nil
 end
 
+-- R4-250: how strongly the map itself speaks below what is drawn on it: grey 0..1, then a tint
+M.TONES={original={0,1,1,1},soft={0.45,0.78,0.78,0.8},dark={0.55,0.46,0.47,0.5},grey={1,0.72,0.72,0.72},night={1,0.36,0.44,0.66},paper={1,1,0.86,0.66}}
+M.TONE_ORDER={"original","soft","dark","grey","night","paper"}
+
+-- where on the map (0..1) anything is to be seen, or nil
+function M.extent(group)
+    local x0,x1,y0,y1
+    -- R4-249: with places on both continents a map of Azeroth opens on the one where more happened
+    local side
+    if group.world and group.members then
+        local W,west,east=ns.WorkspaceWorldMap,0,0
+        for _,g in ipairs(group.members) do
+            local r=W.rect(g.id)
+            if r and (r[1]+r[2])/2<0.5 then west=west+(tonumber(g.count) or 1) elseif r then east=east+(tonumber(g.count) or 1) end
+        end
+        if west>0 and east>0 then side=west>=east and 0 or 0.5 end
+    end
+    local function add(x,y,r)
+        r=r or 0
+        if side and (x<side or x>side+0.5) then return end
+        x0=math.min(x0 or x,x-r); x1=math.max(x1 or x,x+r); y0=math.min(y0 or y,y-r); y1=math.max(y1 or y,y+r)
+    end
+    local S=ns.WorkspaceRoute.SCALE
+    local function ways(list)
+        for _,entry in ipairs(list or {}) do
+            local path,at=entry.src or entry,entry.at
+            local step=math.max(1,math.floor(#path/200))
+            for i=1,#path+step-1,step do
+                local p=path[math.min(i,#path)]
+                local x,y=p[1]/S,p[2]/S
+                if at then x,y=at[1]+x*(at[2]-at[1]),at[3]+y*(at[4]-at[3]) end
+                add(x,y)
+            end
+        end
+    end
+    local function cells(d)
+        if d.sources then for _,s in ipairs(d.sources) do add(s.x,s.y,s.s) end
+        elseif d.heat and d.cells then for _,c in ipairs(d.heat) do add((c.col+0.5)/d.cells,(c.row+0.5)/d.cells,1/d.cells) end end
+    end
+    for _,list in ipairs({group.points or {},group.fights or {},group.coins or {},group.spots and group.spots.points or {}}) do for _,p in ipairs(list) do add(p.x,p.y) end end
+    ways(group.routes); cells(group)
+    for _,layer in ipairs(group.layers or {}) do if not layer.off then
+        ways(layer.paths); cells(layer)
+        for _,p in ipairs(layer.points or {}) do add(p.x,p.y) end
+    end end
+    if group.layer then for _,p in ipairs(group.layer.pins or {}) do add(p.x/S,p.y/S) end end
+    if x0 then return math.max(0,x0),math.min(1,x1),math.max(0,y0),math.min(1,y1) end
+end
+
 function M.heatCell(group,x,y)
+    if group and group.sources then
+        local best,size
+        for _,s in ipairs(group.sources) do
+            if x>=s.left and x<=s.left+s.w and y>=s.top and y<=s.top+s.h and (not best or s.w<size) then best,size=s.cell,s.w end
+        end
+        return best
+    end
     local n=group and group.cells
-    if not n or not (x and y and x>=0 and x<=1 and y>=0 and y<=1) then return nil end
+    if not n or not group.bins or not (x and y and x>=0 and x<=1 and y>=0 and y<=1) then return nil end
     return group.bins[math.min(n-1,math.floor(y*n))*n+math.min(n-1,math.floor(x*n))]
 end
 
@@ -263,6 +384,7 @@ function M.create(parent,t,menu,events,formatHeat)
     local hitFrames={}
     local drawer,drawLines
     local drawnX,drawnY=0,0 -- offset at the last drawing of the trails
+    local glide -- R4-257: the map on its way to another zoom {scale,x,y}
     local dragged=false -- the map has moved since the mouse button went down
     local heatLegend
     local F=ns.WorkspaceFreeform
@@ -273,8 +395,8 @@ function M.create(parent,t,menu,events,formatHeat)
     -- QA-130: a turned element is drawn upright and turned again
     local function upright(draw) local turned=rawget(root,"redraw"); if turned then turned(draw) else draw() end end
     local function move(left,top,repainted)
-        left=math.max(math.min(0,vw-width*zoom),math.min(0,left))
-        top=math.max(math.min(0,vh-height*zoom),math.min(0,top))
+        left=width*zoom<vw and (vw-width*zoom)/2 or math.max(vw-width*zoom,math.min(0,left))
+        top=height*zoom<vh and (vh-height*zoom)/2 or math.max(vh-height*zoom,math.min(0,top))
         if not repainted and left==offsetX and top==offsetY then return end
         offsetX,offsetY=left,top
         if repainted then drawLines(dragX~=nil)
@@ -286,6 +408,7 @@ function M.create(parent,t,menu,events,formatHeat)
                 drawLines(dragged)
             end
         end
+        if glide then root:endGlide() end
         map:ClearAllPoints()
         map:SetPoint("TOPLEFT",viewport,"TOPLEFT",offsetX,-offsetY)
         -- Clipped markers can extend beyond the viewport's mouse area.
@@ -316,9 +439,12 @@ function M.create(parent,t,menu,events,formatHeat)
     local function save()
         local item=rawget(root,"item")
         if events or not fill or type(item)~="table" or not width or width<=0 then return end
-        local function r3(v) return math.floor(v*1000+0.5)/1000 end
+        -- on the map of Azeroth a thousandth is a whole field
+        local fine=root.seam and 1e7 or 1000
+        local function r3(v) return math.floor(v*fine+0.5)/fine end
         local old=type(item.mapView)=="table" and item.mapView or {}
-        item.mapView={fit=old.fit,map=rawget(root,"mapID"),z=r3(zoom),x=r3(-offsetX/(width*zoom)),y=r3(-offsetY/(height*zoom))}
+        item.mapView={fit=old.fit,zones=old.zones,map=rawget(root,"mapID"),z=math.floor(zoom*1000+0.5)/1000,x=r3(-offsetX/(width*zoom)),y=r3(-offsetY/(height*zoom))}
+        if root.seam then root.artID="saved" end
     end
     local function stopDrag()
         if dragX then dragX=nil; upright(function() drawLines() end); save() end
@@ -326,15 +452,52 @@ function M.create(parent,t,menu,events,formatHeat)
     end
     viewport:SetScript("OnHide",stopDrag)
 
+    -- R4-257: the new part is drawn at once in its final size and then grows or shrinks into place, as on OpenMap's map
+    local GLIDE=0.16
+    function root:endGlide()
+        glide=nil
+        map:SetScale(1)
+        if not dragX then viewport:SetScript("OnUpdate",nil) end
+    end
+    local function startGlide(from,x,y)
+        local spent=0
+        glide={from,x,y}
+        local function step(_,dt)
+            spent=spent+(dt or 0)
+            local t=math.min(1,spent/GLIDE)
+            local scale=from+(1-from)*t*(2-t)
+            if t>=1 or not glide then
+                root:endGlide()
+                map:ClearAllPoints(); map:SetPoint("TOPLEFT",viewport,"TOPLEFT",offsetX,-offsetY)
+                return
+            end
+            glide[1]=scale
+            map:SetScale(scale)
+            map:ClearAllPoints()
+            map:SetPoint("TOPLEFT",viewport,"TOPLEFT",(x-(x-offsetX)*scale)/scale,-(y-(y-offsetY)*scale)/scale)
+        end
+        viewport:SetScript("OnUpdate",step)
+        step(nil,0)
+    end
     local function applyZoom(value,x,y)
         if value==zoom then return end
         local ratio=value/zoom
+        local before=glide and glide[1] or 1
         local left,top=x-(x-offsetX)*ratio,y-(y-offsetY)*ratio
         zoom=value
         upright(function() paint(); move(left,top,true) end)
         save()
+        if root.seam and not dragX and map.SetScale then startGlide(math.max(0.5,math.min(2.4,before/ratio)),x,y) end
     end
 
+    -- a single zone gets blurred beyond that; the map of Azeroth has every zone in it
+    function root.maxZoom()
+        local group=root.maps and root.maps[root.index]
+        if group and group.world then return root.seam and width and ns.WorkspaceMapArt.maxZoom(width) or 40 end
+        return 6
+    end
+    -- far enough out to see all of Azeroth
+    function root.minZoom() return root.seam and width and math.min(1,vw/width,vh/height) or 1 end
     local function input(frame,pin)
         frame:EnableMouse(true)
         frame:SetScript("OnMouseUp",function(self,button)
@@ -352,7 +515,7 @@ function M.create(parent,t,menu,events,formatHeat)
         frame:SetScript("OnMouseWheel",function(_,delta)
             local x,y=cursor()
             if cut or dragX or not inside(x,y) then return end
-            applyZoom(math.max(1,math.min(4,zoom*2^(delta/2))),x,y)
+            applyZoom(math.max(root.minZoom(),math.min(root.maxZoom(),zoom*2^(delta/2))),x,y)
         end)
         frame:SetScript("OnMouseDown",function(_,button)
             -- without editor events the left button pans as well (card on the board or the HUD)
@@ -361,6 +524,7 @@ function M.create(parent,t,menu,events,formatHeat)
             if width*zoom<=vw+0.5 and height*zoom<=vh+0.5 then return end
             local x,y=cursor()
             if not inside(x,y) then return end
+            if glide then root:endGlide(); map:ClearAllPoints(); map:SetPoint("TOPLEFT",viewport,"TOPLEFT",offsetX,-offsetY) end
             dragX,dragY,dragLeft,dragTop=x,y,offsetX,offsetY
             dragged=false
             viewport:SetScript("OnUpdate",function()
@@ -391,7 +555,7 @@ function M.create(parent,t,menu,events,formatHeat)
                     local x,y=cursor()
                     if inside(x,y) then
                         tip=drawer and drawer:tip(x-offsetX,y-offsetY)
-                        cell=tip and tip.key or group.heat and M.heatCell(group,(x-offsetX)/(width*zoom),(y-offsetY)/(height*zoom))
+                        cell=tip and tip.key or (group.heat or group.sources) and M.heatCell(group,(x-offsetX)/(width*zoom),(y-offsetY)/(height*zoom))
                     end
                 end
                 if cell==shown then return end
@@ -413,9 +577,31 @@ function M.create(parent,t,menu,events,formatHeat)
     end
     local reset
     if interactive then
-        reset=ns.Theme.CreateButton(root,"1:1",32,20,"default",function() applyZoom(1,0,0) end)
+        reset=ns.Theme.CreateButton(root,"1:1",32,20,"default",function()
+            if not root.seam then applyZoom(1,0,0); return end
+            local item=rawget(root,"item")
+            local old=type(item)=="table" and type(item.mapView)=="table" and item.mapView
+            if old then item.mapView=old.zones and {zones=old.zones,map=ns.WorkspaceWorldMap.ID} or nil end
+            root.artID=nil
+            upright(function() root:update(root.allMaps,item,root.w,root.h) end)
+        end)
         reset:SetPoint("TOPRIGHT",root,"TOPRIGHT",0,0)
-        ns.Theme.SetTip(reset,function() return t("MAP_NAVIGATION") end,"ANCHOR_TOP")
+        ns.Theme.SetTip(reset,function() return t(root.seam and "MAP_NAVIGATION_FREE" or "MAP_NAVIGATION") end,"ANCHOR_TOP")
+    end
+    -- one click between the zone and all of Azeroth
+    local globe=not events and ns.Theme.CreateButton(root,"",58,20,"default",function()
+        local here=root.maps[root.index]
+        if here and not here.world then root.lastZone=here.id; root:chooseMap(ns.WorkspaceWorldMap.ID)
+        else
+            local zone=rawget(root,"lastZone")
+            for _,group in ipairs(root.maps) do if not group.world and not zone then zone=group.id end end
+            if zone then root:chooseMap(zone) end
+        end
+    end)
+    if globe then
+        ns.Theme.SetTip(globe,function() return t(root.world and "MAP_GLOBE_ZONE" or "MAP_GLOBE_TIP") end,"ANCHOR_TOP")
+        globe:Hide()
+        root.globe=globe
     end
     function root:chooseMap(id)
         self.mapID=id
@@ -423,18 +609,110 @@ function M.create(parent,t,menu,events,formatHeat)
         local item=rawget(self,"item")
         if not events and type(item)=="table" and not M.cutOf(item) then
             local old=type(item.mapView)=="table" and item.mapView or {}
-            item.mapView={fit=old.fit,map=id}
+            item.mapView={fit=old.fit,zones=old.zones,map=id}
         end
         upright(function() self:update(rawget(self,"allMaps") or self.maps,self.item,self.w,self.h) end)
     end
+    -- R4-249: the zones the map of Azeroth shows; none ticked means all of them
+    function root:zoneEntries()
+        local item=rawget(self,"item")
+        if events or type(item)~="table" then return nil end
+        local W=ns.WorkspaceWorldMap
+        local view=type(item.mapView)=="table" and item.mapView or {}
+        local on={}
+        for _,id in ipairs(view.zones or {}) do on[id]=true end
+        local function set(zones)
+            item.mapView={fit=view.fit,map=W.ID,zones=zones}
+            self.mapID=nil; self.artID=nil
+            upright(function() self:update(self.allMaps,item,self.w,self.h) end)
+        end
+        local out={{(next(on) and "   " or "» ")..t("MAP_ALL_ZONES"),function() set(nil) end}}
+        for _,group in ipairs(self.allMaps or {}) do
+            if #out<=W.MAX_ZONES and not group.world and W.rect(group.id) then
+                local id=group.id
+                out[#out+1]={(on[id] and "» " or "   ")..mapName(id,t),function()
+                    local zones={}
+                    for _,g in ipairs(self.allMaps) do if (g.id==id)~=(on[g.id]==true) then zones[#zones+1]=g.id end end
+                    set(#zones>0 and zones or nil)
+                end}
+            end
+        end
+        return #out>2 and out or nil
+    end
     -- QA-079/080: all areas with data in one list instead of stepping through them
+    -- R4-257: whose data the map shows; the map itself always is all of Azeroth
+    function root:pickEntries()
+        local item=rawget(self,"item")
+        if type(item)~="table" then return {} end
+        local W,A=ns.WorkspaceWorldMap,ns.WorkspaceMapArt
+        local view=type(item.mapView)=="table" and item.mapView or {}
+        local alone=not self.seam and rawget(self,"mapID")
+        local on,number={},0
+        for _,id in ipairs(view.zones or {}) do on[id]=true; number=number+1 end
+        local function set(zones)
+            item.mapView={zones=zones,map=W.ID}
+            self.mapID,self.artID=nil,nil
+            upright(function() self:update(self.allMaps,item,self.w,self.h) end)
+        end
+        local function mark(yes) return yes and "» " or "   " end
+        local lists,own={},{}
+        local world=A.world()
+        local names={}
+        for _,g in ipairs(self.allMaps or {}) do
+            local id,count=g.id,tonumber(g.count)
+            local r=W.rect(id)
+            local label=mapName(id,t)..(count and count>0 and "  ("..ns.Locale.number(count)..")" or "")
+            if g.world or id==W.ID then
+            elseif r then
+                local where=0
+                for i,c in ipairs(world and world.continents or {}) do
+                    local x,y=(r[1]+r[2])/2,(r[3]+r[4])/2
+                    if x>=c.r[1] and x<=c.r[2] and y>=c.r[3] and y<=c.r[4] then where=i; names[i]=mapName(c.id,t) end
+                end
+                lists[where]=lists[where] or {}
+                table.insert(lists[where],{mark(on[id])..label,function()
+                    local zones={}
+                    for _,other in ipairs(view.zones or {}) do if other~=id then zones[#zones+1]=other end end
+                    if not on[id] and #zones<W.MAX_ZONES then zones[#zones+1]=id end
+                    set(#zones>0 and zones or nil)
+                end,count=count or 0,where=where,tip=t("MAP_ZONE_TIP")})
+            else own[#own+1]={mark(alone==id)..label,function() self:chooseMap(id) end} end
+        end
+        local out={{mark(number==0 and not alone)..t("MAP_ALL_ZONES"),function() set(nil) end}}
+        local here=M.playerMap()
+        if here and W.rect(here) then out[2]={mark(number==1 and on[here])..t("MAP_ONLY_HERE",mapName(here,t)),function() set({here}) end} end
+        local all=0
+        for _,list in pairs(lists) do all=all+#list; table.sort(list,function(a,b) if a.count~=b.count then return a.count>b.count end return a[1]<b[1] end) end
+        for i=0,#(world and world.continents or {}) do
+            local list=lists[i]
+            if list and (all<=12 or i==0) then
+                for n,e in ipairs(list) do e.line=n==1; out[#out+1]=e end
+            elseif list then out[#out+1]={names[i],sub=list,line=true} end
+        end
+        -- a choice stays open, so that several zones can be ticked one after the other
+        local function again(where)
+            return function()
+                local entries=self:pickEntries()
+                if where then for _,e in ipairs(entries) do if e.sub and e.sub[1] and e.sub[1].where==where then return e.sub end end end
+                return entries
+            end
+        end
+        for _,e in ipairs(out) do
+            if e.where then e.again=again() elseif e.sub then for _,s in ipairs(e.sub) do s.again=again(s.where) end end
+        end
+        if #own>0 and #out+#own<=9 then for i,e in ipairs(own) do e.line,e.tip=i==1,t("MAP_OWN_TIP"); out[#out+1]=e end
+        elseif #own>0 then out[#out+1]={t("MAP_OWN_MAPS"),sub=own,line=true,tip=t("MAP_OWN_TIP")} end
+        return out
+    end
     local selector
     selector=ns.Theme.CreateButton(root,"",180,20,"default",function()
-        local list={}
+        if root.picks then return ns.UI.Standalone.BoardPopup(selector,root:pickEntries()) end
+        local list,world={},nil
         for i,group in ipairs(root.maps) do
             local id,count=group.id,tonumber(group.count)
-            list[i]={(i==root.index and "» " or "   ")..mapName(id,t)..(count and count>0 and "  ("..ns.Locale.number(count)..")" or ""),
-                function() root:chooseMap(id) end}
+            if group.world then world=i
+            else list[#list+1]={(i==root.index and "» " or "   ")..mapName(id,t)..(count and count>0 and "  ("..ns.Locale.number(count)..")" or ""),
+                function() root:chooseMap(id) end} end
         end
         local entries=list
         if #list>14 then
@@ -445,16 +723,56 @@ function M.create(parent,t,menu,events,formatHeat)
                 entries[#entries+1]={i.."–"..math.min(i+13,#list),sub=sub}
             end
         end
+        if world then
+            entries={{(world==root.index and "» " or "   ")..t("MAP_WORLD"),function() root:chooseMap(root.maps[world].id) end},unpack(entries)}
+            local pick=root:zoneEntries()
+            if pick then table.insert(entries,2,{t("MAP_SEVERAL"),sub=pick}) end
+        end
         return ns.UI.Standalone.BoardPopup(selector,entries)
     end)
-    ns.Theme.SetTip(selector,function() return t("MAP_CHOOSE") end,"ANCHOR_TOP")
+    ns.Theme.SetTip(selector,function() return t(root.picks and "MAP_CHOOSE_DATA" or "MAP_CHOOSE") end,"ANCHOR_TOP")
     selector:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
     local name=ns.WorkspaceChrome.text(root,"meta","muted")
     name:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
     name:SetWordWrap(false)
     root.resetButton,root.selector,root.nameText=reset,selector,name
     local textures,markers,pins,edges,explored={},{},{},{},{}
-    local heatTiles={}
+    local detail,rim=nil,nil
+    local heatLayer
+    -- the map itself, quieter or in another tone
+    local function toned(tex,own)
+        local look=rawget(root,"look") or {}
+        local group=root.maps and root.maps[root.index]
+        local busy=group and (group.heat or group.sources)
+        for _,layer in ipairs(group and group.layers or {}) do busy=busy or layer.kind=="cells" and not layer.off end
+        local tone=M.TONES[look.tone or busy and "soft" or "original"] or M.TONES.original
+        if tex.SetDesaturation then tex:SetDesaturation(tone[1]) elseif tex.SetDesaturated then tex:SetDesaturated(tone[1]>=0.5) end
+        tex:SetVertexColor((own and own[1] or 1)*tone[2],(own and own[2] or 1)*tone[3],(own and own[3] or 1)*tone[4],own and own[4] or 1)
+    end
+    detail=ns.WorkspaceMapArt.pool(map,toned)
+    root.detail=detail
+    function root:paintDetail()
+        local group=self.maps[self.index]
+        local w,h=width*zoom,height*zoom
+        detail:draw(group.world and not cut and ns.WorkspaceMapArt.list({width=w,height=h,left=offsetX,top=offsetY,vw=vw,vh=vh}) or {},w,h)
+    end
+    -- soft dark edges, so that the map lies in the element instead of being cut off hard
+    local function paintRim(on)
+        if not on then if rim then rim:Hide() end return end
+        if not rim then
+            rim=CreateFrame("Frame",nil,viewport)
+            rim:SetAllPoints(viewport)
+            for i=1,4 do rim[i]=rim:CreateTexture(nil,"OVERLAY"); rim[i]:SetTexture("Interface\\AddOns\\OmniView\\Media\\Feather.tga"); rim[i]:SetVertexColor(0,0,0,0.5) end
+            rim[1]:SetPoint("TOPLEFT"); rim[1]:SetPoint("TOPRIGHT"); rim[1]:SetTexCoord(0,1,1,0)
+            rim[2]:SetPoint("BOTTOMLEFT"); rim[2]:SetPoint("BOTTOMRIGHT"); rim[2]:SetTexCoord(0,1,0,1)
+            rim[3]:SetPoint("TOPLEFT"); rim[3]:SetPoint("BOTTOMLEFT"); rim[3]:SetTexCoord(0,1,1,1,0,0,1,0)
+            rim[4]:SetPoint("TOPRIGHT"); rim[4]:SetPoint("BOTTOMRIGHT"); rim[4]:SetTexCoord(0,0,1,0,0,1,1,1)
+        end
+        if rim.SetFrameLevel and viewport.GetFrameLevel then rim:SetFrameLevel(viewport:GetFrameLevel()+4) end
+        local deep=math.max(4,math.min(18,math.min(vw,vh)/12))
+        rim[1]:SetHeight(deep); rim[2]:SetHeight(deep); rim[3]:SetWidth(deep); rim[4]:SetWidth(deep)
+        rim:Show()
+    end
     local function hit(frame,x,y,w,h)
         frame.hitX,frame.hitY,frame.hitW,frame.hitH=x,y,w,h
         hitFrames[#hitFrames+1]=frame
@@ -531,7 +849,12 @@ function M.create(parent,t,menu,events,formatHeat)
         local point=CreateFrame("Frame",nil,map)
         local texture=point:CreateTexture(nil,"OVERLAY")
         texture:SetAllPoints(point)
-        texture:SetColorTexture(ns.Theme.Color("accent"))
+        texture:SetTexture("Interface\\AddOns\\OmniView\\Media\\Dot.tga")
+        texture:SetVertexColor(ns.Theme.Color("accent"))
+        local under=point:CreateTexture(nil,"BORDER")
+        under:SetTexture("Interface\\AddOns\\OmniView\\Media\\Dot.tga")
+        under:SetVertexColor(0.03,0.03,0.05,0.85)
+        under:SetPoint("TOPLEFT",-2,2); under:SetPoint("BOTTOMRIGHT",2,-2)
         input(point)
         point:SetScript("OnEnter",function(self)
             if GameTooltip then
@@ -611,24 +934,41 @@ function M.create(parent,t,menu,events,formatHeat)
             local r,g,b=ns.Theme.Color("accent")
             list[1]={paths=group.routes,color={r,g,b},alpha=1}
         end
-        for _,layer in ipairs(group.layers or {}) do list[#list+1]=layer end
+        if group.heat and #group.heat>0 or group.sources then
+            local look=rawget(root,"look") or {}
+            heatLayer={kind="cells",whole=true,heat=group.heat,sources=group.sources,cells=group.cells,bins=group.bins,mean=group.mean,max=group.heatMax,unit=group.unit,
+                layer={kind="cells"},alpha=1,form=look.form,ramp=look.heat or ns.WorkspaceHeat.PALETTES[1].colors}
+            list[#list+1]=heatLayer
+        end
+        local chosen=rawget(root,"look") or {}
+        local first=true
+        for _,layer in ipairs(group.layers or {}) do
+            list[#list+1]=layer
+            if layer.kind=="cells" then
+                -- the colours of the element are those of its first field of amounts
+                layer.ownRamp=layer.ownRamp or layer.ramp
+                layer.ramp=first and chosen.heat or layer.ownRamp
+                layer.form=chosen.form
+                first=false
+            end
+        end
+        if group.spots then list[#list+1]=group.spots; group.spots.color={ns.Theme.Color("accent")} end
+        root:paintDetail()
         if not drawer then
             if #list==0 then return end
             drawer=ns.WorkspaceMapDraw.create(map,viewport,root,t,formatHeat)
             root.drawer=drawer
         end
         drawer:draw(list,{width=width*zoom,height=height*zoom,vw=vw,vh=vh,left=offsetX,top=offsetY,keep=keep,dragging=dragging,
-            thick=M.routeThickness(vw,vh,map)})
-        declutter()
+            thick=M.routeThickness(vw,vh,map),clock=rawget(root,"clock")})
+        if not rawget(root,"clock") then declutter() end
+        if rawget(root,"onDrawn") then root.onDrawn() end
     end
     -- QA-079: what the colours of the grid mean. Same colours and scale as the cells.
-    local function heatColor(value,weight)
-        if value<0 then return 0.18,0.6,1,0.22+0.65*weight end
-        if value>0 then return 1,0.7-0.5*weight,0.12,0.22+0.65*weight end
-        return 0.7,0.7,0.7,0.3
-    end
+    local STEPS=24
     local function drawHeatLegend(group,w,h)
         local heat=group and group.heat
+        if group and group.sources then heat={}; for i,s in ipairs(group.sources) do heat[i]=s.cell end end
         if not heat or #heat==0 or w<110 or h<70 or group.heatMax<=0 then
             if heatLegend then heatLegend:Hide() end
             return
@@ -640,7 +980,7 @@ function M.create(parent,t,menu,events,formatHeat)
             heatLegend.bg=heatLegend:CreateTexture(nil,"BACKGROUND")
             heatLegend.bg:SetAllPoints(heatLegend)
             heatLegend.bg:SetColorTexture(0,0,0,0.6)
-            for i=1,8 do heatLegend[i]=heatLegend:CreateTexture(nil,"ARTWORK") end
+            for i=1,STEPS do heatLegend[i]=heatLegend:CreateTexture(nil,"ARTWORK") end
             heatLegend.text=ns.WorkspaceChrome.text(heatLegend,"meta","text")
             heatLegend.text:SetPoint("BOTTOMLEFT",heatLegend,"BOTTOMLEFT",5,3)
             heatLegend.text:SetWordWrap(false)
@@ -651,14 +991,16 @@ function M.create(parent,t,menu,events,formatHeat)
         heatLegend.text:SetText(t("HEAT_SCALE",text(low),text(high)))
         local width=math.min(w-8,math.max(96,(heatLegend.text.GetStringWidth and heatLegend.text:GetStringWidth() or 96)+10))
         heatLegend.text:SetWidth(width-10)
-        for i=1,8 do
+        local look=rawget(root,"look") or {}
+        local ramp=look.heat or ns.WorkspaceHeat.PALETTES[1].colors
+        for i=1,STEPS do
             -- evenly spaced amounts from the lowest to the highest cell
-            local value=low+(high-low)*(i-1)/7
+            local value=low+(high-low)*(i-1)/(STEPS-1)
             local tex=heatLegend[i]
             tex:ClearAllPoints()
-            tex:SetPoint("TOPLEFT",heatLegend,"TOPLEFT",5+(i-1)*(width-10)/8,-4)
-            tex:SetSize((width-10)/8,7)
-            tex:SetColorTexture(heatColor(value,math.sqrt(math.abs(value)/group.heatMax)))
+            tex:SetPoint("TOPLEFT",heatLegend,"TOPLEFT",5+(i-1)*(width-10)/STEPS,-4)
+            tex:SetSize((width-10)/STEPS+0.5,7)
+            tex:SetColorTexture(ns.WorkspaceHeat.color(value<0 and ns.WorkspaceHeat.COLD or ramp,ns.WorkspaceHeat.weight(value,group.heatMax)))
         end
         heatLegend:ClearAllPoints()
         heatLegend:SetPoint("BOTTOMLEFT",root,"BOTTOMLEFT",4,4)
@@ -678,6 +1020,33 @@ function M.create(parent,t,menu,events,formatHeat)
         end)
     end
     root.toggleLayer=toggleLayer
+    -- R4-254: what a companion of the map needs (UI/WorkspaceMapDeck.lua)
+    function root:geometry() return {width=(width or 0)*zoom,height=(height or 0)*zoom,vw=vw,vh=vh,left=offsetX,top=offsetY,zoom=zoom} end
+    function root:repaint() if width and self.maps and self.maps[self.index] then upright(function() drawLines() end) end end
+    -- brings a place of the map (0..1) into the middle; nothing is stored
+    function root:center(x,y)
+        if cut or dragX or not width then return end
+        upright(function() move(vw/2-x*width*zoom,vh/2-y*height*zoom,true) end)
+    end
+    -- another part of the map for a while, without keeping it: zoom and the place (0..1) in the middle
+    function root:aim(value,x,y)
+        if cut or dragX or not width then return end
+        upright(function()
+            zoom=math.max(root.minZoom(),math.min(root.maxZoom(),value))
+            paint()
+            move(vw/2-x*width*zoom,vh/2-y*height*zoom,true)
+        end)
+    end
+    -- the map glides after a place (0..1) while it is played back
+    function root:follow(x,y,dt)
+        if cut or dragX or not width then return end
+        local left,top=vw/2-x*width*zoom,vh/2-y*height*zoom
+        local f=dt and math.min(1,dt*3) or 1
+        local dx,dy=left-offsetX,top-offsetY
+        if math.abs(dx)<0.5 and math.abs(dy)<0.5 then return end
+        move(offsetX+dx*f,offsetY+dy*f)
+    end
+    root.canvas,root.viewport=map,viewport
     paint=function()
         local group=root.maps[root.index]
         local art=rawget(root,"art")
@@ -688,12 +1057,13 @@ function M.create(parent,t,menu,events,formatHeat)
         local tiles=art and not cut and art.tiles or {}
         for i,list in ipairs(tiles) do
             local tex=textures[i]
-            if not tex then tex=map:CreateTexture(nil,"ARTWORK"); textures[i]=tex end
+            if not tex then tex=map:CreateTexture(nil,"ARTWORK",nil,-8); textures[i]=tex end
             tex:ClearAllPoints()
             tex:SetPoint("TOPLEFT",map,"TOPLEFT",list.x*width,-list.y*height)
             tex:SetSize(list.w*width,list.h*height)
             tex:SetTexture(list.id)
             tex:SetTexCoord(0,list.u,0,list.v)
+            toned(tex)
             tex:Show()
         end
         for i=#tiles+1,#textures do textures[i]:Hide() end
@@ -704,11 +1074,11 @@ function M.create(parent,t,menu,events,formatHeat)
             tex:ClearAllPoints()
             tex:SetPoint("TOPLEFT",map,"TOPLEFT",list.x*width,-list.y*height)
             tex:SetSize(list.w*width,list.h*height)
-            tex:SetTexture(list.id)
-            tex:SetTexCoord(0,list.u,0,list.v)
-            local c=list.tint
-            tex:SetVertexColor(c and c[1] or 1,c and c[2] or 1,c and c[3] or 1,c and c[4] or 1)
-            tex:Show()
+            local found
+            if list.l then found=tex:SetTexture(list.id,nil,nil,"TRILINEAR") else tex:SetTexture(list.id) end
+            tex:SetTexCoord(list.l or 0,list.u,list.t or 0,list.v)
+            toned(tex,list.tint)
+            tex:SetShown(found~=false)      -- a file the game does not find would be a green square
         end
         for i=#fog+1,#explored do explored[i]:Hide() end
         -- R4-25: the cut as strips of about 2 px, each showing exactly its part of the map art
@@ -725,6 +1095,7 @@ function M.create(parent,t,menu,events,formatHeat)
                 tex:SetSize(math.max(0.01,piece.w*width),math.max(0.01,piece.h*height))
                 tex:SetTexture(piece.id)
                 tex:SetTexCoord(piece.l,piece.r,piece.t,piece.b)
+                toned(tex)
                 tex:Show()
             end
             for i=#list+1,#pool do pool[i]:Hide() end
@@ -744,22 +1115,7 @@ function M.create(parent,t,menu,events,formatHeat)
             if keep(p.x,p.y) then hit(dot,x,y,size,size); dot:Show() else dot:Hide() end
         end
         for i=#group.points+1,#markers do markers[i]:Hide() end
-        local heat=group.heat or {}
-        showHeatHover(#heat>0 or group.layers~=nil or group.routes~=nil and #group.routes>0)
-        for i,cell in ipairs(heat) do
-            local tile=heatTiles[i]
-            if not tile then
-                tile=map:CreateTexture(nil,"ARTWORK",nil,2)
-                heatTiles[i]=tile
-            end
-            local weight=group.heatMax>0 and math.sqrt(math.abs(cell.value)/group.heatMax) or 0
-            tile:ClearAllPoints()
-            tile:SetPoint("TOPLEFT",map,"TOPLEFT",cell.col*width/group.cells,-cell.row*height/group.cells)
-            tile:SetSize(width/group.cells,height/group.cells)
-            tile:SetColorTexture(heatColor(cell.value,weight))
-            tile:SetShown(keep((cell.col+0.5)/group.cells,(cell.row+0.5)/group.cells))
-        end
-        for i=#heat+1,#heatTiles do heatTiles[i]:Hide() end
+        showHeatHover(group.heat~=nil and #group.heat>0 or group.sources~=nil or group.layers~=nil or group.routes~=nil and #group.routes>0)
         drawLayer(group.layer,width,height)
         drawReadings(moneyLabels,group.coins,width,height,true)
         drawReadings(combatLabels,group.fights,width,height,false)
@@ -834,15 +1190,53 @@ function M.create(parent,t,menu,events,formatHeat)
         self.allMaps=groups
         local cutMap,cutShape
         if not events and rawget(self,"recut")~=item then cutMap,cutShape=M.cutOf(item) end
+        local W,Art=ns.WorkspaceWorldMap,ns.WorkspaceMapArt
+        local area=(rawget(self,"look") or {}).area
+        -- R4-257: with OpenMap every map is all of Azeroth, opened at its zone. Dungeons keep their own maps.
+        local free=not events and not cutMap and rawget(self,"recut")~=item and type(item)=="table" and Art.seamless()
+        self.picks=free or nil
+        local start,startKey
+        if free then
+            local first=groups[1]
+            local id=saved and saved.map or area~="world" and first and first.id or nil
+            if id and not W.rect(id) then free=false
+            elseif saved and saved.map==W.ID and saved.z then startKey="saved"
+            elseif saved and saved.zones then
+                startKey="zones "..table.concat(saved.zones,",")
+                for _,zone in ipairs(saved.zones) do
+                    local r=W.rect(zone)
+                    if r then
+                        start=start or {1,0,1,0}
+                        start={math.min(start[1],r[1]),math.max(start[2],r[2]),math.min(start[3],r[3]),math.max(start[4],r[4])}
+                    end
+                end
+            elseif id and id~=W.ID then startKey,start="zone "..id,W.rect(id)
+            else startKey="data" end
+        end
+        self.seam=free or false
+        if free then
+            groups={W.group(groups,saved and saved.zones)}
+            self.mapID=W.ID
+        end
         -- QA-140: a chosen map without data yet is shown empty instead of another one
-        if not cutMap and saved and type(saved.map)=="number" then
+        if not cutMap and not free and saved and type(saved.map)=="number" then
             local found=false
             for _,group in ipairs(groups) do if group.id==saved.map then found=true end end
+            if saved.map==ns.WorkspaceWorldMap.ID then found=true end
             if not found then
                 local list={{id=saved.map,points={},routes={}}}
                 for _,group in ipairs(groups) do list[#list+1]=group end
                 groups=list
             end
+        end
+        local world=not events and not free and W.group(groups,saved and saved.zones)
+        if world and (#world.members>0 or area=="world") then
+            -- last in the list: the zone the player is in stays the first map
+            local list={}
+            for _,group in ipairs(groups) do if group.id~=W.ID then list[#list+1]=group end end
+            list[#list+1]=world
+            groups=list
+            if area=="world" and not rawget(self,"mapID") then self.mapID=W.ID end
         end
         if cutMap then
             local own
@@ -855,19 +1249,21 @@ function M.create(parent,t,menu,events,formatHeat)
         for i,group in ipairs(groups) do if group.id==rawget(self,"mapID") then index=i; break end end
         local group=groups[index]
         if group.load then group:load() end
-        self.index,self.mapID=index,group.id
+        self.index,self.mapID,self.world=index,group.id,group.world
         local wasFill=fill
-        fill=not events and not cutMap and rawget(self,"recut")~=item and M.fitOf(item)=="fill"
-        local restore=changedItem or rawget(self,"artID")~=group.id or wasFill~=fill or cut~=cutShape
+        fill=not events and not cutMap and rawget(self,"recut")~=item and (free or M.fitOf(item)=="fill")
+        local artID=free and startKey or group.id
+        local restore=changedItem or rawget(self,"artID")~=artID or wasFill~=fill or cut~=cutShape
         if restore then
             zoom,offsetX,offsetY=1,0,0
             dragX=nil
+            if glide then self:endGlide() end
             viewport:SetScript("OnUpdate",nil)
         end
-        local newMap=rawget(self,"artID")~=group.id
+        local newMap=rawget(self,"artID")~=artID
         local now=GetTime and GetTime() or os.clock()
         if newMap or not rawget(self,"art") and now>=(rawget(self,"artRetryAt") or 0) then
-            self.artID=group.id
+            self.artID=artID
             self.art=M.tiles(C_Map,group.id)
             self.artRetryAt=now+2
             self.mapName=mapName(group.id,t)
@@ -875,15 +1271,19 @@ function M.create(parent,t,menu,events,formatHeat)
         end
         local art=rawget(self,"art")
         if art then
-            local own,seen=M.overlays(C_MapExplorationInfo,group.id,art),M.mirrored[group.id]
-            art.explored=seen and #seen>=#own and seen or own
+            if group.world then art.explored={}
+            else
+                local own,seen=M.overlays(C_MapExplorationInfo,group.id,art),M.mirrored[group.id]
+                art.explored=M.openTiles(group.id,art) or seen and #seen>=#own and seen or own
+            end
         end
         cut=art and cutShape or nil
         if cut then
             -- R4-25: only the outline, as large as the element allows, without header and zoom
             if cutter then cutter:Hide() end
             if reset then reset:Hide() end
-            selector:Hide(); name:Hide()
+            selector:Hide(); name:Hide(); paintRim(false)
+            if globe then globe:Hide() end
             self:layoutHeader(false,w)
             local x0,y0,x1,y1=F.bounds(cut)
             local bw,bh=(x1-x0)*art.ratio,y1-y0
@@ -901,20 +1301,39 @@ function M.create(parent,t,menu,events,formatHeat)
             self:Show()
             return true
         end
-        local showReset=reset and w>=115 and h>=55
+        local showReset=reset and w>=(free and 200 or 115) and h>=55
+        local resetWidth=32
         if reset then
             reset:SetShown(showReset and true or false); self.resetShown=showReset and true or nil
-            reset:ClearAllPoints(); reset:SetSize(32,20); reset:SetPoint("TOPRIGHT",root,"TOPRIGHT",0,0)
+            reset:SetLabel(free and t("MAP_OVERVIEW") or "1:1")
+            resetWidth=free and math.ceil(ns.WorkspaceRoom.width(reset.label))+16 or 32
+            reset:ClearAllPoints(); reset:SetSize(resetWidth,20); reset:SetPoint("TOPRIGHT",root,"TOPRIGHT",0,0)
         end
-        local headerWidth=w-(showReset and 38 or 0)
+        local hasWorld
+        for _,g in ipairs(groups) do hasWorld=hasWorld or g.world and #groups>1 end
+        local showGlobe=globe and showReset and hasWorld and not self.picks and w>=230 and stands("mapReset")
+        if globe then
+            globe:SetShown(showGlobe and true or false)
+            globe:ClearAllPoints(); globe:SetPoint("TOPRIGHT",root,"TOPRIGHT",-36,0)
+            globe:SetLabel(t(group.world and "MAP_GLOBE_BACK" or "MAP_GLOBE"))
+        end
+        if globe and globe.SetFrameLevel and viewport.GetFrameLevel then globe:SetFrameLevel(viewport:GetFrameLevel()+7) end
+        local lead=rawget(self,"lead") or 0
+        local headerWidth=w-lead-(showReset and resetWidth+6 or 0)-(showGlobe and 64 or 0)
         name:ClearAllPoints()
-        name:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
+        name:SetPoint("TOPLEFT",root,"TOPLEFT",lead,0)
         name:SetWidth(headerWidth)
-        if #groups>1 and w>=60 and h>=55 then
-            selector:ClearAllPoints(); selector:SetPoint("TOPLEFT",root,"TOPLEFT",0,0)
-            selector:SetSize(math.min(180,headerWidth),20)
+        if (#groups>1 or self.picks) and w>=60 and h>=55 then
             self.nameLine="selector"
-            selector:SetLabel(t("MAP_CYCLE",self.mapName))
+            local label=self.mapName
+            local zones=free and saved and saved.zones
+            if free then label=zones and (#zones==1 and mapName(zones[1],t) or t("MAP_ZONES_N",#zones)) or t("MAP_ALL_ZONES") end
+            selector:SetLabel(t("MAP_CYCLE",label))
+            -- the button is as wide as its name, nothing is cut off
+            local wide=math.ceil(ns.WorkspaceRoom.width(selector.label))+20
+            if wide>headerWidth then selector:SetLabel(label) end
+            selector:ClearAllPoints(); selector:SetPoint("TOPLEFT",root,"TOPLEFT",lead,0)
+            selector:SetSize(math.max(60,math.min(wide,headerWidth)),20)
             selector:Show()
             name:Hide()
         elseif #groups==1 and h>=55 then
@@ -944,10 +1363,36 @@ function M.create(parent,t,menu,events,formatHeat)
         end
         self:layoutHeader(fill,w)
         local saved=M.viewOf(item)
-        if restore and fill and saved and saved.map==group.id then
-            zoom=math.max(1,math.min(4,tonumber(saved.z) or 1))
+        if restore and free and startKey~="saved" then
+            -- the chosen zones, the zone of the player or everything there is to see
+            local r,part=start,0.96
+            if not r then
+                local ax,bx,ay,by=M.extent(group)
+                if ax then r,part={ax,bx,ay,by},0.72 else local here=M.playerMap(); r=here and W.rect(here) or {0,1,0,1} end
+            end
+            local old=saved and saved.map~=W.ID and saved.z and start
+            if old then
+                -- a part of a single zone kept from before: the same part on the map of Azeroth
+                local own=math.max(w,h*1.5)*saved.z
+                local wide=(start[2]-start[1])*vw/own
+                r={start[1]+(saved.x or 0)*(start[2]-start[1]),0,start[3]+(saved.y or 0)*(start[4]-start[3]),0}
+                r[2],r[4]=r[1]+wide,r[3]+wide*(vh/vw)*(width/height); part=1
+            end
+            local wide,tall=math.max(r[2]-r[1],0.012)*width,math.max(r[4]-r[3],0.012)*height
+            zoom=math.max(1,math.min(self.maxZoom(),math.min(vw*part/wide,vh*part/tall)))
+            paint()
+            move(vw/2-(r[1]+r[2])/2*width*zoom,vh/2-(r[3]+r[4])/2*height*zoom,true)
+        elseif restore and fill and saved and saved.map==group.id then
+            zoom=math.max(self.minZoom(),math.min(self.maxZoom(),tonumber(saved.z) or 1))
             paint()
             move(-(tonumber(saved.x) or 0)*width*zoom,-(tonumber(saved.y) or 0)*height*zoom,true)
+        elseif restore and fill and art and not events and M.extent(group) then
+            -- R4-250: a map opens where something is, not on the empty sea around it
+            local ax,bx,ay,by=M.extent(group)
+            local wide,tall=math.max(bx-ax,0.02)*width,math.max(by-ay,0.02)*height
+            zoom=math.max(1,math.min(group.world and 14 or 3,vw*0.72/wide,vh*0.72/tall))
+            paint()
+            move(vw/2-(ax+bx)/2*width*zoom,vh/2-(ay+by)/2*height*zoom,true)
         else
             paint()
             -- owner 13.12.2026: the part in the middle stays in the middle when the element changes its
@@ -960,6 +1405,7 @@ function M.create(parent,t,menu,events,formatHeat)
             move(left,top,true)
         end
         drawHeatLegend(group,w,h)
+        paintRim(vw>=80 and vh>=60)
         if drawer then
             if group.layers then drawer:legend(group.layers,w,h,23,toggleLayer) else drawer:hideLegend() end
         end
@@ -1026,8 +1472,21 @@ function M.create(parent,t,menu,events,formatHeat)
                     outline[#outline+1]=math.max(0,math.min(1,(points[i]-offsetX)/(width*zoom)))
                     outline[#outline+1]=math.max(0,math.min(1,(points[i+1]-offsetY)/(height*zoom)))
                 end
+                -- on the map of Azeroth the outline belongs to the zone in its middle
+                if root.world then
+                    local cx,cy=0,0
+                    for i=1,#outline,2 do cx,cy=cx+outline[i],cy+outline[i+1] end
+                    local zone,_,_,r=ns.WorkspaceMapArt.zoneAt(cx*2/#outline,cy*2/#outline)
+                    if zone then
+                        id=zone
+                        for i=1,#outline,2 do
+                            outline[i]=math.max(0,math.min(1,(outline[i]-r[1])/(r[2]-r[1])))
+                            outline[i+1]=math.max(0,math.min(1,(outline[i+1]-r[3])/(r[4]-r[3])))
+                        end
+                    end
+                end
                 valid=F.valid(F.simplify(outline))
-                if valid and F.area(valid)*width*zoom*height*zoom<400 then valid=nil end
+                if valid and id==rawget(root,"mapID") and F.area(valid)*width*zoom*height*zoom<400 then valid=nil end
             end
             local ended=rawget(root,"cutEnded"); if ended then ended() end
             if valid then done(id,valid) end
@@ -1056,6 +1515,7 @@ function M.create(parent,t,menu,events,formatHeat)
             local clock=type(debugprofilestop)=="function" and debugprofilestop
             local stop
             local mapID=rawget(root,"mapID")
+            if root.world then local zone,zx,zy=ns.WorkspaceMapArt.zoneAt(x,y); if zone then mapID,x,y=zone,zx,zy end end
             local work=coroutine.create(function()
                 return M.areaOutline(mapID,x,y,function() if clock and clock()>=stop then coroutine.yield() end end)
             end)
@@ -1079,7 +1539,12 @@ function M.create(parent,t,menu,events,formatHeat)
                 if elapsed<0.1 then return end
                 elapsed=0
                 local x,y=cursor()
-                local name=inside(x,y) and M.areaAt(rawget(root,"mapID"),place(x,y)) or nil
+                local name
+                if inside(x,y) then
+                    local id,px,py=rawget(root,"mapID"),place(x,y)
+                    if root.world then local zone,zx,zy=ns.WorkspaceMapArt.zoneAt(px,py); if zone then id,px,py=zone,zx,zy end end
+                    name=M.areaAt(id,px,py)
+                end
                 if name~=shown then shown=name; cutter.hint:SetText(name and t("MAP_AREA_TAKE",name) or t("MAP_AREA_HINT")) end
             end
             cutter:SetScript("OnUpdate",cutter.look)
@@ -1089,7 +1554,7 @@ function M.create(parent,t,menu,events,formatHeat)
         cutter:SetScript("OnMouseWheel",function(_,delta)
             if #points>0 or cutter.tracing then return end
             local x,y=cursor()
-            if inside(x,y) then applyZoom(math.max(1,math.min(4,zoom*2^(delta/2))),x,y) end
+            if inside(x,y) then applyZoom(math.max(root.minZoom(),math.min(root.maxZoom(),zoom*2^(delta/2))),x,y) end
         end)
         cutter:SetScript("OnMouseDown",function(_,button)
             if button~="LeftButton" then finish(false); return end

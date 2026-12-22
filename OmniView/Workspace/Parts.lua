@@ -334,7 +334,7 @@ function P.arrowIndex(id) return type(id)=="string" and tonumber(id:match("^a(%d
 local function defParts(def) return type(def)=="table" and type(def.parts)=="table" and def.parts or nil end
 -- Background artwork follows the canvas. Each independent shape or functional piece
 -- has a placement in item.parts.pieces[index], per mille of the element.
-P.PIECES={text=true,value=true,chart=true,checklist=true,table=true,sheet=true,control=true,model=true}
+P.PIECES={icon=true,live=true,stack=true,text=true,value=true,chart=true,checklist=true,table=true,sheet=true,control=true,model=true,map=true}
 function P.pieceIndex(id) return type(id)=="string" and tonumber(id:match("^p(%d+)$")) or nil end
 function P.editablePiece(piece)
     return P.PIECES[piece.type] or piece.type=="shape" and (piece.role=="shape" or piece.role=="decoration")
@@ -346,6 +346,7 @@ local function ensurePieces(parts,def)
     for i,piece in ipairs(items) do
         if P.editablePiece(piece) and type(parts.pieces[i])~="table" then
             parts.pieces[i]=ns.WorkspaceCanvas.pieceRect(piece)
+            parts.pieces[i].follow=piece.fit
         end
     end
 end
@@ -358,7 +359,14 @@ local function resolvePieces(out,item,def,w,h)
     for i,piece in ipairs(items) do
         if P.editablePiece(piece) then
             local r=type(own[i])=="table" and own[i] or ns.WorkspaceCanvas.pieceRect(piece)
-            local x,y,bw,bh=P.toPixels(r,w,h)
+            -- untouched pieces of a picture keep its form (fit); a moved one stands where the player put it
+            local ox,oy,W,H=0,0,w,h
+            if piece.fit and (type(own[i])~="table" or own[i].follow) then
+                ox,oy,W,H=ns.WorkspaceCanvas.box(piece,w,h)
+                if r==own[i] then local c=ns.WorkspaceCanvas.pieceRect(piece); r=setmetatable({x=c.x,y=c.y,w=c.w,h=c.h},{__index=own[i]}) end
+            end
+            local x,y,bw,bh=P.toPixels(r,W,H)
+            x,y=x+ox,y+oy
             out.pieces[i]={x=x,y=y,w=bw,h=bh,align=r.align,color=r.color,bg=r.bg,bgHidden=r.bgHidden,hide=r.hide==true or r.deleted==true,type=piece.type,z=r.z,fontSize=r.fontSize}
         end
     end
@@ -598,6 +606,7 @@ function P.set(item,kind,cw,ch,id,x,y,w,h,def)
     m.w=clamp(m.w,1,P.UNIT); m.h=clamp(m.h,1,P.UNIT)
     m.x=clamp(m.x,0,P.UNIT-m.w); m.y=clamp(m.y,0,P.UNIT-m.h)
     target.x,target.y,target.w,target.h=m.x,m.y,m.w,m.h
+    if P.pieceIndex(id) then target.follow=nil end
     return true
 end
 function P.setHidden(item,kind,cw,ch,id,hide,def)
@@ -944,7 +953,7 @@ function P.validate(parts)
         for i,r in pairs(parts.pieces) do
             -- Sparse indices (background shapes have no rectangles) are JSON object keys.
             local n=tonumber(i)
-            if n and n>=1 and n<=ns.WorkspaceCanvas.MAX_ITEMS and n%1==0 then out.pieces[n]=rect(r) end
+            if n and n>=1 and n<=ns.WorkspaceCanvas.MAX_ITEMS and n%1==0 then out.pieces[n]=rect(r,r.follow and true) end
         end
     end
     if type(parts.bgAlpha)=="number" and parts.bgAlpha>=20 and parts.bgAlpha<100 and parts.bgAlpha%1==0 then out.bgAlpha=parts.bgAlpha end

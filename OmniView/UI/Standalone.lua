@@ -374,7 +374,8 @@ function S.OpenStarterWorkspaces(kind,firstSetup)
     for _,entry in ipairs(visible) do
         if entry.ws.starter then existing[entry.ws.starter]=entry.ws end
     end
-    local starters=selected and {selected} or Spec.STARTERS
+    local starters={selected}
+    if not selected then for _,st in ipairs(Spec.STARTERS) do if st.first then starters[#starters+1]=st end end end
     local spare=firstSetup and untouchedWorkspace()
     local needed=0
     for _,starter in ipairs(starters) do if not existing[starter.id] then needed=needed+1 end end
@@ -399,8 +400,14 @@ function S.OpenNewWorkspaceMenu(anchor)
     local full=not S.workspaceRoom()
     local entries={{T("WS_NEW_EMPTY"),function() S.NewWorkspace() end,not full}}
     local lang=ns.Locale.lang and ns.Locale.lang() or "de"
-    for _,st in ipairs(Spec and Spec.STARTERS or {}) do
-        entries[#entries+1]={T("WS_NEW_STARTER",lang=="en" and st.en or st.de),function() S.NewWorkspace(st.id) end,not full}
+    -- R4-247: one list in groups, what shows something at once on top
+    for _,group in ipairs(Spec and Spec.STARTER_GROUPS or {}) do
+        entries[#entries+1]={lang=="en" and group[3] or group[2],head=true,tip=group[4][lang=="en" and 2 or 1]}
+        for _,st in ipairs(Spec.STARTERS) do
+            if st.group==group[1] then
+                entries[#entries+1]={lang=="en" and st.en or st.de,function() S.NewWorkspace(st.id) end,not full,symbol=st.icon,tip=st.about[lang=="en" and 2 or 1]}
+            end
+        end
     end
     return S.BoardPopup(anchor or S.header.add,entries)
 end
@@ -648,6 +655,7 @@ function S.Show(id)
     if not S.frame then build() end
     S.frame:Show()
     if type(OmniViewDB)=="table" and type(time)=="function" then OmniViewDB.windowSeen=time() end -- see P.startEarly
+    if ns.WorkspaceProvider and ns.WorkspaceProvider.nameSources then ns.WorkspaceProvider.nameSources() end
     S.Select(id or S.active or "workspace")
     -- R4-80: the first setup comes once, the first time the window opens
     local setup=ns.UI.Setup

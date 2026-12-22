@@ -147,6 +147,19 @@ local function measureRegion(state,region,clip,scale)
     end
     if kind~="Texture" and kind~="FontString" and kind~="MaskTexture" then return end
     if (num(region:GetNumPoints()) or 0)==0 then return end
+    local quad=rawget(region,"quad")
+    if quad then
+        -- R4-236: a piece with four free corners (bands of a flow chart) turns by its corners
+        if not region:IsShown() then return end
+        local px,py=rectOf(state,region:GetParent(),scale)
+        if not px then state.waiting=true; return end
+        local out={}
+        for i,c in ipairs({{1,2},{1,3},{4,5},{4,6}}) do out[i]={px+quad[c[1]]*scale,py+quad[c[2]]*scale} end
+        local outside=clip and (max(out[1][1],out[3][1])<clip[1] or min(out[1][1],out[3][1])>clip[3]
+            or max(out[2][2],out[4][2])<clip[2] or min(out[1][2],out[3][2])>clip[4])
+        state.list[#state.list+1]={region=region,quad=out,outside=outside,scale=scale}
+        return
+    end
     local x,y,w,h=rectOf(state,region,scale)
     if not x then state.waiting=state.waiting or region:IsShown()==true; return end
     local entry={region=region,points=points(region),scale=scale,base=num(region.GetRotation and region:GetRotation()) or 0}
@@ -224,6 +237,10 @@ function T.apply(card,degrees,skip)
                 e.line:SetStartPoint("TOPLEFT",card,x1/s,-y1/s)
                 e.line:SetEndPoint("TOPLEFT",card,x2/s,-y2/s)
             else e.alpha=e.line:GetAlpha(); e.line:SetAlpha(0) end
+        elseif e.quad and not e.outside then
+            local c={}
+            for i,p in ipairs(e.quad) do local x,y=around(state,p[1],p[2]); c[2*i-1],c[2*i]=x/s,y/s end
+            ns.Shapes.corners(e.region,card,unpack(c,1,8))
         elseif e.x then
             local region=e.region
             local side,part="CENTER",0
@@ -250,6 +267,9 @@ function T.upright(card)
         if e.line then
             e.line:SetStartPoint(unpack(e.from,1,4)); e.line:SetEndPoint(unpack(e.to,1,4))
             if e.alpha then e.line:SetAlpha(e.alpha) end
+        elseif e.quad then
+            if e.alpha then e.region:SetAlpha(e.alpha) end
+            ns.Shapes.place(e.region)
         else
             local region=e.region
             if e.alpha then region:SetAlpha(e.alpha) end

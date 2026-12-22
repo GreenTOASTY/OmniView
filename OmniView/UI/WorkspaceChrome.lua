@@ -10,6 +10,12 @@ local FLAT="Interface\\Buttons\\WHITE8x8"
 -- for headings and values.
 C.FONT_TEXT="Fonts\\ARIALN.TTF"
 C.FONT_HEAD="Fonts\\FRIZQT__.TTF"
+-- R4-239: the four fonts of the client itself, for texts and numbers on a free surface
+C.FONTS={text=C.FONT_TEXT,head=C.FONT_HEAD,quest="Fonts\\MORPHEUS.TTF",fight="Fonts\\SKURRI.TTF"}
+function C.setFont(fs,font,size,flags)
+    -- a client without this font keeps the normal one
+    if fs:SetFont(C.FONTS[font] or C.FONT_TEXT,size,flags or "")==false then fs:SetFont(C.FONT_TEXT,size,flags or "") end
+end
 local SPEC={brand={"HEAD",20},h1={"HEAD",19},value={"HEAD",24},valueSmall={"HEAD",15},
     title={"TEXT",13},body={"TEXT",13},small={"TEXT",12},meta={"TEXT",11},eyebrow={"TEXT",10},rail={"TEXT",10}}
 local FALLBACK={brand="GameFontNormalLarge",h1="GameFontNormalLarge",value="GameFontNormalHuge",

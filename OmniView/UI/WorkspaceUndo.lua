@@ -22,7 +22,7 @@ for lang,list in pairs({
 local QUIET={
     root={active=true,next=true,nextUid=true,look=true},
     workspace={page=true,range=true,scope=true,scopeActor=true,where=true,select=true,controls=true},
-    item={uid=true,canvasState=true},
+    item={uid=true,canvasState=true,sortBy=true},
     hud={controls=true},
 }
 -- what lies below a key of a table of this kind

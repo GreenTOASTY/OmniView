@@ -252,17 +252,50 @@ local broken={}      -- old API that failed without arguments: skipped for the r
 -- start and packed again at logout. As a table every name and fingerprint was a constant of its own, and the
 -- game loads at most 262,143 of them per file (thousands of seen IDs would have come close).
 S.MEMORY_MAX=150000  -- entries kept; beyond this ID answers are not remembered (asked again next session)
+-- R4-224 (22.12.2026): 82,000 names and fingerprints took 14 MB, seen by no measurement: once as packed text and once
+-- as a table of texts. The packed text is let go once it is unpacked (a crash writes no file, so the old one stays on
+-- the disk), a fingerprint is one number (length * 2^32 + hash) and "<query>{<ID>}" is kept as query -> ID -> number.
+local BIG=4294967296
+local function markText(key)
+    if type(key)~="number" then return key end
+    local n=math.floor(key/BIG)
+    return string.format("%.0f:%.0f",n,key-n*BIG)
+end
+S.markText=markText
+local byId=setmetatable({},{__mode="k"})     -- answers table -> query -> ID -> fingerprint
+local ANSWERS={
+    __index=function(t,name)
+        local base,id=name:match("^([^{]+){(%d+)}$")
+        local list=base and byId[t][base]
+        return list and list[tonumber(id)] or nil
+    end,
+    __newindex=function(t,name,key)
+        local base,id=name:match("^([^{]+){(%d+)}$")
+        if not base then rawset(t,name,key); return end
+        local list=byId[t][base]
+        if not list then list={}; byId[t][base]=list end
+        list[tonumber(id)]=key
+    end,
+}
+local function answers()
+    local t={}
+    byId[t]={}
+    return setmetatable(t,ANSWERS)
+end
 local memoryTable
 local function memory()
-    if type(OmniViewDBChar)~="table" then memoryTable=nil; return {} end
+    if type(OmniViewDBChar)~="table" then memoryTable=nil; return answers() end
     if memoryTable and S.packMemory then S.packMemory() end  -- a new session within the same login
     local build=tostring((select(2,read(GetBuildInfo))))
     local m=OmniViewDBChar.stateMemory
-    local keys={}
+    local keys=answers()
     if type(m)=="table" and m.v==2 and m.build==build and type(m.packed)=="string" then
-        for name,key in m.packed:gmatch("([^\31\30]+)\31([^\31\30]+)") do keys[name]=key end
+        for name,key in m.packed:gmatch("([^\31\30]+)\31([^\31\30]+)") do
+            local n,h=key:match("^(%d+):(%d+)$")
+            keys[name]=n and #n<=6 and tonumber(n)*BIG+tonumber(h) or key
+        end
     end
-    OmniViewDBChar.stateMemory={v=2,build=build,packed=type(m)=="table" and m.v==2 and m.build==build and m.packed or ""}
+    OmniViewDBChar.stateMemory={v=2,build=build}       -- packed again by packMemory
     memoryTable=keys
     return keys
 end
@@ -270,16 +303,13 @@ S.memory=memory
 function S.packMemory()
     local m=type(OmniViewDBChar)=="table" and OmniViewDBChar.stateMemory
     if type(m)~="table" or type(memoryTable)~="table" then return end
-    local parts,n,ids={},0,{}
-    for name,key in pairs(memoryTable) do
-        if type(name)=="string" and type(key)=="string" then
-            if name:find("{",1,true) then ids[#ids+1]=name
-            else n=n+1; parts[n]=name.."\31"..key end
+    local parts,n={},0
+    for name,key in pairs(memoryTable) do n=n+1; parts[n]=name.."\31"..markText(key) end
+    for base,list in pairs(byId[memoryTable]) do
+        for id,key in pairs(list) do
+            if n>=S.MEMORY_MAX then break end
+            n=n+1; parts[n]=base..string.format("{%.0f}",id).."\31"..markText(key)
         end
-    end
-    for _,name in ipairs(ids) do
-        if n>=S.MEMORY_MAX then break end
-        n=n+1; parts[n]=name.."\31"..memoryTable[name]
     end
     m.packed=table.concat(parts,"\30")
     m.keys=nil
@@ -288,7 +318,7 @@ end
 -- between its parts like everything else in a pass. Short answers ("<nil>", "false", …) come from a list.
 local byte=string.byte
 local short,shortCount={},0
-local function fingerprint(text)
+local function mark(text)
     local known=short[text]
     if known then return known end
     local h,n=5381,#text
@@ -301,13 +331,14 @@ local function fingerprint(text)
         if i%4096==1 and pause then pause() end
     end
     for j=stop+1,n do h=(h*33+byte(text,j))%4294967296 end
-    local key=n..":"..string.format("%.0f",h)
+    local key=n<1000000 and n*BIG+h or n..":"..string.format("%.0f",h)
     if n<=32 then
         if shortCount>=4000 then short,shortCount={},0 end
         short[text]=key; shortCount=shortCount+1
     end
     return key
 end
+local function fingerprint(text) return markText(mark(text)) end
 S.fingerprint=fingerprint
 -- a second hash with other constants, only to confirm a "same:" reference
 function S.fingerprint2(text)
@@ -349,10 +380,33 @@ if ns.MeterFormat then ns.MeterFormat.breathe=pause end
 -- asked again only after REST_SECONDS while its answer stays the same; a changed answer ends the rest.
 S.SLOW_MS,S.REST_MS,S.REST_SECONDS=1,4,300
 local slowAt,changedAt,slowOnce={},{},{}
+-- 22.12.2026: what each query costs over a session (calls, time inside the client, whole time), so the next saving
+-- starts at the dearest one instead of at a guess. One line in the diagnostic log (S.profile).
+local costs={}
+local function costOf(name)
+    local c=costs[name]
+    if not c then c={calls=0,client=0,all=0}; costs[name]=c end
+    return c
+end
+function S.profile(top)
+    local list,calls,client,all={},0,0,0
+    for name,c in pairs(costs) do
+        list[#list+1]=name; calls,client,all=calls+c.calls,client+c.client,all+c.all
+    end
+    table.sort(list,function(a,b) if costs[a].all~=costs[b].all then return costs[a].all>costs[b].all end return a<b end)
+    local parts={}
+    for i=1,math.min(#list,top or 25) do
+        local c=costs[list[i]]
+        parts[i]=string.format("%s %.0f/%.0f/%d",list[i],c.all,c.client,c.calls)
+    end
+    return string.format("queries passes=%d calls=%d ms=%.0f client=%.0f | %s",S.passes or 0,calls,all,client,table.concat(parts,", "))
+end
 local function timed(start)
     local now=E.read(debugprofilestop)
     if type(now)~="number" or not current then return end
     local ms=now-start
+    local c=costOf(current)
+    c.calls,c.client=c.calls+1,c.client+ms
     if ms>=S.SLOW_MS and E.tally then E.tally("query:"..current,math.floor(ms*1000)) end
     -- the game's memory cleaning can fall into any question: only one that is slow twice running rests
     if ms<S.REST_MS then slowOnce[current]=nil
@@ -372,6 +426,7 @@ S.KEEP_CHECK=20
 S.KEEP_BYTES=1000000 -- text length of all kept answers together
 S.KEEP_MAX=60000     -- … and of one
 local kept,keptBytes={},0
+local anchors={}     -- running numbers (see S.CLOCKS)
 local function equal(a,b,depth)
     if E.restricted and (E.restricted(a) or E.restricted(b)) then return false end
     local t=type(a)
@@ -410,7 +465,7 @@ local function keep(name,key,any,n,values,size)
     kept[name]={key=key,any=any,n=n,size=size,values=values,left=S.KEEP_CHECK}
     keptBytes=keptBytes+size
 end
-local function forget() kept,keptBytes={},0 end
+local function forget() kept,keptBytes,anchors={},0,{} end
 -- The damage meter counts how often an answer stayed the same, and what is asked once per session never repeats.
 local repeats={}
 local function repeated(name)
@@ -422,17 +477,95 @@ local function repeated(name)
     end
     return yes and not name:find("{",1,true)
 end
+-- 22.12.2026 (owner: leave out what can be worked out exactly): some answers contain a clock that only runs on, e.g.
+-- "fulfilled 8262 seconds ago" of every criterion of an achievement. Each look was a changed answer: 84,000 of 121,000
+-- recorded changes in a day. Such a number is written as the moment it counts from or to: "\5u<moment>" is
+-- time of the row - moment, "\5d<moment>" is moment - time of the row; U and D the same in thousandths. The readers
+-- (Provider.lua, tools/journal_source_views.py) put the number of the client back. A number that stands still or
+-- jumps is a change as before. Positions of the answer, or the name of a field inside a table.
+S.CLOCKS={GetAchievementCriteriaInfo={[13]="u"},GetAchievementCriteriaInfoByID={[13]="u"},
+    GetWorldPVPQueueStatus={[4]="D",[6]="U"},["C_LootHistory.GetLootHistoryTime"]={[1]="U"},
+    ["C_PvP.GetAvailableBrawlInfo"]={field="timeLeftUntilNextChange",way="d"}}
+local function moments(v,now,way)
+    if way=="u" then return now-v,2 elseif way=="d" then return now+v,2
+    elseif way=="U" then return now*1000-v,2500 end
+    return now*1000+v,2500
+end
+-- the same answer as last time, its clocks only ran on (no text is put together for that)
+local function onlyRan(before,values,n,rule)
+    local now
+    for i=1,n do
+        local v,a=values[i],before.clocks[i]
+        if a then
+            now=now or int(read(time))
+            if type(v)~="number" or v<=0 or not now or a.still or a.v==v and now-a.now>=3 then return false end
+            local at,slack=moments(v,now,rule[i])
+            if math.abs(at-a.at)>slack then return false end
+        elseif not equal(before.values[i],v,1) then return false end
+    end
+    for i,a in pairs(before.clocks) do a.v,a.now=values[i],now end
+    return true
+end
+local function moment(id,text,way,whole)
+    local v=tonumber(text)
+    local now=int(read(time))
+    if not v or not now or v<=0 or v%1~=0 then anchors[id]=nil; return text end
+    local at,slack=moments(v,now,way)
+    local a=anchors[id]
+    if not a then
+        a={at=at}
+        anchors[id]=a
+        -- the first look of a session: a second more or less is the same moment as last time
+        if whole and slack==2 then
+            for _,d in ipairs({0,-1,1}) do if whole("\5"..way..string.format("%.0f",at+d)) then a.at=at+d; break end end
+        end
+    elseif a.v==v and now-a.now>=3 then a.still=true; return text
+    elseif a.still and a.v==v then return text
+    elseif math.abs(at-a.at)>slack then a.at,a.still=at,nil end
+    a.v,a.now=v,now
+    return "\5"..way..string.format("%.0f",a.at)
+end
+local function steady(name,rule,out)
+    if rule.field then
+        for i=1,#out do
+            out[i]=out[i]:gsub("("..rule.field.."=)(%d+)",function(key,text) return key..moment(name,text,rule.way) end)
+        end
+        return
+    end
+    for i,way in pairs(rule) do
+        if out[i] then
+            local plain=out[i]
+            out[i]=moment(name.."#"..i,plain,way,function(text)
+                out[i]=text
+                local same=last[name]==mark(table.concat(out,"\31"))
+                out[i]=plain
+                return same
+            end)
+        end
+    end
+end
+-- The numbers of the client again, for a row of the time at.
+function S.unclock(text,at)
+    if type(text)~="string" or not text:find("\5",1,true) then return text end
+    return (text:gsub("\5([udUD])(%d+)",function(way,m)
+        m=tonumber(m)
+        local scale=(way=="u" or way=="d") and 1 or 1000
+        local v=(way=="u" or way=="U") and at*scale-m or m-at*scale
+        return string.format("%.0f",math.max(0,v))
+    end))
+end
 local function taken(name,start,ok,...)
     S.inCall=false
     if start then timed(start) end
     if not ok then ended(1); return false end
     local n=select("#",...)
     local again=repeated(name)
-    if n==1 and again then
+    local clock=current and S.CLOCKS[current]
+    if n==1 and again and not clock then
         local v=...
         if E.restricted and E.restricted(v) then ended(2); return false end
         if type(v)~="table" then
-            local key=fingerprint(scalar(v))
+            local key=mark(scalar(v))
             if last[name]==key then
                 local any=not emptyLike(v)
                 ended(any and 4 or 3)
@@ -448,7 +581,8 @@ local function taken(name,start,ok,...)
     if before then before.left=before.left-1 end
     if before and before.left>0 and before.n==n and last[name]==before.key then
         local same=true
-        for i=1,n do if not equal(before.values[i],values[i],1) then same=false; break end end
+        if clock then same=before.clocks and onlyRan(before,values,n,clock) or false
+        else for i=1,n do if not equal(before.values[i],values[i],1) then same=false; break end end end
         if same then
             ended(before.any and 4 or 3)
             return true,before.any,before.key,nil,n
@@ -459,12 +593,18 @@ local function taken(name,start,ok,...)
     ended(any and 4 or 3)
     local out={}
     for i=1,n do out[i]=flat(values[i]) end
+    if clock then steady(name,clock,out) end
     local text=table.concat(out,"\31")
-    local key=fingerprint(text)
-    if again then
-        local tables=false
-        for i=1,n do if type(values[i])=="table" then tables=true; break end end
-        if tables then keep(name,key,any,n,values,#text) end
+    local key=mark(text)
+    if again and not (clock and clock.field) then
+        -- 22.12.2026: several plain values as well (before: only tables), so nothing is put together to see "unchanged"
+        local tables=n>1
+        if type(values[1])=="table" then tables=true end
+        if tables or clock then keep(name,key,any,n,values,#text) end
+        if clock and kept[name] then
+            kept[name].clocks={}
+            for i in pairs(clock) do kept[name].clocks[i]=anchors[name.."#"..i] end
+        end
     end
     if current and S.ASSETS[current] then
         for i=1,n do if #out[i]>200 then out[i]="{bytes="..#out[i]..",fingerprint="..fingerprint(out[i]).."}" end end
@@ -570,7 +710,8 @@ function writeMeter(name,out,reason,last)
     local seq,problem=J:Emit("combat.damagemeter@2",f,now)
     if not seq then return problem=="recording-off" end
     for i,key in ipairs(f.keys or {}) do
-        if key:sub(1,1)~=F.POINT and not meter.keys[key] then meter.keys[key]={seq,i} end
+        local kind=key:sub(1,1)
+        if kind~=F.POINT and kind~=F.REST and not meter.keys[key] then meter.keys[key]={seq,i} end
     end
     row={seq=seq,state=s,content=content}
     meter.rows[name]=row
@@ -604,7 +745,7 @@ end
 -- false: the answer has to be written as a row of its own (state.raw)
 local function collect(kind,name,out,n,reason)
     local flag=FLAGS[reason]
-    local base,arg=name:match("^([^%[{(]+)([%[{(][%w,%-]*[%]})])$")
+    local base,arg=name:match("^([^%[{(]+)([%[{(][^;%[%]{}()\30\31]*[%]})])$")
     if not base then base,arg=name,"" end
     if not flag or n~=#out or (arg=="" and name:find("[%[{(]")) then return false end
     local text=#out>0 and table.concat(out,"\31") or ""
@@ -1306,7 +1447,9 @@ function S.resume(entry)
         worker=worker or coroutine.create(work)
         passCo=worker
     end
+    local begin=clockFn and clockFn()
     local ok,err=coroutine.resume(passCo,entry)
+    if begin and name then local c=costOf(name); c.all=c.all+clockFn()-begin end
     if ok and err~=DONE then return false end
     passCo=nil
     if not ok then
@@ -1368,6 +1511,8 @@ function S.step(count,now)
     if not cursor then
         if passStart and now-passStart<S.PASS_SECONDS then return end
         cursor,passStart=1,now
+        S.passes=(S.passes or 0)+1
+        if S.passes==6 and ns.Diag then ns.Diag.info("query","%s",S.profile()) end
     end
     local clock=not count and type(debugprofilestop)=="function" and debugprofilestop
     local begin=clock and clock()
@@ -1426,6 +1571,7 @@ S.reset=function()
     S.flush("reset")
     last=memory()
     for k in pairs(last) do last[k]=nil end
+    if byId[last] then byId[last]={} end
     sameAs,sameStore,sameSegment={},nil,nil
     meterReset()
     S.dm,S.dmAsked,S.dmListed,S.dmDone={},{},{},{}
@@ -1501,7 +1647,7 @@ function S.census()
     values[#values+1]="missing:"
     chunks(missing)
     local text=table.concat(values,"|")
-    write("OmniView.census",fingerprint(text),values,#values,"census",true)
+    write("OmniView.census",mark(text),values,#values,"census",true)
 end
 S.CENSUS={"OmniView.census",run=S.census}
 -- The queries without a value this session, by reason, as one state.raw row "OmniView.outcomes" at logout (only
@@ -1531,7 +1677,7 @@ function S.recordOutcomes()
         end
         values[#values+1]=part
     end
-    local key=fingerprint(table.concat(values,"|"))
+    local key=mark(table.concat(values,"|"))
     if last["OmniView.outcomes"]==key then return end
     local kind,now=rowType("OmniView.outcomes"),int(read(time))
     local build=tostring((select(2,read(GetBuildInfo))))
@@ -1621,7 +1767,7 @@ function S.recordEvidence()
     table.sort(list)
     ev.packed=table.concat(list,"\30")
 end
-E.on("PLAYER_LOGOUT",function() S.flush("logout"); pcall(S.recordOutcomes); pcall(S.recordEvidence); S.stop(); pcall(S.packMemory) end)
+E.on("PLAYER_LOGOUT",function() if ns.Diag and (S.passes or 0)>0 then ns.Diag.info("query","%s",S.profile()) end; S.flush("logout"); pcall(S.recordOutcomes); pcall(S.recordEvidence); S.stop(); pcall(S.packMemory) end)
 -- R4-150: the guild bank is read only while it is open, its log only after the game reported it, each up to
 -- the count it reports (like Blizzard's guild bank window). On opening, the log of every tab and the money log
 -- are requested once per visit, as the window does when its log tab is clicked.

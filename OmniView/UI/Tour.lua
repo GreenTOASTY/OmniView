@@ -10,9 +10,8 @@ local L=ns.Locale
 
 local TEXT={
     de={
-        TOUR_START="Rundgang starten",TOUR_HEAD="Rundgang",TOUR_HEAD_TIP="Zeigt dir Schritt für Schritt jeden Menüpunkt und baut mit dir eine erste eigene Anzeige. Ein gelb blinkender Rahmen zeigt dir, wo du klicken musst.",TOUR_STEP="Rundgang · Schritt %d von %d",TOUR_NEXT="Weiter",TOUR_BACK="Zurück",TOUR_WORKSPACE_RETURN="Wechsle jetzt von der Hilfe zurück zum markierten Workspace. Dort findest du oben den Zeitraum für alle Karten.",TOUR_SKIP="Überspringen",TOUR_END="Rundgang beenden",TOUR_DONE="Fertig",TOUR_LESSON="%s · Schritt %d von %d",TOUR_LESSON_END="Lektion beenden",
+        TOUR_START="Rundgang starten",TOUR_HEAD="Rundgang",TOUR_HEAD_TIP="Zeigt dir Schritt für Schritt jeden Menüpunkt und baut mit dir eine erste eigene Anzeige. Ein gelb blinkender Rahmen zeigt dir, wo du klicken musst.",TOUR_STEP="Rundgang · Schritt %d von %d",TOUR_NEXT="Weiter",TOUR_BACK="Zurück",TOUR_WORKSPACE_RETURN="Wechsle jetzt von der Hilfe zurück zum markierten Workspace. Dort findest du oben den Zeitraum für alle Karten.",TOUR_END="Rundgang beenden",TOUR_DONE="Fertig",TOUR_LESSON="%s · Schritt %d von %d",TOUR_LESSON_END="Lektion beenden",
         TOUR_intro="Zuerst zeige ich dir kurz, was jeder Menüpunkt macht. Danach bauen wir zusammen eine kleine Anzeige für deinen Bildschirm. Du klickst selbst, ein Rahmen zeigt dir, wo. Das dauert etwa fünf Minuten.",
-        TOUR_JUMP="Gleich zum Bauen",
         TOUR_nav_hud="„HUD“: Anzeigen direkt auf deinem Spielbildschirm, zum Beispiel Gold pro Stunde beim Farmen. Auf dieser Seite siehst du alle und kannst sie ein- und ausblenden. Auf Wunsch erscheinen sie nur in der Stadt, auf dem Schlachtfeld oder nach einem Ereignis.",
         TOUR_nav_recording="„Aufzeichnung“: Hier steht jede Datenart, die OmniView mitschreibt, nach Themen sortiert. Alles ist an, und du kannst es so lassen. Einzelnes lässt sich abschalten. Was aus ist, kann später niemand auswerten, auch keine KI.",
         TOUR_nav_export="„KI-Export“: macht aus einem kurzen Zeitraum einen Text, den du bei ChatGPT, Claude oder Gemini einfügst. Dann kannst du fragen: „Womit verdiene ich am meisten?“ Für lange Zeiträume schreibt der Companion eine Datenbank.",
@@ -22,7 +21,7 @@ local TEXT={
         TOUR_range="Der Zeitraum für die ganze Seite: heute, diese Woche, alles oder selbst gewählt. Alle Karten rechnen sofort um.",
         TOUR_scope="Welcher Charakter zählt: der aktuelle, ein anderer oder alle zusammen.",
         TOUR_filter="Hiermit schränkst du die Seite weiter ein, zum Beispiel nur ein Gebiet oder nur eine Gegnerart.",
-        TOUR_add="„+“ legt eine weitere Seite an, leer oder aus einer Vorlage wie Farmer oder Händler.",
+        TOUR_add="„+“ legt eine weitere Seite an, leer oder fertig eingerichtet, zum Beispiel „Farmen“ oder „Gold auf einen Blick“.",
         TOUR_ai="Das Wichtigste zuerst: Du musst nichts selbst bauen. Sag deiner KI, was du sehen willst. Sie zeigt dir einen Entwurf, danach fügst du ihre Antwort ein. Das klappt meistens besser und schneller. „Lass deine KI bauen“ zeigt dir, wie. Wir bauen jetzt trotzdem eine kleine Anzeige von Hand, damit du weißt, wo du später etwas änderst.",
         TOUR_workspace="Das ist dein Workspace. Öffne ihn mit dem markierten Reiter. Auf den Vorlagenseiten stehen oben die Werte dieser Sitzung und darunter die Verläufe.",
         TOUR_library="Öffne die Bibliothek am rechten Rand. Dort findest du fertige Komponenten und deine eigenen.",
@@ -32,7 +31,7 @@ local TEXT={
         TOUR_save="Rechts siehst du die Vorschau. Klicke auf „Speichern & platzieren“.",
         TOUR_edit="Deine Komponente liegt im Workspace. Klicke auf „Layout bearbeiten“, damit du sie bewegen kannst.",
         TOUR_move="Ziehe die markierte Karte an eine andere Stelle. An der Ecke unten rechts änderst du ihre Größe.",
-        TOUR_inside="Auch im Inneren lässt sich alles verschieben: Rechtsklick auf die Karte, dann „Bearbeiten“. Titel, Wert und Formen sind dort einzeln beweglich. Wenn du das nicht möchtest, geh auf „Überspringen“.",
+        TOUR_inside="Auch im Inneren lässt sich alles verschieben: Rechtsklick auf die Karte, dann „Bearbeiten“. Titel, Wert und Formen sind dort einzeln beweglich. Wenn du das nicht möchtest, geh auf „Weiter“.",
         TOUR_inside_done="Jetzt bearbeitest du das Innere der Karte. Ziehe zum Beispiel den Titel. Der Griff oben in der Mitte dreht ein Teil. Bist du fertig, klicke auf eine freie Stelle. „Rückgängig“ oben nimmt jeden Schritt zurück.",
         TOUR_hud="Jetzt auf den Bildschirm: Rechtsklick auf die Karte, dann „Auf HUD anzeigen“. Oder ziehe die Karte einfach aus dem OmniView-Fenster heraus. Die Anzeige bleibt sichtbar, wenn OmniView geschlossen ist.",
         TOUR_share="Gefällt sie dir? Rechtsklick auf die Karte, „Speichern und teilen“: So schickst du sie im Chat an andere, die OmniView haben. Geteilt wird nur der Aufbau, nie deine Daten.",
@@ -41,9 +40,8 @@ local TEXT={
         TOUR_companion="Geschafft. Noch ein Tipp: Das Spiel kann nur eine begrenzte Menge Daten behalten. Der OmniView Companion für Windows sichert ältere Daten, wertet das Kampflog aus und schreibt alles in eine Datenbank für deine KI.\nAls Nächstes: kurze Lektionen zu jedem Diagramm und jeder Funktion, unter „Hilfe“ › „Rundgang und Lektionen“.",
     },
     en={
-        TOUR_START="Start the tour",TOUR_HEAD="Tour",TOUR_HEAD_TIP="Shows you every menu item step by step and builds a first display of your own with you. A flashing yellow frame shows you where to click.",TOUR_STEP="Tour · step %d of %d",TOUR_NEXT="Next",TOUR_BACK="Back",TOUR_WORKSPACE_RETURN="Return from Help to the highlighted Workspace tab. Its top bar sets the period for all cards.",TOUR_SKIP="Skip",TOUR_END="End the tour",TOUR_DONE="Done",TOUR_LESSON="%s · step %d of %d",TOUR_LESSON_END="End the lesson",
+        TOUR_START="Start the tour",TOUR_HEAD="Tour",TOUR_HEAD_TIP="Shows you every menu item step by step and builds a first display of your own with you. A flashing yellow frame shows you where to click.",TOUR_STEP="Tour · step %d of %d",TOUR_NEXT="Next",TOUR_BACK="Back",TOUR_WORKSPACE_RETURN="Return from Help to the highlighted Workspace tab. Its top bar sets the period for all cards.",TOUR_END="End the tour",TOUR_DONE="Done",TOUR_LESSON="%s · step %d of %d",TOUR_LESSON_END="End the lesson",
         TOUR_intro="First I briefly show you what each menu item does. Then we build a small display for your screen together. You do the clicking, a frame shows you where. It takes about five minutes.",
-        TOUR_JUMP="Straight to building",
         TOUR_nav_hud="\"HUD\": displays right on your game screen, such as gold per hour while farming. This page lists them all, and you can show or hide them. If you like, they appear only in a city, on a battleground or after an event.",
         TOUR_nav_recording="\"Recording\": every kind of data OmniView records, sorted by topic. Everything is on and can stay that way. You can switch off single kinds. What is off cannot be evaluated later, not even by an AI.",
         TOUR_nav_export="\"AI export\": turns a short period into text you paste into ChatGPT, Claude or Gemini. For long periods the Companion writes a database. Then you can ask questions such as \"What earns me the most?\".",
@@ -53,7 +51,7 @@ local TEXT={
         TOUR_range="The period for the whole page: today, this week, everything or your own choice. All cards recalculate at once.",
         TOUR_scope="Which character counts: the current one, another one or all together.",
         TOUR_filter="Narrows the page down further, for example to one zone or one kind of enemy.",
-        TOUR_add="\"+\" creates another page, empty or from a template such as Farmer or Trader.",
+        TOUR_add="\"+\" creates another page, empty or ready-made, for example \"Farming\" or \"Gold at a glance\".",
         TOUR_ai="First things first: you do not have to build anything yourself. Tell your AI what you want to see. It shows you a draft, then you paste its answer. That usually works better and faster. \"Let your AI build it\" shows you how. We still build a small display by hand now, so you know where to change things later.",
         TOUR_workspace="This is your workspace. Open it with the marked tab. Starter pages show this session at the top and history below.",
         TOUR_library="Open the library at the right edge. It holds ready-made components and your own.",
@@ -63,7 +61,7 @@ local TEXT={
         TOUR_save="The preview is on the right. Click \"Save & place\".",
         TOUR_edit="Your component is in the workspace. Click \"Edit layout\" so you can move it.",
         TOUR_move="Drag the marked card to another place. The bottom right corner changes its size.",
-        TOUR_inside="Everything inside can be moved as well: right click on the card, then \"Edit\". Title, value and shapes move one by one. If you do not want that, choose \"Skip\".",
+        TOUR_inside="Everything inside can be moved as well: right click on the card, then \"Edit\". Title, value and shapes move one by one. If you do not want that, choose \"Next\".",
         TOUR_inside_done="You are now editing the inside of the card. Drag the title, for example. The grip at the top centre turns a part. When you are finished, click a free spot. \"Undo\" at the top takes back every step.",
         TOUR_hud="Now onto your screen: right click on the card, then \"Show on HUD\". Or simply drag the card out of the OmniView window. The display stays visible while OmniView is closed.",
         TOUR_share="Do you like it? Right click on the card, \"Save and share\": that sends it in the chat to others who have OmniView. Only the layout is shared, never your data.",
@@ -197,10 +195,6 @@ local function build()
     w.stop:SetPoint("BOTTOMLEFT",10,10)
     w.back=Theme.CreateButton(w,T("TOUR_BACK"),66,22,"default",function() Tour.Go(Tour.index-1,true) end)
     w.back:SetPoint("LEFT",w.stop,"RIGHT",4,0)
-    w.jump=Theme.CreateButton(w,T("TOUR_JUMP"),145,22,"ghost",function()
-        for i,step in ipairs(steps()) do if i>Tour.index and not step.explain then Tour.Go(i); return end end
-    end)
-    w.jump:SetPoint("LEFT",w.back,"RIGHT",4,0)
     w.next=Theme.CreateButton(w,T("TOUR_NEXT"),120,22,"primary",function() Tour.Go(Tour.index+1) end)
     w.next:SetPoint("BOTTOMRIGHT",-10,10)
     -- four bars around the target and a soft glow; they never take the mouse, so the click reaches the real
@@ -340,11 +334,10 @@ function Tour.Go(index,back,relabel)
     local title=Tour.options and Tour.options.title
     w.step:SetText(title and T("TOUR_LESSON",title,index,#list) or T("TOUR_STEP",index,#list))
     w.text:SetText(step.text and step.text() or T("TOUR_"..step.id))
-    w.next:SetLabel(T(index==#list and "TOUR_DONE" or step.done and not Tour.revisiting and "TOUR_SKIP" or "TOUR_NEXT"))
+    w.next:SetLabel(T(index==#list and "TOUR_DONE" or "TOUR_NEXT"))
     w.back:SetLabel(T("TOUR_BACK"))
     w.back:SetEnabled(index>1)
     w.stop:SetLabel(T(title and "TOUR_LESSON_END" or "TOUR_END"))
-    w.jump:SetLabel(T("TOUR_JUMP")); w.jump:SetShown(step.explain==true and step.id~="share")
     if index==#list then w.stop:Hide() else w.stop:Show() end
     Tour.Mark()
 end

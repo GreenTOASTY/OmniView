@@ -3,8 +3,8 @@
 ## Notes: Local journal of your own gameplay with a free workspace and HUD. Beta.
 ## Category: Data Export
 ## Author: GreenTOASTY
-## Version: 0.2.81
-## X-OmniView-Compat: 1
+## Version: 0.2.82
+## X-OmniView-Compat: 2
 ## IconTexture: Interface\AddOns\OmniView\Media\Logo
 ## X-License: GPL-3.0
 ## SavedVariables: OmniViewDB
@@ -68,6 +68,7 @@ Workspace/Entries.lua
 Workspace/Provider.lua
 Workspace/HistoryCodec.lua
 Workspace/History.lua
+Workspace/Snapshot.lua
 Workspace/LiveLog.lua
 Workspace/LogEvents.lua
 Workspace/Query.lua
@@ -79,6 +80,10 @@ Workspace/Conditions.lua
 Workspace/Controls.lua
 Workspace/Live.lua
 Workspace/Route.lua
+Workspace/Heat.lua
+Workspace/WorldMap.lua
+Workspace/MapViews.lua
+Workspace/Playback.lua
 Workspace/MapLayers.lua
 Workspace/PinLayer.lua
 Workspace/Json.lua
@@ -94,6 +99,7 @@ Workspace/Parts.lua
 Workspace/Look.lua
 Workspace/Share.lua
 Workspace/Showcase.lua
+Workspace/Templates.lua
 UI/Theme.lua
 UI/WorkspaceTheme.lua
 UI/WorkspaceChrome.lua
@@ -105,8 +111,11 @@ UI/Tree.lua
 UI/Standalone.lua
 UI/ExportView.lua
 UI/StorageView.lua
+UI/Shapes.lua
 UI/WorkspaceMapLayers.lua
 UI/WorkspaceMapView.lua
+UI/WorkspaceMapArt.lua
+UI/WorkspaceMapDeck.lua
 UI/WorkspaceModelView.lua
 UI/WorkspaceCanvasView.lua
 UI/WorkspaceTurn.lua
@@ -116,8 +125,10 @@ UI/WorkspaceMapEditor.lua
 UI/WorkspaceMapLayerEditor.lua
 UI/WorkspaceShare.lua
 UI/WorkspaceWhen.lua
+UI/WorkspaceWatch.lua
 UI/WorkspaceBoard.lua
 UI/WorkspaceData.lua
+UI/WorkspaceColors.lua
 UI/WorkspaceUndo.lua
 UI/Tour.lua
 UI/Lessons.lua

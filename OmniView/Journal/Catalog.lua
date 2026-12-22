@@ -84,6 +84,7 @@ T("economy.stockcheck","economy.windows",3,"","Bestandsprüfung","Stock check","
 T("merchant.offer","economy.windows",2,"","Händlerangebot","Merchant offer","Angebot eines Händlers mit Preisen, Stapelgrößen und Verfügbarkeit.","A merchant's offer with prices, stack sizes and availability.","händler angebot preis sortiment vendor offer price")
 T("economy.auction","economy.auction",1,"","Eigene Auktion und Gebot","Own auction and bid","Eigene Auktionen, Einstellungen, Gebote, Käufe und Preisangebote mit Kaution.","Own auctions, postings, bids, purchases and price quotes with deposit.","auktion auktionshaus ah gebot sofortkauf kaution gebühr gebühren auction bid buyout deposit fee")
 T("auction.seen","economy.auction",3,"P","Gesehene Auktionsseite","Seen auction page","Vom Spieler selbst geöffnete Auktionsseite mit Preisen und Verkäufern.","Auction page the player opened, with prices and sellers.","auktion preise markt angebot verkäufer auction market prices seller")
+T("economy.mailorigin","economy.mail",1,"","Herkunft der Post","Origin of mail","Ob Post mit Gold vom Spiel oder von einem Spieler kam und was das Auktionshaus meldet. Betreffzeilen von Spielern werden nie gelesen.","Whether mail with money came from the game or a player, and what the auction house reports. Subjects written by players are never read.","post herkunft auktion überboten verkauft mail origin outbid sold")
 T("economy.invoice","economy.auction",1,"","Auktionsrechnung","Auction invoice","Rechnung aus der Post: Gebot, Sofortkauf, Kaution, Provision.","Invoice from mail: bid, buyout, deposit, commission.","rechnung auktion verkauft gekauft provision gebühr invoice sold bought commission fee")
 T("economy.mail","economy.mail",1,"","Post","Mail","Eigene Post mit Gold, Anhängen, Nachnahme und Porto; kein Nachrichtentext.","Own mail with money, attachments, COD and postage; no message text.","post brief anhang porto nachnahme mail attachment postage cod")
 T("economy.trade","economy.trade",1,"P","Handel","Trade","Handelsfenster mit einem anderen Spieler: Angebote, Gold, Bestätigungen.","Trade window with another player: offers, money, confirmations.","handel tausch spieler trade exchange")
@@ -312,7 +313,7 @@ T("client.setting","system.diagnostics",2,"","Geänderte Einstellung","Changed s
 Catalog.requires={
     ["economy.delta"]={"economy.baseline"},["economy.item"]={"economy.interaction"},
     ["economy.stock"]={"economy.interaction"},["economy.stockcheck"]={"economy.interaction"},
-    ["economy.receipt"]={"economy.interaction"},["economy.invoice"]={"economy.mail"},
+    ["economy.receipt"]={"economy.interaction"},["economy.invoice"]={"economy.mail"},["economy.mailorigin"]={"economy.mail"},
     ["economy.mail"]={"economy.interaction"},["economy.trade"]={"economy.interaction"},
     ["combat.killer"]={"combat.kill"},["item.batch"]={"item.sample"},["item.sample"]={"item.variant"},
     ["item.detail"]={"item.variant"},["item.reagent"]={"item.action"},["item.lootsource"]={"item.action"},

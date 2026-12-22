@@ -163,7 +163,9 @@ E.on("PARTY_LEADER_CHANGED",function() roster("leader") end)
 local petKey
 local function pet(trigger)
     local present=read(UnitExists,"pet")==true
-    local happiness=present and read(GetPetHappiness) or nil
+    -- R4-238: WoW Forever moved the function into C_PetInfo
+    local mood=C_PetInfo and C_PetInfo.GetPetHappiness or GetPetHappiness
+    local happiness=present and type(mood)=="function" and read(mood) or nil
     local f={trigger=trigger,present=present,family=present and text(read(UnitCreatureFamily,"pet")) or nil,
         level=present and int(read(UnitLevel,"pet")) or nil,name=present and text(read(UnitName,"pet")) or nil,
         happiness=int(happiness)}

@@ -31,7 +31,7 @@
 2. With the ZIP file, unpack it and copy only the folder `OmniView` into `Interface/AddOns` of your WoW Forever installation.
 3. Open it with `/omniview`, `/ov` or the minimap button. A short setup shows what you can do with it. `/ov help` opens the help.
 
-Optional: with Auctionator or TradeSkillMaster installed, OmniView uses their prices. Otherwise it uses vendor prices.
+Optional: with Auctionator or TradeSkillMaster installed, OmniView uses their prices. Otherwise it uses vendor prices. With OpenMap installed, OmniView can show its maps: all of Azeroth in one piece, down to the minimap.
 
 ## Companion (optional, Windows)
 

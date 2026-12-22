@@ -34,7 +34,7 @@ function B.score()
             local k=#f.names+1
             f.names[k]=who; f.factions[k]=n(faction); f.classes[k]=text(class) or ""; f.killingBlows[k]=n(kb)
             f.honorableKills[k]=n(hk); f.deaths[k]=n(deaths); f.honor[k]=n(honor); f.damage[k]=n(damage); f.healing[k]=n(healing)
-            if who==me or (me and who:match("^([^%-]+)")==me) then f.own=k end
+            if who==me or (me and who:match("^([^%-%s]+)")==me) then f.own=k end
         end
     end
     if #f.names>0 and emit(f) then done=key end

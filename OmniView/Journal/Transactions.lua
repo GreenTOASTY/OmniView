@@ -9,6 +9,8 @@ E.type("auction", {"state:text","context:ref?","auctionID:int?","itemID:int?","l
     "bid:int?","buyout:int?","unitPrice:int?","depositQuote:int?","duration:int?","status:int?","band:int?","seconds:int?"})
 E.type("mail", {"state:text","context:ref","basis:ref?","slot:int?","attachment:int?","counterparty:ref?",
     "amount:int?","cod:int?","postage:int?","returned:bool?","attachments:int?","days:number?","itemsComplete:bool?"})
+-- R4-261: a type of its own, because the fields of a type that is already saved must never change
+E.type("mailorigin", {"mail:ref","system:bool","notice:text?","itemName:text?"})
 E.type("invoice", {"mail:ref","role:text","bid:int?","buyout:int?","deposit:int?","commission:int?","quantity:int?","itemName:text?"})
 E.type("trade", {"state:text","context:ref","offer:ref?","outgoing:int?","incoming:int?","ownAccepted:int?",
     "theirAccepted:int?","counterparty:ref?"})

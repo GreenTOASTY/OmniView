@@ -11,8 +11,10 @@ local _,ns=...
 --           derive: the measure runs over the change to the previous record (gap = seconds, diff = field).
 --           of: aggregate over aggregates, e.g. the average of the daily sums (E11).
 -- Group list (E10): up to 3 parts; a part is a field, a time group or a value class {field, step=N | bins={..}} (E07).
--- Range:   {last="session"|"today"|"yesterday"|"week"|"lastweek"|"month"|"lastmonth"|"all"} | {minutes=N} |
+-- Range:   {last="session"|"today"|"yesterday"|"week"|"lastweek"|"month"|"lastmonth"|"reset"|"weekreset"|"all"} | {minutes=N} |
 --           {hours=N} | {days=N} | {from=EPOCH?, to=EPOCH?}; shift=N moves the window N lengths back (E29).
+-- Fixed list (R4-234): list={rows={{key,name?,part?},...}, show="open"|"done"|"all"?, part=TEXT?}: only these keys of
+--           the group, and what has no record in the period stays visible as open. The value counts the shown rows.
 -- Formula: {const=N, unit=?} | {query=QUERY} | {ref="name"} | {op="add"|"sub"|"mul"|"div"|"min"|"max",
 --           args={A,B}} | {op="neg"|"abs"|"round", args={A}} | {op="per_hour", args={A}, time="active", range=RANGE?}
 local Q={MAX_NODES=200,MAX_DEPTH=12,MAX_LIMIT=1000,CACHE=64,MAX_JOINS=12,MAX_JOIN_KEYS=3,MAX_JOIN_WORK=250000}
@@ -48,7 +50,7 @@ function Q.displayUnit(unit,override)
     end
     return override or unit
 end
-local QUERY_KEYS={source=true,range=true,where=true,group=true,measure=true,sort=true,limit=true,valuation=true,joins=true,span=true,missingGroup=true}
+local QUERY_KEYS={source=true,range=true,where=true,group=true,measure=true,sort=true,limit=true,valuation=true,joins=true,span=true,missingGroup=true,list=true}
 
 -- Valuation of loot (field "value"): which price counts, per quality and per item, like a farming
 -- tracker. vendor = vendor price; auction = auction price, else vendor; max = the higher; none = 0.
@@ -119,7 +121,8 @@ function Q.valueOf(rec,v,localChoice)
 end
 -- R4-35: minutes for short comparisons ("last 10 minutes"), also per sub-formula
 local RANGE_KEYS={last=true,seconds=true,minutes=true,hours=true,days=true,from=true,to=true,shift=true,since=true,run=true}
-local LAST={session=true,today=true,all=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true}
+local LAST={session=true,today=true,all=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true,reset=true,weekreset=true}
+Q.LAST=LAST
 
 function Q.defaultMeasure(source)
     return (source=="activity" or source=="combat_time" or source=="span_time") and "sum" or "count"
@@ -136,9 +139,14 @@ local function checkRange(r)
     if r==nil then return true end
     if type(r)~="table" then return nil,"range" end
     for k in pairs(r) do if not RANGE_KEYS[k] then return nil,"range key "..tostring(k) end end
-    if r.last~=nil and not LAST[r.last] then return nil,"range last" end
     -- R4-35: periods from a control of the workspace
     local K=ns.WorkspaceControls
+    -- R4-238: the player chooses the period itself (session, today, week ...)
+    if K and K.isVar(r.last) then
+        for k in pairs(r) do if k~="last" then return nil,"range last" end end
+        return true
+    end
+    if r.last~=nil and not LAST[r.last] then return nil,"range last" end
     if r.since~=nil then
         for k in pairs(r) do if k~="since" then return nil,"range since" end end
         return K and K.validName(r.since) and true or nil,"range since"
@@ -240,7 +248,7 @@ function Q.fields(q)
             if not Q.TIME_LINKS[link.time] then return nil,"join time" end
             local needs=link.time=="before" or link.time=="after"
             local may=needs or link.time=="asof"
-            if link.within~=nil and not (may and isInt(link.within) and link.within>=1 and link.within<=Q.MAX_WITHIN) then return nil,"join within" end
+            if link.within~=nil and not (may and ns.WorkspaceControls and ns.WorkspaceControls.isVar(link.within)) and not (may and isInt(link.within) and link.within>=1 and link.within<=Q.MAX_WITHIN) then return nil,"join within" end
             if needs and link.within==nil then return nil,"join within" end
             if (link.time=="during" or link.time=="overlap") and not Q.isIntervalSource(link.source) then return nil,"join time source" end
             if link.time=="overlap" and not Q.isIntervalSource(id) then return nil,"join time source" end
@@ -347,6 +355,12 @@ local function checkSpanSet(set)
         for k in pairs(set) do if k~="run" then return nil,"span set run" end end
         return ns.WorkspaceControls and ns.WorkspaceControls.validName(set.run) and true or nil,"span set run"
     end
+    -- R4-230a: one stretch from a moment to a moment, what a time slider stands for
+    if set.at~=nil then
+        for k in pairs(set) do if k~="at" then return nil,"span set at" end end
+        local a=set.at
+        return type(a)=="table" and #a==2 and isInt(a[1]) and isInt(a[2]) and a[1]<=a[2] or nil,"span set at"
+    end
     for k in pairs(set) do if k~="source" and k~="where" then return nil,"span set key "..tostring(k) end end
     if set.source~="activity" and not Q.isIntervalSource(set.source) then return nil,"span source" end
     if set.source=="activity" and set.where~=nil then return nil,"span where" end
@@ -372,6 +386,29 @@ function Q.checkSpan(span)
     if span.minus~=nil then
         ok,why=checkSpanList(span.minus,true)
         if not ok then return nil,why end
+    end
+    return true
+end
+Q.MAX_LIST=300
+local SHOWN={open=true,done=true,all=true}
+-- A fixed list belongs to one plain field: a time group or value class has no keys known beforehand.
+local function checkList(list,group)
+    if type(group)~="string" or TIME_GROUPS[group] then return nil,"list group" end
+    if type(list)~="table" or type(list.rows)~="table" then return nil,"list rows" end
+    for k in pairs(list) do if k~="rows" and k~="show" and k~="part" then return nil,"list key "..tostring(k) end end
+    if list.show~=nil and not SHOWN[list.show] then return nil,"list show" end
+    local function text(v,max) return type(v)=="string" and v~="" and #v<=max and not v:find("[%c|]") end
+    if list.part~=nil and not text(list.part,64) and not (ns.WorkspaceControls and ns.WorkspaceControls.isVar(list.part)) then return nil,"list part" end
+    local n,seen=#list.rows,{}
+    if n<1 or n>Q.MAX_LIST then return nil,"list rows" end
+    for k in pairs(list.rows) do if not isInt(k) or k<1 or k>n then return nil,"list rows" end end
+    for i,row in ipairs(list.rows) do
+        if type(row)~="table" then return nil,"list row "..i end
+        for k in pairs(row) do if k~=1 and k~=2 and k~=3 then return nil,"list row "..i end end
+        local key=row[1]
+        if not (isInt(key) or text(key,96)) or seen[tostring(key)] then return nil,"list row "..i end
+        seen[tostring(key)]=true
+        if row[2]~=nil and not text(row[2],96) or row[3]~=nil and not (row[2]~=nil and text(row[3],64)) then return nil,"list row "..i end
     end
     return true
 end
@@ -406,6 +443,10 @@ function Q.checkQuery(q)
     end
     if q.missingGroup~=nil and (not q.group or type(q.missingGroup)~="string" or #q.missingGroup>64
         or q.missingGroup:match("^%s*$") or q.missingGroup:find("[%c|]")) then return nil,"missing group label" end
+    if q.list~=nil then
+        local ok,why=checkList(q.list,q.group)
+        if not ok then return nil,why end
+    end
     local m=measureOf(q)
     if type(m)~="table" or not AGG[m.agg] then return nil,"measure" end
     for k in pairs(m) do if not MEASURE_KEYS[k] then return nil,"measure key "..tostring(k) end end
@@ -603,7 +644,29 @@ local function monthStart(t,back)
     local ok,t=pcall((os and os.time) or time,{year=y,month=m,day=1,hour=0,min=0,sec=0})
     return ok and type(t)=="number" and t or 0
 end
+-- R4-234: the game's own day and week begin at the reset, not at midnight. Rounded to the minute, so the answer of
+-- the client, which counts down in seconds, always names the same moment. Without the answer: the calendar.
+local function resetStart(week,t)
+    local D=rawget(_G,"C_DateAndTime")
+    local ask=type(D)=="table" and D[week and "GetSecondsUntilWeeklyReset" or "GetSecondsUntilDailyReset"]
+    local ok,left=false,nil
+    if type(ask)=="function" then ok,left=pcall(ask) end
+    local secret=rawget(_G,"issecretvalue")
+    if ok and type(secret)=="function" and secret(left) then left=nil end
+    local length=week and 7*86400 or 86400
+    if ok and type(left)=="number" and left>=0 and left<=length then
+        return math.floor((t+left)/60+0.5)*60-length,length
+    end
+    local m,d=midnight(t)
+    return week and m-((d.wday+5)%7)*86400 or m,length
+end
 local function window(r,t)
+    if r.last=="reset" or r.last=="weekreset" then
+        local start,length=resetStart(r.last=="weekreset",t)
+        local back=r.shift or 0
+        if back==0 then return math.min(start,t),t end
+        return start-back*length,start-(back-1)*length-1
+    end
     if r.last=="session" then return P.sessionStart() or t,t end
     if r.last=="today" or r.last=="yesterday" then
         local m=midnight(t)
@@ -920,12 +983,12 @@ function Q.matchesScope(source,scope)
 end
 
 local RANK={ok=0,partial=1,indexing=2,empty=3,off=3,archived=3,["join-limit"]=4}
-local function queryCoverage(q,from,to,actor)
+local function queryCoverage(q,from,to,actor,near)
     if q.source=="combat_events" then ns.LogEvents.request(q,from,to) end
     for _,link in ipairs(q.joins or {}) do
         if link.source=="combat_events" then ns.LogEvents.request({},from,to) end
     end
-    local cov=P.coverage(q.source,from,to)
+    local cov=P.coverage(q.source,from,to,near)
     local log=P.logState(q.source,from,to,actor)
     if log and cov.status~="indexing" then
         cov.log=log
@@ -1007,6 +1070,7 @@ Q.spanOps={normalize=normalize,intersect=intersect,subtract=subtract}
 local function setSpans(set,actor)
     local list={}
     if set.run then return list end
+    if set.at then return {{set.at[1],set.at[2]}} end
     if set.source=="activity" then
         for _,sp in ipairs(P.state.spans or {}) do
             if actor==nil or sp.actor==actor then list[#list+1]={sp.start,sp.stop} end
@@ -1113,7 +1177,7 @@ local function timeMatches(index,base,out,offsets)
         end
     elseif kind=="before" or kind=="asof" then
         local ref=startOf(base)
-        local i=firstAtLeast(list,ref+1e-9,function(r) return r.t end)-1
+        local i=firstAtLeast(list,ref+1e-6,function(r) return r.t end)-1 -- 1e-9 vanished beside a time of today
         while i>=1 do
             local r=list[i]
             local gap=ref-r.t
@@ -1134,7 +1198,7 @@ local function timeMatches(index,base,out,offsets)
     return n
 end
 
-local function eachMatch(q,actor,from,to,more,quest,questActor,visit,includeValue,scope,checkpoint)
+local function eachMatch(q,actor,from,to,more,quest,questActor,visit,includeValue,scope,checkpoint,records)
     local indexes,related,remaining={},nil,Q.MAX_JOIN_WORK
     local baseWhere,postWhere=q.where,nil
     if q.joins then
@@ -1231,7 +1295,7 @@ local function eachMatch(q,actor,from,to,more,quest,questActor,visit,includeValu
         return true
     end
     local span=q.span and Q.spanSet(q.span,actor)
-    for i,r in ipairs(P.records(q.source,from,to)) do
+    for i,r in ipairs(records or P.records(q.source,from,to)) do
         if checkpoint then checkpoint(i) end
         if r.t>=from and r.t<=to and (actor==nil or r.actor==actor or q.source=="combat_events") and passes(r,more,quest,questActor)
             and (not span or inSpan(span,r.t)) then
@@ -1308,7 +1372,20 @@ function Q.run(q,parentRange,scope,pivot)
     local actor=type(scope)=="table" and scope.actor or nil
     local from,to=Q.resolveRange(q.range,parentRange)
     if from>to then return {unit=unit,coverage={status="empty"},from=from,to=to,rows=q.group and {} or nil} end
-    local cov=queryCoverage(q,from,to,actor)
+    local m=measureOf(q)
+    -- R4-224: the latest value of all rows is looked for among the newest first
+    local near,current=nil,false
+    if not (q.joins or q.span) then
+        for _,w in ipairs(q.where or {}) do if type(w)=="table" and w[1]=="current" and w[2]=="eq" and w[3]==true then current=true end end
+        current=current and P.isList(q.source)
+        if current then near=P.currentRows(q.source)
+        elseif m.agg=="latest" and not (q.group or pivot or m.of or m.derive) then
+            near=P.recentFrom(q.source)
+            if near and (near<=from or near>to) then near=nil end
+        end
+    end
+    local records=type(near)=="table" and near or nil
+    local cov=queryCoverage(q,from,to,actor,near)
     local more=extraWhere(P.sources[q.source],scope)
     local u=q.source=="loot" and userItems()
     local quest,questActor=trackedContext(q,more)
@@ -1318,7 +1395,6 @@ function Q.run(q,parentRange,scope,pivot)
     local stamp=P.stamp(q)
     local open=stamp and to==now()
     local minute=open and q.group=="minute"
-    local m=measureOf(q)
     local liveDistance=open and q.source=="movement" and m.agg=="sum" and m.field=="yards"
         and not (q.group or q.where or more or m.of or m.derive)
     local key=Q.serialize({q,open and (q.range or parentRange or false) or from,
@@ -1389,7 +1465,7 @@ function Q.run(q,parentRange,scope,pivot)
     local pivotIndex={}
     local itemGroup=q.group=="item" or q.group=="itemID"
     if pivot then result.columns={} end
-    local complete=eachMatch(q,actor,from,to,more,quest,questActor,function(rec,related)
+    local function visit(rec,related)
         if open and (not result.earliest or rec.t<result.earliest) then result.earliest=rec.t end
         aggregate(total,m,rec,quest,questActor,related)
         if q.group then
@@ -1423,7 +1499,14 @@ function Q.run(q,parentRange,scope,pivot)
                 end
             end
         end
-    end,true,scope)
+    end
+    local complete=eachMatch(q,actor,not records and near or from,to,more,quest,questActor,visit,true,scope,nil,records)
+    if near and not records and total.n==0 and cov.status~="indexing" then     -- none of the newest matches: all of them
+        cov=queryCoverage(q,from,to,actor)
+        result.coverage=cov
+        complete=eachMatch(q,actor,from,to,more,quest,questActor,visit,true,scope)
+        if cov.status=="indexing" then return result end        -- not kept: the key names the state before
+    end
     if not complete then
         cov.status="join-limit"
         return remember(key,result)
@@ -1469,9 +1552,29 @@ function Q.run(q,parentRange,scope,pivot)
                 end
             end
         end
+        if q.list then
+            -- R4-234: what is on the list decides, not what was recorded
+            local show,part=q.list.show or "open",q.list.part
+            local found,kind={},(Q.fields(q)[q.group] or {})[1]
+            for _,row in ipairs(rows) do if not row.missing then found[tostring(row.key)]=row end end
+            rows={}
+            for i,want in ipairs(q.list.rows) do
+                if part==nil or want[3]==part then
+                    local row=found[tostring(want[1])]
+                    local done=row~=nil
+                    if show=="all" or done==(show=="done") then
+                        row=row or {key=(kind=="int" or kind=="number") and tonumber(want[1]) or want[1],value=(m.agg=="count" or m.agg=="sum" or m.agg=="distinct") and 0 or nil,n=0}
+                        row.open,row.ord=not done,i
+                        if want[2] then row.label=part==nil and want[3] and want[3].." · "..want[2] or want[2] end
+                        rows[#rows+1]=row
+                    end
+                end
+            end
+            if result.value~=nil then result.value=#rows end
+        end
         -- time groups and value classes read in their own order (E07)
         local first=type(q.group)=="table" and #q.group>0 and q.group[1] or q.group
-        local byKey=q.sort=="key" or (q.sort==nil and (TIME_GROUPS[first] or type(first)=="table"))
+        local byKey=q.sort=="key" or (q.sort==nil and (q.list or TIME_GROUPS[first] or type(first)=="table"))
         table.sort(rows,function(a,b)
             if byKey then
                 if a.ord and b.ord and a.ord~=b.ord then return a.ord<b.ord end
@@ -1657,16 +1760,17 @@ local function heatRaster(q,unit,cov,actor,from,to,more,quest,questActor,scope,c
         if not cell then
             if total>=HEAT_MAX_CELLS then result.limited=true; return end
             if not map then
-                map={id=r.map,count=0,points={},bins={},heat={},heatMax=0,cells=cells,unit=unit}
+                map={id=r.map,count=0,points={},bins={},heat={},heatMax=0,cells=cells,unit=unit,mean=measure.agg~="count" and measure.agg~="sum" or nil}
                 maps[r.map]=map
                 result.maps[#result.maps+1]=map
             end
-            cell={n=0,sum=0,col=col,row=row}
+            cell={n=0,sum=0,col=col,row=row,x=0,y=0,seen=0}
             map.bins[key]=cell
             map.heat[#map.heat+1]=cell
             total=total+1
         end
         aggregate(cell,measure,r,quest,questActor)
+        cell.x,cell.y,cell.seen=cell.x+r.x,cell.y+r.y,cell.seen+1
         map.count=map.count+1
     end,measure.field=="value",scope,checkpoint)
     local processed=0
@@ -1675,6 +1779,7 @@ local function heatRaster(q,unit,cov,actor,from,to,more,quest,questActor,scope,c
             processed=processed+1
             if checkpoint then checkpoint(processed) end
             cell.value=final(cell,measure)
+            cell.x,cell.y,cell.seen=cell.x/cell.seen,cell.y/cell.seen,nil
             map.heatMax=math.max(map.heatMax,math.abs(cell.value))
         end
     end
@@ -1692,7 +1797,7 @@ local function chartFrame()
     chartScheduled=false
     local job=table.remove(chartQueue,1)
     if job and chartCache[job.key]==job and job.state==P.state and now()-job.used<=8 then
-        chartDeadline=debugprofilestop and debugprofilestop()+3 or nil
+        chartDeadline=debugprofilestop and P.stopAt(3) or nil
         local ok,result=coroutine.resume(job.thread)
         if not ok or coroutine.status(job.thread)=="dead" then
             job.result=ok and result or {maps={},coverage={status="error"}}
@@ -1707,7 +1812,7 @@ local function chartFrame()
     end
     if #chartQueue>0 and not chartScheduled then
         chartScheduled=true
-        C_Timer.After(0,chartFrame)
+        if debugprofilestop then P.later(chartFrame,"diagram") else C_Timer.After(0,chartFrame) end
     end
 end
 
@@ -1752,7 +1857,10 @@ local function scheduledChart(kind,calculate,q,unit,parentRange,scope,options)
                 return calculate(q,unit,cov,actor,from,to,more,quest,questActor,scope,chartCheckpoint,options)
             end)
             chartQueue[#chartQueue+1]=job
-            if not chartScheduled then chartScheduled=true; C_Timer.After(0,chartFrame) end
+            if not chartScheduled then
+                chartScheduled=true
+                if debugprofilestop then P.later(chartFrame,"diagram") else C_Timer.After(0,chartFrame) end
+            end
         end
     end
     if job.thread then
@@ -1780,6 +1888,23 @@ local function mapRows(q,unit,cov,actor,from,to,more,quest,questActor,scope,chec
     local fields=P.sources[q.source].fields
     local show=options and options.show
     for _,f in ipairs(NAME_FIELDS) do if not show and fields[f] then show=f end end
+    -- R4-255: the symbol of a place, by the value it shows or by what lies there
+    local own,byKey=options and options.own,options and options.icons
+    local ownField
+    if own then for _,f in ipairs({"item","itemID","gatherKind","spell","class"}) do if not ownField and fields[f] then ownField=f end end end
+    local pics={}
+    local function pictured(r,key)
+        local sign=byKey and key~=nil and (byKey[tostring(key)] or byKey[names[key]])
+        if sign then return sign end
+        local v=ownField and valueOf(r,ownField,quest,questActor)
+        if v==nil then return nil end
+        local pic=pics[v]
+        if not pic then
+            if ownField=="gatherKind" then pic=({herb="flower",ore="ore",skin="paw",open="chest"})[v] or "leaf" else pic={[ownField=="itemID" and "item" or ownField]=v} end
+            pics[v]=pic
+        end
+        return pic
+    end
     eachMatch(q,actor,from,to,more,quest,questActor,function(r)
         if not coordinates(r) then result.missingPosition=result.missingPosition+1; return end
         if total>=ns.WorkspaceMapLayers.MAX_POINTS then result.limited=true; return end
@@ -1794,15 +1919,16 @@ local function mapRows(q,unit,cov,actor,from,to,more,quest,questActor,scope,chec
         if key~=nil and names[key]==nil then names[key]=P.keyLabel(show,key,ns.Locale and ns.Locale.lang() or "de",q.source) end
         local v=measure.field and valueOf(r,measure.field,quest,questActor)
         map.count=map.count+1
-        map.points[map.count]={x=r.x,y=r.y,t=r.t,name=key~=nil and names[key] or nil,v=type(v)=="number" and v or nil}
+        map.points[map.count]={x=r.x,y=r.y,t=r.t,name=key~=nil and names[key] or nil,v=type(v)=="number" and v or nil,
+            pic=(own or byKey) and pictured(r,key) or nil}
     end,measure.field=="value",scope,checkpoint)
     table.sort(result.maps,function(a,b) return a.count>b.count or (a.count==b.count and a.id<b.id) end)
     return result
 end
-function Q.mapRows(q,parentRange,scope,show)
+function Q.mapRows(q,parentRange,scope,show,signs)
     local unit,err=Q.checkHeatmap(q)
     if not unit then return {maps={},coverage={status="error"},error=err} end
-    return scheduledChart("maprows",mapRows,q,unit,parentRange,scope,{show=show})
+    return scheduledChart("maprows",mapRows,q,unit,parentRange,scope,{show=show,own=signs and signs.own,icons=signs and signs.icons})
 end
 
 function Q.checkHistogram(q)
@@ -2004,7 +2130,8 @@ function Q.boxplot(q,parentRange,scope)
 end
 
 -- E16: each layer describes observed transitions with non-negative weights.
-local FLOW_EDGE_LIMIT=120
+local FLOW_EDGE_LIMIT=600 -- small entries are added up by the picture, so more may come in
+Q.FLOW_STAGES=5  -- steps one after the other, so up to six columns (R4-236)
 local function flowEndpoint(endpoint,fields)
     if type(endpoint)=="string" then return fields[endpoint]~=nil end
     if type(endpoint)~="table" or type(endpoint.label)~="string" or not endpoint.label:find("%S")
@@ -2014,7 +2141,7 @@ local function flowEndpoint(endpoint,fields)
 end
 
 function Q.checkFlow(flow)
-    if type(flow)~="table" or flow.stage~=1 and flow.stage~=2 then return nil,"flow-endpoint" end
+    if type(flow)~="table" or type(flow.stage)~="number" or flow.stage%1~=0 or flow.stage<1 or flow.stage>Q.FLOW_STAGES then return nil,"flow-endpoint" end
     for key in pairs(flow) do
         if key~="stage" and key~="from" and key~="to" and key~="query" then return nil,"flow-endpoint" end
     end

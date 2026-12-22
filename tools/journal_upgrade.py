@@ -129,7 +129,7 @@ def meter_steps(catalog, rows, first, through):
         g, state, again = new
         stored[seq] = g
         for at, key in enumerate(g.get("keys") or (), 1):
-            if not key.startswith(M.POINT):
+            if not key.startswith((M.POINT, M.REST)):
                 keys.setdefault(key, (seq, at))
         states[name] = content[state.content] = (seq, state, again)
         yield seq, [METER, *row[1:4], *(g.get(k) for k in order)]

@@ -208,16 +208,17 @@ function F.spans(cut,rows)
     return out
 end
 
--- The parts of tiles (x,y,w,h in map coordinates, u,v used texture extent) that lie in one strip.
+-- The parts of tiles (x,y,w,h in map coordinates, u,v used texture extent, l,t where it starts) that lie in one strip.
 function F.crop(tiles,span,out)
     out=out or {}
     for _,tile in ipairs(tiles or {}) do
         local l,r=math.max(tile.x,span.l),math.min(tile.x+tile.w,span.r)
         local t,b=math.max(tile.y,span.t),math.min(tile.y+tile.h,span.b)
         if r>l and b>t then
+            local left,top=tile.l or 0,tile.t or 0      -- R4-237: some files are used from an inner edge on
             out[#out+1]={id=tile.id,x=l,y=t,w=r-l,h=b-t,
-                l=(l-tile.x)/tile.w*tile.u,r=(r-tile.x)/tile.w*tile.u,
-                t=(t-tile.y)/tile.h*tile.v,b=(b-tile.y)/tile.h*tile.v}
+                l=left+(l-tile.x)/tile.w*(tile.u-left),r=left+(r-tile.x)/tile.w*(tile.u-left),
+                t=top+(t-tile.y)/tile.h*(tile.v-top),b=top+(b-tile.y)/tile.h*(tile.v-top)}
         end
     end
     return out
