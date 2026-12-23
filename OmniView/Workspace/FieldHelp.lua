@@ -475,7 +475,7 @@ bag|Nummer der Tasche. 0 ist der Rucksack.|Number of the bag. 0 is the backpack.
 balance|Wie viel Gold du zu diesem Zeitpunkt hattest.|How much money you had at that moment.
 bound|Ob der Gegenstand an dich gebunden ist.|Whether the item is bound to you.
 key_bindings.bound|Ob auf diesem Leistenplatz eine Taste liegt.|Whether this bar slot has a key.
-cause|Wodurch das Gold kam oder ging: Beute, Händler, Post, Quest, Reparatur und so weiter.|What brought or took the money: loot, merchant, mail, quest, repair and so on.
+cause|Wodurch das Gold kam oder ging: Beute, Händler, Post, Quest, Lehrer, Dienste wie Talente verlernen und so weiter. Unbekannt heißt: Das Spiel hat keinen Beleg geliefert.|What brought or took the money: loot, merchant, mail, quest, trainer, services such as resetting talents and so on. Unknown means that the game gave no receipt.
 changed|Ob sich der Wert gegenüber vorher geändert hat.|Whether the value changed compared to before.
 className|Warengruppe als Wort, wie das Spiel sie nennt.|Item group as a word, as the game calls it.
 command|Welcher Befehl auf der Taste liegt.|Which command the key has.

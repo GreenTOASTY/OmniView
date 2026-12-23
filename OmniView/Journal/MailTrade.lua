@@ -173,7 +173,14 @@ E.on("MAIL_SUCCESS",function()
         basis=not pending and not inboxAmbiguous and inboxRequest or nil}) end
     inboxRequest,inboxAmbiguous=nil,false
 end)
-E.on("MAIL_CLOSED",function() E.close("mail"); box,available,draft,pending={},{},nil,nil end)
+-- R4-269: the Forever client does not send MAIL_CLOSED. Without the second signal the mailbox counted as open until the
+-- next loading screen, and whatever was paid meanwhile looked like mail.
+local function closed() E.close("mail"); box,available,draft,pending={},{},nil,nil end
+E.on("MAIL_CLOSED",closed)
+E.on("PLAYER_INTERACTION_MANAGER_FRAME_HIDE",function(kind)
+    local types=Enum and Enum.PlayerInteractionType
+    if E.int(kind)==(types and types.MailInfo or 17) and E.contexts.mail then closed() end
+end)
 
 local trade, closedTrade
 local function offer(playerAccepted,targetAccepted)

@@ -552,6 +552,10 @@ function V.gauge(v,p,x,y,w,h,share,most,r,g,b)
         local at=from+span*(share or 0)
         local whole=p.look=="ring" and 0.05 or 0
         slices(v,x,y,w,h,{{at,from+span+((share or 0)<=0 and whole or 0),tr,tg,tb},{from,at+(share==1 and whole or 0),r,g,b}},not p.thick)
+    elseif p.look=="bar" then
+        tex(v,x,y,w,h,tr,tg,tb)
+        -- the number stands on the bar: it stays readable
+        if share and share>0 then tex(v,x,y,w*share,h,r,g,b,p.number==false and 1 or 0.45) end
     elseif p.look=="column" then
         tex(v,x,y,w,h,tr,tg,tb)
         if share and share>0 then tex(v,x,y+h*(1-share),w,h*share,r,g,b) end

@@ -1111,7 +1111,7 @@ local generation=0
 local function fresh()
     generation=generation+1
     local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
-        mailFrom={},mailSent={},mailOrder={},xp={},place={},own={},ownGuid={},duel={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawLast={},nowRows={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},offers={},mails={},evidence={},signals={},building=false,ready=false}
+        mailFrom={},mailSent={},mailOrder={},xp={},place={},own={},ownGuid={},duel={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawLast={},nowRows={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},traces={},talentPoints={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
     s.records.combat_time=s.records.combat_intervals
@@ -1324,17 +1324,22 @@ end
 -- starts: a gain within MODEL seconds of a loot window or kill becomes "loot-model" (inferred from the
 -- pattern, labelled as such), any other change "early" (no evidence was recorded). Only a change in a
 -- session with full evidence and without any match stays "unknown".
-P.CAUSES={"merchant","auction","mail","trade","trainer","taxi","quest","loot"}
-P.CLAIM,P.GRACE,P.MODEL=5,3,10
+P.CAUSES={"merchant","auction","mail","trade","trainer","taxi","quest","loot","service","guildbank"}
+P.CLAIM,P.GRACE,P.MODEL,P.MAILED=5,3,10,15
 P.BOUGHT,P.BIDDING=900,3*86400
-local CAUSE_RANK={}
-for i,c in ipairs(P.CAUSES) do CAUSE_RANK[c]=i end
 local RECEIPTS={["loot-money-message"]={1,"loot"},["loot-money-share"]={1,"loot"},["quest-reward"]={1,"quest"},
     ["repair-request"]={-1,"merchant"},["taxi-request"]={-1,"taxi"},["trainer-request"]={-1,"trainer"},
-    ["vendor-buyback-added"]={1,"merchant"},["vendor-buyback-request"]={-1,"merchant"}}
+    ["vendor-buyback-added"]={1,"merchant"},["vendor-buyback-request"]={-1,"merchant"},
+    ["service-talents"]={-1,"service"},["service-bankslot"]={-1,"service"},["service-stable"]={-1,"service"},
+    ["service-charter"]={-1,"service"},["service-guildtab"]={-1,"service"},
+    ["guildbank-deposit"]={-1,"guildbank"},["guildbank-withdraw"]={1,"guildbank"}}
+-- receipts written after the money moved; all others are written when the player asks for it, before it moves
+local AFTER={["loot-money-message"]=true,["loot-money-share"]=true,["quest-reward"]=true,["vendor-buyback-added"]=true}
 
-local CAUSE_WORD={merchant=true,auction=true,mail=true,trade=true,trainer=true,taxi=true,quest=true,loot=true,["loot-model"]=true,early=true,unknown=true}
-local WHAT={["repair-request"]="repair",["taxi-request"]="flight",["trainer-request"]="training",["vendor-buyback-added"]="sold",["vendor-buyback-request"]="buyback"}
+local CAUSE_WORD={merchant=true,auction=true,mail=true,trade=true,trainer=true,taxi=true,quest=true,loot=true,["loot-model"]=true,early=true,unknown=true,service=true,guildbank=true}
+local WHAT={["repair-request"]="repair",["taxi-request"]="flight",["trainer-request"]="training",["vendor-buyback-added"]="sold",["vendor-buyback-request"]="buyback",
+    ["service-talents"]="talents",["service-bankslot"]="bankslot",["service-stable"]="stable",["service-charter"]="charter",
+    ["service-guildtab"]="guildtab",["guildbank-deposit"]="deposited",["guildbank-withdraw"]="withdrawn"}
 
 local function trim(list,keep) while #list>keep do table.remove(list,1) end end
 
@@ -1360,34 +1365,59 @@ local function specify(rec)
 end
 -- Money of a sold auction arrives while the mailbox is open: its receipt knows better than the window.
 local function fits(cause,receipt) return not cause or cause==receipt or cause=="mail" and receipt=="auction" end
-local function claim(at,amount,cause,session,detail)
+-- R4-269: a receipt of exactly this amount also knows better than any window that merely stood open ("after": only
+-- receipts written once the money had moved, the others belong to a change still to come).
+local function claim(at,amount,cause,session,detail,after)
     local s=P.state
     if type(amount)~="number" or amount==0 then return end
     for _,rec in ipairs(s.pending) do
         if rec.cause=="unknown" and rec.session==session and rec.amount==amount and math.abs(rec.t-at)<=P.CLAIM then
-            rec.cause=cause
+            rec.cause,rec.what=cause,nil
             detailed(rec,detail); specify(rec)
             touch(s)
             return
         end
     end
     -- the change may already carry its cause from the open window: only add what it was for
-    if detail then
+    if detail or after then
         local list=s.records.money
-        for i=#list,math.max(1,#list-7),-1 do
-            local rec=list[i]
-            if rec.session==session and rec.amount==amount and fits(rec.cause,cause) and not rec.detailed and math.abs(rec.t-at)<=P.CLAIM then
-                if rec.cause~=cause then rec.cause,rec.what=cause,nil end
-                if detail.item or detail.questName then rec.what=nil end
-                detailed(rec,detail); rec.detailed=true; specify(rec)
-                touch(s)
-                return
+        for turn=1,after and 2 or 1 do
+            for i=#list,math.max(1,#list-7),-1 do
+                local rec=list[i]
+                if rec.session==session and rec.amount==amount and (turn==2 or fits(rec.cause,cause)) and not rec.detailed and math.abs(rec.t-at)<=P.CLAIM then
+                    if rec.cause~=cause then rec.cause,rec.what=cause,nil end
+                    if detail and (detail.item or detail.questName) then rec.what=nil end
+                    detailed(rec,detail); rec.detailed=true; specify(rec)
+                    touch(s)
+                    return
+                end
             end
         end
     end
     local list=s.claims
     list[#list+1]={t=at,amount=amount,cause=cause,session=session,detail=detail}
     trim(list,64)
+end
+
+-- R4-269 (owner 23.12.2026: a mount and a ring were booked as mail): recordings up to 0.2.83 kept the mailbox open until
+-- the next loading screen. An open mailbox therefore only explains money when the player sent or took something just now.
+local function mailed(session,at)
+    local act=P.state.mailAct
+    return act and act.session==session and at>=act.t-1 and at-act.t<=P.MAILED or false
+end
+-- What a purchase or a lesson left behind explains an expense whose window is not known (rows before and after it).
+local function trace(at,session,cause,detail)
+    local s=P.state
+    for i=#s.pending,1,-1 do
+        local rec=s.pending[i]
+        if rec.cause=="unknown" and rec.amount<0 and rec.session==session and math.abs(rec.t-at)<=P.GRACE then
+            rec.cause,rec.what=cause,nil
+            detailed(rec,detail); rec.detailed=true; specify(rec); touch(s)
+            return
+        end
+    end
+    s.traces[#s.traces+1]={t=at,session=session,cause=cause,detail=detail}
+    trim(s.traces,16)
 end
 
 readers["economy.interaction@1"]=function(seq,f,at,_,session)
@@ -1402,7 +1432,7 @@ readers["economy.interaction@1"]=function(seq,f,at,_,session)
         trim(s.windows,16)
         -- changes reported shortly before the window closed but after it opened
         for _,rec in ipairs(s.pending) do
-            if rec.session==w.session and (w.kind~="loot" or rec.amount>0) and rec.cause=="unknown" and rec.t>=w.open-1 and rec.t<=at then rec.cause=w.kind; specify(rec); touch(s) end
+            if rec.session==w.session and (w.kind~="loot" or rec.amount>0) and (w.kind~="mail" or mailed(session,rec.t)) and rec.cause=="unknown" and rec.t>=w.open-1 and rec.t<=at then rec.cause=w.kind; specify(rec); touch(s) end
         end
     end
 end
@@ -1418,20 +1448,32 @@ readers["economy.receipt@1"]=function(seq,f,at,_,session)
     if f.quest then detail={quest=num(f.quest),questName=s.questNames[f.quest]} end
     if WHAT[f.kind] then detail=detail or {}; detail.what=WHAT[f.kind] end
     if spec and type(f.amount)=="number" then
-        claim(at,spec[1]*f.amount,spec[2],session,detail)
+        claim(at,spec[1]*f.amount,spec[2],session,detail,AFTER[f.kind])
     elseif f.kind=="vendor-purchase-request" and type(f.amount)=="number" then
-        claim(at,-f.amount*(tonumber(f.quantity) or 1),"merchant",session,detail)
+        -- the price is that of one stack as the merchant offers it
+        claim(at,-f.amount*math.max(1,math.ceil((num(f.quantity) or 1)/math.max(1,num(f.stack) or 1))),"merchant",session,detail)
     end
+end
+-- Fewer talent points in use than before: they were unlearned, and the money that left just then paid for it.
+readers["character.talents@1"]=function(_,f,at,_,session)
+    if type(f.ranks)~="table" then return end
+    local s,sum=P.state,0
+    for _,n in ipairs(f.ranks) do sum=sum+(num(n) or 0) end
+    local before=s.talentPoints[s.actor or 0]
+    s.talentPoints[s.actor or 0]=sum
+    if before and sum<before then trace(at,session,"service",{what="talents"}) end
 end
 readers["economy.trade@1"]=function(seq,f,at,_,session)
     local s=P.state
     if type(f.incoming)=="number" or type(f.outgoing)=="number" then
         s.offers[seq]=(tonumber(f.incoming) or 0)-(tonumber(f.outgoing) or 0)
     end
-    if f.state=="completed" and f.offer and s.offers[f.offer] then claim(at,s.offers[f.offer],"trade",session) end
+    if f.state=="completed" and f.offer and s.offers[f.offer] then claim(at,s.offers[f.offer],"trade",session,nil,true) end
 end
+local MAIL_ACT={["send-request"]=true,sent=true,["take-money-request"]=true,["take-all-request"]=true,["take-item-request"]=true}
 readers["economy.mail@1"]=function(seq,f,at,_,session)
     local s=P.state
+    if MAIL_ACT[f.state] then s.mailAct={t=at,session=session} end
     if f.state=="visible" then
         local order=s.mailOrder
         order[#order+1]=seq
@@ -1468,7 +1510,7 @@ readers["economy.mail@1"]=function(seq,f,at,_,session)
     elseif f.state=="sent" then
         local req=P.state.mailRequest
         if req and req.seq==f.basis and req.context==f.context and req.session==session then
-            claim(at,-req.total,"mail",session)
+            claim(at,-req.total,"mail",session,nil,true)
         end
         P.state.mailRequest=nil
     end
@@ -1615,24 +1657,27 @@ readers["economy.delta@1"]=function(seq,f,at,_,session)
     local s=P.state
     local d=num(f.delta)
     if not d then return end
-    local cause,best
+    local cause,best,box
     if type(f.contexts)=="table" then
         for _,ref in ipairs(f.contexts) do
             local w=s.interactions[ref]
             local kind=w and w.kind
-            local rank=kind and (CAUSE_RANK[kind] or #P.CAUSES+1)
-            -- a loot window cannot explain a loss (repair while looting is the merchant)
-            if rank and not (kind=="loot" and d<0) and (not best or rank<best) then cause,best=kind,rank end
+            if kind=="mail" and not mailed(session,at) then box=true
+            -- a loot window cannot explain a loss (repair while looting is the merchant); else the window opened last
+            elseif kind and not (kind=="loot" and d<0) and (not best or ref>best) then cause,best=kind,ref end
         end
     end
-    local detail
-    for i,c in ipairs(s.claims) do
-        if c.session==session and c.amount==d and math.abs(c.t-at)<=P.CLAIM and fits(cause,c.cause) then
-            cause=c.cause; detail=c.detail; table.remove(s.claims,i); break
+    local detail,receipt
+    for turn=1,2 do
+        for i,c in ipairs(s.claims) do
+            if c.session==session and c.amount==d and math.abs(c.t-at)<=P.CLAIM and (turn==2 or fits(cause,c.cause)) then
+                cause=c.cause; detail=c.detail; receipt=true; table.remove(s.claims,i); break
+            end
         end
+        if receipt then break end
     end
     -- several mails taken in one go arrive as one amount: the row of receipts that adds up to it names each of them
-    if not detail and d>0 and (not cause or cause=="mail") then
+    if not receipt and d>0 and (not cause or cause=="mail") then
         local list={}
         for i,c in ipairs(s.claims) do
             if c.session==session and c.amount>0 and (c.cause=="mail" or c.cause=="auction") and math.abs(c.t-at)<=P.CLAIM then list[#list+1]=i end
@@ -1657,12 +1702,20 @@ readers["economy.delta@1"]=function(seq,f,at,_,session)
     if not cause then
         for i=#s.windows,1,-1 do
             local w=s.windows[i]
-            if w.session==session and w.close and at>=w.close and at-w.close<=P.GRACE and not (w.kind=="loot" and d<0) then cause=w.kind; break end
+            if w.session==session and w.close and at>=w.close and at-w.close<=P.GRACE and not (w.kind=="loot" and d<0) and (w.kind~="mail" or mailed(session,at)) then cause=w.kind; break end
         end
     end
+    if not cause and d<0 then
+        for i=#s.traces,1,-1 do
+            local c=s.traces[i]
+            if c.session==session and math.abs(c.t-at)<=P.GRACE then cause,detail=c.cause,c.detail; table.remove(s.traces,i); break end
+        end
+    end
+    -- money that came in with nothing but the mailbox open: the mail stays the likeliest source
+    if not cause and box and d>0 then cause="mail" end
     local rec={t=at,seq=seq,amount=d,income=d>0 and d or 0,expense=d<0 and -d or 0,trigger=f.trigger,
         cause=cause or "unknown",session=session}
-    if detail then detailed(rec,detail); rec.detailed=true end
+    if detail or receipt then detailed(rec,detail); rec.detailed=true end
     local parts=cause=="loot" and d>0 and lootParts(f.contexts,d)
     if parts then
         -- one record per creature when the slot's per-source amounts add up exactly; else one record
@@ -2306,8 +2359,13 @@ readers["item.reagent@1"]=function(seq,f)
         item=count==1 and only or nil,optionCount=count}
 end
 
-readers["item.action@1"]=function(seq,f,at)
+readers["item.action@1"]=function(seq,f,at,_,session)
     if f.kind=="craft" then craftAction(seq,f,at); return end
+    if f.state=="message-pushed" then
+        local v=f.variant and P.state.variants[f.variant] or {}
+        trace(at,session,"merchant",{itemID=v.item or num(f.itemID),item=v.name})
+        return
+    end
     if f.kind=="quest" and f.state=="received" then
         local s=P.state
         local v=f.variant and s.variants[f.variant] or {}
@@ -4268,11 +4326,14 @@ local VALUE_WORDS={
     what={sale={"Verkauf im Auktionshaus","Auction sale"},outbid={"Überboten, Gebot zurück","Outbid, bid returned"},returned={"Zurückgekommene Post","Returned mail"},
         own={"Eigener Charakter","Own character"},player={"Post von Spielern","Mail from players"},system={"Post vom Spiel","Mail from the game"},
         post={"Andere Post","Other mail"},sent={"Verschickt und Porto","Sent and postage"},repair={"Reparatur","Repair"},flight={"Flug","Flight"},
-        training={"Ausbildung","Training"},sold={"Verkauf an Händler","Sale to a merchant"},buyback={"Rückkauf","Buyback"},purchase={"Einkauf","Purchase"},
+        talents={"Talente verlernt","Talents reset"},bankslot={"Bankfach","Bank slot"},stable={"Stallplatz","Stable slot"},
+        charter={"Gildensatzung","Guild charter"},guildtab={"Gildenbankfach","Guild bank tab"},deposited={"Eingezahlt","Deposited"},
+        withdrawn={"Abgehoben","Withdrawn"},training={"Ausbildung","Training"},sold={"Verkauf an Händler","Sale to a merchant"},buyback={"Rückkauf","Buyback"},purchase={"Einkauf","Purchase"},
         deposit={"Anzeigengebühr","Auction deposit"},bid={"Gebot oder Sofortkauf","Bid or buyout"},reward={"Belohnung","Reward"}},
     cause={merchant={"Händler","Merchant"},auction={"Auktionshaus","Auction house"},mail={"Post","Mail"},trade={"Handel","Trade"},
         trainer={"Lehrer","Trainer"},taxi={"Flugmeister","Flight master"},loot={"Beute","Loot"},quest={"Questbelohnung","Quest reward"},
         ["loot-model"]={"Beute (vermutet)","Loot (presumed)"},early={"Ohne Beleg (älter)","No receipt (older)"},
+        service={"Dienste (Talente, Bankfach …)","Services (talents, bank slot …)"},guildbank={"Gildenbank","Guild bank"},
         unknown={"Unbekannt","Unknown"}},
     meterKind={damage={"Schaden","Damage"},healing={"Heilung","Healing"},absorb={"Absorbiert","Absorbed"},interrupt={"Unterbrechungen","Interrupts"},
         dispel={"Bannungen","Dispels"},taken={"Erlittener Schaden","Damage taken"},avoidable={"Vermeidbarer Schaden","Avoidable damage"},

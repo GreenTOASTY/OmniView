@@ -28,6 +28,7 @@ import re
 from session_windows import SessionWindows
 
 INSTANCE_TYPES = ("party", "raid", "pvp", "arena", "scenario")
+MAIL_ACTS = ("send-request", "sent", "take-money-request", "take-all-request", "take-item-request")
 WINDOW_KINDS = ("auction", "mail", "merchant", "taxi", "trade", "trainer", "bank", "guildbank", "craft", "loot")
 SAMPLE_CAP_MS = 11500   # the sampler writes a heartbeat row every 10 s while nothing changes
 FLAG = dict(falling=1, flying=2, swimming=4, submerged=8, mounted=16, indoors=32, taxi=64, combat=128, dead=256,
@@ -422,7 +423,7 @@ def money_tiers(ev, db, economy):
     flows = {w["seq"]: w for w in economy["wallet"]}
     claims, wallet_times, loot_signals = defaultdict(list), defaultdict(list), defaultdict(list)
     windows, purchased, buyer_bids = defaultdict(list), defaultdict(list), defaultdict(set)
-    seller_mails, seller_invoices = set(), set()
+    seller_mails, seller_invoices, mail_acts = set(), set(), defaultdict(list)
     opened, turnins = {}, []
     for seq, flow in flows.items():
         row = by_seq[seq]
@@ -445,7 +446,9 @@ def money_tiers(ev, db, economy):
             if kind == "repair-request" and f.get("guild"):
                 continue
             if kind == "vendor-purchase-request" and f.get("quantity"):
-                claims[scope, -f["amount"] * f["quantity"]].append((e.time, "vendor-purchase", e.seq))
+                # the price is that of one stack as the merchant offers it
+                packs = max(1, -(-f["quantity"] // max(1, f.get("stack") or 1)))
+                claims[scope, -f["amount"] * packs].append((e.time, "vendor-purchase", e.seq))
             elif kind in RECEIPT_SIGN:
                 claims[scope, RECEIPT_SIGN[kind] * f["amount"]].append(
                     (e.time, RECEIPT_CAUSE.get(kind, kind), e.seq))
@@ -464,7 +467,9 @@ def money_tiers(ev, db, economy):
             offer = by_seq.get(f.get("offer"))
             if offer and "incoming" in offer.f and "outgoing" in offer.f:
                 claims[scope, offer.f["incoming"] - offer.f["outgoing"]].append((e.time, "trade", e.seq))
-        elif k == "economy.mail@1" and f.get("state") in ("take-money-request", "take-all-request"):
+        if k == "economy.mail@1" and f.get("state") in MAIL_ACTS and e.time is not None:
+            mail_acts[scope].append(e.time)
+        if k == "economy.mail@1" and f.get("state") in ("take-money-request", "take-all-request"):
             mail = by_seq.get(f.get("basis"))
             if mail and mail.f.get("amount"):
                 kind = "auction-sale" if f.get("basis") in seller_mails else "mail-collection"
@@ -485,6 +490,15 @@ def money_tiers(ev, db, economy):
                     entry[1] = e.time
     for o, c, kind, seq, scope in opened.values():
         windows[scope].append((o, c, kind, seq))
+    for stamps in mail_acts.values():
+        stamps.sort()
+
+    def mailed(scope, t):
+        """Up to 0.2.83 the mailbox stayed open until the next loading screen (R4-269): it explains money only
+        when the player sent or took something just before."""
+        stamps = mail_acts.get(scope, ())
+        i = bisect_right(stamps, t + 1)
+        return bool(i) and t - stamps[i - 1] <= 15
     for stamps in loot_signals.values():
         stamps.sort()
     for quest in turnins:
@@ -505,11 +519,14 @@ def money_tiers(ev, db, economy):
         flow = flows.get(seq) or {}
         choices = flow.get("evidence", [])
         contexts = by_seq[seq].f.get("contexts") or ()
+        around = [c for c in claims.get((scope, delta), ()) if abs(c[0] - t) <= 3]
         near = []
-        for at, kind, ref in claims.get((scope, delta), ()):
+        for at, kind, ref in around:
             context = by_seq[ref].f.get("context")
-            if abs(at - t) <= 3 and (not contexts or context is None or context in contexts):
+            if not contexts or context is None or context in contexts:
                 near.append((at, kind, ref))
+        # an exact receipt knows better than a window that merely stood open
+        near = near or around
         if choices:
             names = sorted({RECEIPT_CAUSE.get(c["kind"], c["kind"]) for c in choices})
             if names == ["mail-collection"] and any(ref in seller_invoices or ref in seller_mails
@@ -533,8 +550,9 @@ def money_tiers(ev, db, economy):
                 quality = "ambiguous-amount"
         else:
             open_now = [w for w in windows.get(scope, ()) if w[0] - 1 <= t and (w[1] is None or t <= w[1] + 3)
-                        and t - w[0] <= 3600 and (w[2] != "loot" or delta > 0)]
-            open_now.sort(key=lambda w: w[0])
+                        and t - w[0] <= 3600 and (w[2] != "loot" or delta > 0) and (w[2] != "mail" or delta > 0 or mailed(scope, t))]
+            # the window opened last; a mailbox nobody used comes behind every other one
+            open_now.sort(key=lambda w: (w[2] != "mail" or mailed(scope, t), w[0]))
             buy = [p for p in purchased.get(scope, ()) if abs(p[0] - t) <= 3]
             if delta < 0 and buy:
                 cause, evidence = "auction-purchase", buy[0][1]

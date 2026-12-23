@@ -322,7 +322,7 @@ end
 local lookCheck,lookSave=S.CheckImport,S.SaveImport
 function S.CheckImport(text)
     text=ns.WorkspaceSpec.importText(text)
-    local value=ns.WorkspaceJson.decode(text)
+    local value=ns.WorkspaceSpec.decode(text)
     if type(value)~="table" or value.omniview~=ns.WorkspaceLook.FORMAT then return lookCheck(text) end
     local look,errs=ns.WorkspaceLook.validate(value)
     if not look then return nil,"• "..S.errorText(errs[1]) end

@@ -173,7 +173,7 @@ local TEXT={
         REP_WINDOW="OmniView Fehlerbericht",
         CAUSE_merchant="Händler",CAUSE_auction="Auktionshaus",CAUSE_mail="Post",CAUSE_trade="Handel",
         CAUSE_trainer="Lehrer",CAUSE_taxi="Flugmeister",CAUSE_loot="Beute",CAUSE_quest="Questbelohnung",
-        ["CAUSE_loot-model"]="Beute (vermutet)",CAUSE_early="Ohne Beleg (älter)",CAUSE_unknown="Unbekannt (bitte melden)"},
+        ["CAUSE_loot-model"]="Beute (vermutet)",CAUSE_service="Dienste (Talente, Bankfach …)",CAUSE_guildbank="Gildenbank",CAUSE_early="Ohne Beleg (älter)",CAUSE_unknown="Unbekannt (bitte melden)"},
     en={CAL_PROMPT="Choose the first and last day.",CAL_SINGLE="Choose a day.",CAL_PREV_YEAR="Previous year",
         CAL_NEXT_YEAR="Next year",CAL_PREV_MONTH="Previous month",CAL_NEXT_MONTH="Next month",
         CAL_today="Today",CAL_yesterday="Yesterday",CAL_week="This week",CAL_lastweek="Last week",
@@ -339,7 +339,7 @@ local TEXT={
         REP_WINDOW="OmniView error report",
         CAUSE_merchant="Merchant",CAUSE_auction="Auction house",CAUSE_mail="Mail",CAUSE_trade="Trade",
         CAUSE_trainer="Trainer",CAUSE_taxi="Flight master",CAUSE_loot="Loot",CAUSE_quest="Quest reward",
-        ["CAUSE_loot-model"]="Loot (presumed)",CAUSE_early="No receipt (older)",CAUSE_unknown="Unknown (please report)"},
+        ["CAUSE_loot-model"]="Loot (presumed)",CAUSE_service="Services (talents, bank slot …)",CAUSE_guildbank="Guild bank",CAUSE_early="No receipt (older)",CAUSE_unknown="Unknown (please report)"},
 }
 for lang,t in pairs(TEXT) do for k,v in pairs(t) do L.TEXT[lang][k]=v end end
 

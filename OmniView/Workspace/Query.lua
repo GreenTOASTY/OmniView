@@ -546,6 +546,14 @@ local function combine(op,a,b)
     end
 end
 
+-- R4-268: a bare number (a constant or a control without a unit) means the unit of what it is added to or compared with:
+-- 900*10000 less the gold in the purse is copper.
+local function bare(n)
+    if n.const~=nil or n.var~=nil then return n.unit==nil end
+    if type(n.args)~="table" or not (BINARY[n.op] or UNARY[n.op]) then return false end
+    for _,arg in ipairs(n.args) do if type(arg)~="table" or not bare(arg) then return false end end
+    return true
+end
 -- Static check of a formula tree. defs: optional table name -> formula (for refs).
 -- Returns unit or nil, err.
 function Q.check(node,defs)
@@ -596,6 +604,9 @@ function Q.check(node,defs)
             local a,e1=walk(n.args[1],depth+1); if not a then return nil,e1 end
             local b,e2=walk(n.args[2],depth+1); if not b then return nil,e2 end
             if a=="text" or b=="text" then return nil,"text in a calculation" end
+            if n.op~="mul" and n.op~="div" and a~=b then
+                if bare(n.args[1]) then a=b elseif bare(n.args[2]) then b=a end
+            end
             return combine(n.op,a,b)
         elseif UNARY[n.op] or RATE[n.op] then
             local custom=n.op=="rate"

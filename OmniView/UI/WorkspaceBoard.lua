@@ -2592,7 +2592,7 @@ function S.PieceLookEntries(p,apply)
                     local track=x.track
                     if name~=now then plain(x) end
                     if goal then x.barMax=goal end
-                    x.look=name~="bar" and name or nil
+                    x.look=(name~="bar" or p.type=="live" or track) and name or nil
                     if x.look then x.track=track end
                 end) end
                 if p.type=="value" and p.barMax==nil then askNumber(T("LOOK_GOAL_ASK"),nil,set) else set() end
@@ -2604,7 +2604,7 @@ function S.PieceLookEntries(p,apply)
             list[#list+1]={mark(p.number~=false,T("LOOK_NUMBER")),function() try(function(x) if p.number==false then x.number=nil else x.number=false end end) end}
         end
         if p.look=="ring" or p.look=="arc" then list[#list+1]={mark(p.thick,T("LOOK_THICK")),function() try(function(x) x.thick=not p.thick or nil end) end} end
-        if p.look and p.type~="stack" then list[#list+1]={T("LOOK_TRACK"),sub=colourChoices(p.track,function(hex) try(function(x) x.track=hex end) end)} end
+        if gauge and now~="none" then list[#list+1]={T("LOOK_TRACK"),sub=colourChoices(p.track,function(hex) try(function(x) x.track=hex; x.look=x.look or hex and "bar" or nil end) end)} end
         if p.look=="cells" then
             local counts={}
             for _,n in ipairs({5,8,10,12,16,20,28,40,60,100}) do counts[#counts+1]={mark(p.cells==n,tostring(n)),function() try(function(x) x.cells=n end) end} end
@@ -3745,7 +3745,7 @@ end
 
 local baseCheck,baseSave=S.CheckImport,S.SaveImport
 function S.CheckImport(text)
-    local value=ns.WorkspaceJson.decode(text)
+    local value=ns.WorkspaceSpec.decode(text)
     if type(value)~="table" or not L().FORMATS[value.omniview] then return baseCheck(text) end
     local clean,detail=L().validate(value)
     if not clean then

@@ -26,7 +26,7 @@ function J.decode(text)
         for i=1,math.min(pos-1,#text) do
             if text:sub(i,i)=="\n" then line=line+1; col=1 else col=col+1 end
         end
-        error({msg=msg,line=line,col=col},0)
+        error({msg=msg,line=line,col=col,at=pos},0)
     end
     local function skip()
         local _,e=text:find("^[ \t\r\n]*",pos)

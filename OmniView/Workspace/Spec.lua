@@ -461,6 +461,7 @@ end
 --   optional lists left empty -> left out; missingGroup inside a join -> of the query;
 --   "format" on a column that is no formula -> left out (a start already shows as date and time);
 --   a pace over a stopwatch run whose query forgot the pauses -> without them, like its time;
+--   a source of time spans written with slashes, as the AI text has to show it -> with its bars;
 --   view "table" with "columns" -> the same table with its columns on a free surface
 local EMPTY={onStop=true,onDrop=true,where=true,joins=true,rules=true,labels=true,values=true,arrows=true,colors=true,columns=true,["do"]=true}
 function S.mend(v,depth)
@@ -471,6 +472,7 @@ function S.mend(v,depth)
             if EMPTY[k] and next(x)==nil then v[k]=nil else S.mend(x,depth+1) end
         end
     end
+    if type(v.source)=="string" and v.source:sub(1,6)=="spans/" then v.source=v.source:gsub("/","|") end
     if (v.show=="key" or v.show=="value") and v.format~=nil and v.type==nil then v.format=nil end
     if type(v.joins)=="table" and type(v.source)=="string" then
         for _,link in pairs(v.joins) do
@@ -502,11 +504,34 @@ function S.mend(v,depth)
     return v
 end
 
+-- R4-268: long answers of an AI often carry one closing bracket too many. It stands in the last run of brackets before the
+-- place where reading stopped; it is left out only when exactly one text without it can be read.
+local function lessOne(text,why)
+    local Js,stop=ns.WorkspaceJson,why and tonumber(why.at)
+    if not stop then return nil end
+    local from,found=stop,nil
+    while from>1 and stop-from<24 and not text:sub(from,from):find("[%]}]") do from=from-1 end
+    for i=from,math.max(1,from-24),-1 do
+        local c=text:sub(i,i)
+        if c:find("[%]}]") then
+            -- of equal neighbours one is enough
+            if text:sub(i+1,i+1)~=c or i==from then
+                local v=Js.decode(text:sub(1,i-1)..text:sub(i+1))
+                if v~=nil then if found~=nil then return nil end; found=v end
+            end
+        elseif not c:find("%s") then break end
+    end
+    return found
+end
+function S.decode(text)
+    if type(text)=="string" then text=text:gsub("^%s+",""):gsub("%s+$","") end
+    local v,why=ns.WorkspaceJson.decode(text)
+    if v==nil and type(text)=="string" then v=lessOne(text,why) end
+    return v,why
+end
 -- Text input (JSON) -> {components=..., package=name?} or nil, errors.
 function S.parse(text)
-    local Js=ns.WorkspaceJson
-    text=S.importText(text)
-    local v,why=Js.decode(type(text)=="string" and text:gsub("^%s+",""):gsub("%s+$","") or text)
+    local v,why=S.decode(S.importText(text))
     if v==nil then return nil,{{code="json",detail=why and why.msg,line=why and why.line,col=why and why.col}} end
     if type(v)~="table" then return nil,{{code="not-object"}} end
     S.mend(v)
@@ -1777,13 +1802,13 @@ function S.describe(lang,full)
     -- R4-210 (owner 20.12.2026): always a visible draft first. It stands at the very front and once more at the end.
     add([=[## ALWAYS a visible draft first, JSON only after my yes
 1. Show a draft with sample values. Without images sketch it in plain text. No sign-in or plan talk.
-2. Ask once if it fits. On approval or a direct request, give valid JSON immediately.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.]=])
-    add("Answer me in "..(lang=="de" and "German" or "the language of my wish")..", in simple words, titles too.")
+    add("Answer me in the language of my wish"..(lang=="de" and " (else German)" or "")..", in simple words, titles too.")
     add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field: "..S.AI_REFERENCE..". Open it for missing fields; this text wins.")
     add([=[## How it works
 A SOURCE has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws.
-Never ask for my data. Elements never cast, buy, move, send or forecast.
+Never ask for my data. Elements never cast, buy, move or send.
 ## Method
 1. Find the source in DATA by meaning. State of now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range.
 2. Build the query, then the smallest view that answers it. One number asked = metric, unless I name a view. The agg follows the word: total sum, average avg, highest/lowest single value max/min (never the largest of sums). Several numbers or buttons = canvas.
@@ -1792,23 +1817,25 @@ Missing evidence is not zero. Infer nothing.
 - Locked instances, time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
 - What runs out when (auras, other sources with endsAt): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
 - Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
-- Hearthstone: {"source":"raw:player.bind","range":{"last":"all"},"measure":{"agg":"latest","field":"location"}}.
+- Played time (always recorded): source activity, not intervals (my own stopwatch). What I did: span_time, "intersect" of activity with combat_intervals (fight), "spans|next|raw:player.status|actor" where ["resting","eq",true] (inn, city) or "spans|pair|raw:movement.edge|actor|state|start|stop" (moving).
+- XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max (xp.amount = one gain).
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
-- Variable pace: {"op":"rate","args":[F,{"var":"pace"}]}; pace = number control, seconds. Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
-- Emotes and chat: raw:chat.message, channel emote/say/whisper. My replies to emotes within 9 s: where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
+- Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown.
+- Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
+- My replies to emotes within 9 s (raw:chat.message): where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
 - Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".]=])
     if full then add([=[- New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".]=]) end
     add([=[## Output
 One JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.]=])
     add([=[## Daily loot tracker
-Bosses I killed: raw:encounter.state where state=end, success=true, group name (kills = every creature; known boss IDs: distinct kills.npc). Bosses that gave an item = distinct loot.npc. Filter loot.item by item ID; sum quantity. Per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss" (key of the query: loot without a kill). Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.]=])
+Bosses I killed: raw:encounter.state where state=end, success=true, group name (kills = every creature; known boss IDs: distinct kills.npc). Bosses that gave an item = distinct loot.npc. Per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss" (key of the query: loot without a kill). Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.]=])
     add("## Views\n"..VIEWS)
     add([=[## Component
 Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
-pie = 6 largest plus "other". table = key, value, count, share (own columns only on a canvas table). timeline = single events, group names them (optional), limit 1..500.
-map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, drawn in order, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = time line with play: everything appears as it happened, a way becomes a hero's path.
+pie = 6 largest plus "other". table = key, value, count, share (own columns: canvas table). timeline = single events, group names them, limit 1..500.
+map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = plays back what happened, a way as hero's path.
 VIEW: a ready one "]=]..table.concat(ns.WorkspaceMapViews.all(),"/")..[=[" or {title,group,icon,layers:[LAYER]}.
-LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (picture of the looted item, plant, class) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
+LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (its picture) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
 Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep both when editing.]=])
     if full then add([=[Marks on a map: "layer":{"version":1,"map":UIMAPID,"pins":[{x,y (0..100000),shape square/diamond/cross,color amber/cyan/rose/white,label}] max 60,"edges":[{from,to,arrow}] max 100}.]=]) end
     if full then
@@ -1818,7 +1845,7 @@ Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3
     end
     if full then add([=[Static route instead of a query: "route" (route.version=1, ordered segments with map and integer points [x,y] 0..100000). Older form of a live map: "liveMap":{"path":true,"combat":true,"gold":true} (current character and area).]=]) end
     add([=[## STYLE
-accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card), grid (lines), heat (2-6 colours of a heatmap, little to much), heatForm soft/tiles, mapTone original/soft/dark/grey/night/paper. Colours #rrggbb.
+accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card), grid (lines), heat (2-6 colours of a heatmap, little to much), heatForm soft/tiles, mapTone original/soft/dark/grey/night/paper.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise. "size":{"w":1-24,"h":1-120} = grid cells it starts with.
 - "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}; canvas: "p2" = 2nd item. Rule "do":[ACTION] once at start. "always":true = also off screen.
@@ -1834,28 +1861,28 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
             list[#list+1]=v[2]..": "..table.concat(Pt.INNER[v[1]]," ")
         end
         list[#list+1]="bar, line: axisFirst axisTop axisLast axisTitle axisTicks, bar barValues, line plotNames"
-        add("  Also, by view (title, period, viewType, caption in all): "..table.concat(list,"; ")..". No own place: axisTicks barValues plotNames mapTexts.")
+        add("  Also, by view (title, period, viewType, caption in all): "..table.concat(list,"; ")..".")
     end
     add('- parts.labels: up to '..ns.WorkspaceParts.MAX_LABELS..' RECTs with "text" (max '..ns.WorkspaceParts.MAX_LABEL_TEXT..' bytes) or "icon" ('..table.concat(ns.WorkspaceLayout.ICONS,", ")..'). parts.values: up to '..ns.WorkspaceParts.MAX_VALUES..' RECTs with "formula", "unit". parts.arrows: up to '..ns.WorkspaceParts.MAX_ARROWS..' RECTs with "direction". "rot" 0..359 counterclockwise.')
     add([=[- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool, for group)}; no query. latest = last inspected, last-kill = outdoor PvP or duel.
 - "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity/combat","zone":true}} (idle 60-7200 s). Its spans are source intervals.
 - scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60. boxplot: agg "median" with field or of, no group, limit, sort.
-- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n leads from column n to n+1; the same end in both stages joins them; ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. Gold: what > cause > Wallet > cause > what. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n leads from column n to n+1; the same end in both stages joins them; ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
 - map = uiMapID, x/y 0..1.]=])
     add('## Package and workspace\npackage/1: omniview, name, components (up to '..S.MAX_PACKAGE..'), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..'..ns.WorkspaceLayout.MAX_PAGES..') with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of '..ns.WorkspaceLayout.COLS..' columns. Free placement: keep the geometry of my export.')
     add('## QUERY\n{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key","limit":1-'..Q.MAX_LIMIT..',"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).')
     add([=[MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
-"clock" (now counts): "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
+"clock": "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.]=])
     add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Empty minutes count 0.')
     add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all"} (reset = server day, today = local), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
     add('Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max '..Q.MAX_JOINS..'; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.')
-    add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s or {"var":NAME}, "asof" = last joined row up to it. linkN.offset = seconds between. within includes the limit (under 10 s = within:9). "unique":F drops mirrored pairs.]=])
+    add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s or {"var":NAME}, "asof" = last joined row up to it. linkN.offset = seconds between.]=])
     if full then add([=[Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=]) end
-    add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":"intervals/combat_intervals/dungeon_visits/activity","where":[...]}. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
+    add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":...,"where":[...]} (intervals, combat_intervals, dungeon_visits, activity, spans|...). Any source gives spans: "spans|next|SOURCE|BY" = until the next row, "spans|pair|SOURCE|BY|FIELD|A|B" = from A to B. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
     if full then add([=[Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until the next row of the same BY), "spans^pair^SOURCE^BY^FIELD^START^STOP", "spans^gap^SOURCE^BY^N" (rows at most N s apart); fields of the first row plus start, seconds, count, open.]=]) end
     add([=[## FORMULA
-{"query":QUERY without group}, {"const":N}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
+{"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
     add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number or that name: [\"map\",\"eq\",\"Orgrimmar\"]. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
     local ids,lists,raws={},{},{}
     if P.syncRaw then P.syncRaw() end
@@ -1872,16 +1899,17 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
         local common=f.actor and f.seq and f.session and f.t
         add(id..(common and "*" or "")..": "..fieldList(f,common,nil,true))
     end
-    add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/early/unknown; what = item, quest, creature or a word (sale, outbid ...).
+    add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or a word (sale, outbid ...).
 rolls: rollChoice need/greed/pass/disenchant. item_use: confirmed uses. duels: count stage=result; result won/lost/fled (pvp_match: draw), none on stage finished.
 Words: loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
 loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
 dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
-gather: own collection, herb/ore/skin/open; node = name. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1; no proof of consumption. bag_value: value per bagPlace carried/bank/warband after each change. wallet: gold after each change. key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
+gather: own collection, herb/ore/skin/open; node = name. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity).
 ## Combat intent
 - Live or right after a fight: canvas piece "live", "show":"spells" (or done, taken, healing). No time filters or calculations on it.
 - Recorded meter fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (participants), attackers (who hit me). current=true selects the latest recorded fight.
 - Log history over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines).]=])
+    if full then add([=[key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.]=]) end
     -- lists with the same fields share a line
     local at,shared={},{}
     for _,id in ipairs(lists) do
@@ -1909,7 +1937,7 @@ raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:e
     local units={}
     for u in pairs(S.UNITS) do units[#units+1]=u end
     table.sort(units)
-    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 4:59 min; time = 18:30; datetime with day; item, map, npc, quest, spell = name behind the number)")
+    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 4:59 min; time = 18:30; item, map, npc, quest, spell = name behind the number)")
     add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH..".")
     add("## EXAMPLES")
     add('{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}')

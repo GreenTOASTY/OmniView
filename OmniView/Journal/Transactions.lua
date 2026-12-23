@@ -77,7 +77,7 @@ function E.hook(context, owner, name, callback)
     local ok = false
     if type(hooksecurefunc) == "function" and type(owner[name]) == "function" then
         local function observe(...)
-            if journal.active and journal.inWorld and E.contexts[context] and not journal.loggingOut then
+            if journal.active and journal.inWorld and (not context or E.contexts[context]) and not journal.loggingOut then
                 if not pcall(callback, ...) then E.emit("diagnostic",{source=name,reason="observer-error"}) end
             end
         end
@@ -182,6 +182,35 @@ E.on("CHAT_MSG_MONEY",function(message)
 end)
 E.on("QUEST_TURNED_IN",function(id, _, money)
     E.emit("receipt",{kind="quest-reward",quest=int(id),amount=int(money)})
+end)
+
+-- R4-269: money that leaves through no window above. Only the call the player made is noted, with the price the client
+-- shows for it; without them such an expense had no cause at all.
+local wipeCost
+E.on("CONFIRM_TALENT_WIPE",function(cost) wipeCost=int(cost) end)
+E.on("OMNIVIEW_SESSION_STARTED",function()
+    local stable,bank=C_StableInfo,C_Bank
+    for _,spec in ipairs({
+        {"service-talents",_G,"ConfirmTalentWipe",function() return wipeCost end},
+        {"service-bankslot",_G,"PurchaseSlot",function() return read(GetBankSlotCost,read(GetNumBankSlots)) end},
+        {"service-bankslot",bank,"PurchaseBankTab",function(kind)
+            local tab=E.table(read(bank.FetchNextPurchasableBankTabData,kind))
+            return tab and tab.tabCost
+        end},
+        {"service-stable",stable,"BuyStableSlot",function() return read(stable.GetNextStableSlotCost) end},
+        {"service-charter",_G,"BuyGuildCharter",function() return read(GetGuildCharterCost) end},
+        {"service-guildtab",_G,"BuyGuildBankTab",function() return read(GetGuildBankTabCost) end},
+        {"guildbank-deposit",_G,"DepositGuildBankMoney",function(amount) return amount end},
+        {"guildbank-withdraw",_G,"WithdrawGuildBankMoney",function(amount) return amount end},
+    }) do
+        local kind,owner,name,price=spec[1],spec[2],spec[3],spec[4]
+        if type(owner)=="table" and type(owner[name])=="function" then
+            E.hook(nil,owner,name,function(...)
+                local amount=int(price(...))
+                if amount and amount>0 then E.emit("receipt",{kind=kind,amount=amount}) end
+            end)
+        end
+    end
 end)
 
 local buybacks, repairQuote
