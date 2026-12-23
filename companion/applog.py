@@ -26,7 +26,7 @@ OLD_NAMES = {"absturz.log": "crash.log", "absturz.log.1": "crash.log.1", "abstur
              "absturz.log.3": "crash.log.3", "laeuft.marker": "running.marker"}  # before Companion .62 (QA-014)
 MAX_BYTES = 2 * 1024 * 1024
 KEEP = 3
-VERSION = "0.1.0+companion.87"
+VERSION = "0.1.0+companion.88"
 
 _crash_file = None
 _HOME_FORMS = None

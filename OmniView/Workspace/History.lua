@@ -7,6 +7,7 @@ local _,ns=...
 local H={CACHE=2,NAME="OmniView_History"}
 -- Companions up to .67 look for the text H.READS=5 and then keep writing version 5, which is still read here.
 H.INDEX=2 -- optional prepared startup rows
+H.INDEXPARTS=1 -- R4-264: in parts of any size (indexPart); the Companion checks this marker, older ones write 25 segments each
 H.READS=6 -- newest history version; the Companion checks this marker before writing compressed volumes
 -- Version 6 (R4-146, 17.12.2026): compressed segments in a fixed number of add-ons. A volume lies in slot
 -- (volume-1)%slots+1; only the volumes a period touches are opened, and a segment is unpacked when it is read.
@@ -187,7 +188,8 @@ end
 local function prepared(s,index)
     local d=s.data
     if d.version~=6 then return nil end
-    local part=math.floor((index-1)/d.part)+1
+    local size=type(d.indexPart)=="number" and d.indexPart>=1 and d.indexPart or d.part
+    local part=math.floor((index-1)/size)+1
     local key=string.format("OmniViewArchiveIndex%03d",part)
     local name=string.format("OmniView_Index_%03d",part)
     if type(_G[key])~="table" and not s.triedPrepared[name] then
@@ -197,7 +199,7 @@ local function prepared(s,index)
         if type(load)=="function" then pcall(load,name) end
     end
     local pack=_G[key]
-    if type(pack)=="table" and pack.version==H.INDEX and pack.stream==d.stream and pack.part==part
+    if type(pack)=="table" and pack.version==H.INDEX and pack.stream==d.stream and pack.part==part and (pack.size or d.part)==size
         and pack.generation==d.generation and type(pack.through)=="number"
         and pack.through>=index*ns.JournalStore.SEGMENT and type(pack.segments)=="table"
         and type(pack.headers)=="table" and s.skip then

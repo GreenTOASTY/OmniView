@@ -78,7 +78,7 @@ local TEXT={
         DLG_TITLE="Erweiterter Export mit dem OmniView Companion",
         DLG_TEXT="Größere Exporte, archivierte Daten und Dateien erstellt der OmniView Companion (Windows) außerhalb des Spiels.\n\n%sWähle Text (für den Chat mit einer KI) oder SQLite-Datenbank (eine Datei mit allen Einzelheiten des Zeitraums). Das Spiel speichert den Auftrag beim Neuladen der Oberfläche; ein laufender Companion erledigt ihn dann von selbst, ohne dass du WoW schließen musst.",
         DLG_RETRY="Jetzt Oberfläche neu laden",DLG_CLOSE="Schließen",
-        DLG_GET="Kein aktuelles Lebenszeichen. Wenn der Companion schon installiert ist, starte ihn. Andernfalls kopiere den Download-Link mit Strg+C und füge ihn im Browser ein.\n\n",
+        DLG_GET="Der Companion läuft gerade nicht. Wenn er schon installiert ist, starte ihn. Andernfalls kopiere den Download-Link mit Strg+C und füge ihn im Browser ein.\n\n",
         DLG_QUEUED="Auftrag angelegt. Bleibt dieses Fenster offen, nach dem Kampf neu laden oder /reload eingeben. Ein laufender Companion erledigt den Auftrag danach von selbst.",
         DLG_QUEUE_RELOAD="Text-Auftrag und neu laden",
         DLG_QUEUE_SQLITE="SQLite-Auftrag und neu laden",
@@ -155,7 +155,7 @@ local TEXT={
         DLG_TITLE="Extended export with the OmniView Companion",
         DLG_TEXT="Larger exports, archived data and files are created by the OmniView Companion (Windows) outside the game.\n\n%sChoose text (for a chat with an AI) or SQLite database (one file with every detail of the period). The game saves the order when the interface reloads; a running Companion then does it on its own, without closing WoW.",
         DLG_RETRY="Reload interface now",DLG_CLOSE="Close",
-        DLG_GET="No recent heartbeat. If the Companion is installed, start it. Otherwise copy the download link with Ctrl+C and paste it into your browser.\n\n",
+        DLG_GET="The Companion is not running. If it is installed, start it. Otherwise copy the download link with Ctrl+C and paste it into your browser.\n\n",
         DLG_QUEUED="Order saved. If this window stays open, reload after combat or enter /reload. A running Companion then does the order on its own.",
         DLG_QUEUE_RELOAD="Text order and reload",
         DLG_QUEUE_SQLITE="SQLite order and reload",
@@ -180,7 +180,7 @@ local function dialog()
     link:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
     link:SetScript("OnEscapePressed",function(self) self:ClearFocus(); d:Hide() end)
     d.link=link
-    -- R4-205/R4-206: link and Windows notice unless the game has a recent Companion signal
+    -- R4-205/R4-206: link and Windows notice unless the Companion was running at the last look
     local warn=Theme.CreateText(d,"GameFontHighlightSmall","muted")
     warn:SetPoint("TOPLEFT",link,"BOTTOMLEFT",0,-10); warn:SetPoint("RIGHT",-16,0); warn:SetJustifyH("LEFT")
     warn:SetText(ns.UI.CompanionNote.text())

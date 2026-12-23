@@ -99,7 +99,7 @@ local TEXT={
         STEP_HINT_1="Worum geht es? Wähle die Daten und verbinde bei Bedarf weitere.",STEP_HINT_2="Was soll zählen? Ohne Filter zählt alles.",STEP_HINT_3="Was wird ausgerechnet und wofür je eine Zeile?",STEP_HINT_4="Was steht oben und wie viele Zeilen?",STEP_HINT_5="Knöpfe und Felder, die Filter und Zeiträume steuern.",
         STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
         STEP_CONTROL_NEW="Neues Bedienelement",STEP_PANEL="Bedienfeld",STEP_CONTROLS="In diesem Workspace vorhanden. Du findest sie beim Filterwert, beim Zeitraum und bei der Bewertung unter „Steuerwert“:",STEP_NO_CONTROLS="Noch keines vorhanden. Ein neues Bedienelement wird als eigene Karte in den Workspace gelegt. Danach kannst du es beim Filterwert, beim Zeitraum und bei der Bewertung auswählen.",
-        CREATE_CONTROL="Steuerwert: %s",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_run="Folgt: %s",RANGE_BY_last="Gewählter Zeitraum: %s",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
+        CREATE_CONTROL="Steuerwert: %s",CREATE_ME="mein Charakter",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_run="Folgt: %s",RANGE_BY_last="Gewählter Zeitraum: %s",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
         IMP_READY="bereit",IMP_LINKED="Der Knopf „%s“ war mit nichts verbunden. Er setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_IDLE="Der Knopf „%s“ steuert noch nichts. Anzeige bearbeiten, Rechtsklick auf den Knopf › „Zahlen hier ab Klick neu zählen“.",
         MODEL_AUTO="Automatisch",MODEL_TARGET="Aktuelles Ziel",MODEL_LAST_TARGET="Letztes Ziel behalten",MODEL_SHOW_CONTROLS="Drehen und Zoomen einblenden",MODEL_HIDE_CONTROLS="Drehen und Zoomen ausblenden",MODEL_ROTATE_LEFT="Nach links drehen",MODEL_ROTATE_RIGHT="Nach rechts drehen",MODEL_ZOOM_IN="Heranzoomen",MODEL_ZOOM_OUT="Herauszoomen",MODEL_UNKNOWN_RACE="Volk der dargestellten Figur unbekannt",MODEL_UNKNOWN="Unbekannter Spieler",MODEL_PICK="Spieler wählen",MODEL_PICK_TIP="Wähle die Quelle des Modells oder einen aufgezeichneten Spieler.",MODEL_NONE="3D-Figuren sind in diesem Client nicht verfügbar.",
         MODEL_GROUP="Gruppe",MODEL_GROUP_WITH_SELF="Eigene Figur mit anzeigen",MODEL_GROUP_WITHOUT_SELF="Eigene Figur ausblenden",MODEL_NO_GROUP="Du bist in keiner Gruppe.",MODEL_NO_KILL="Noch keinen Spieler besiegt.",HUD_WHEN="Wann anzeigen …",HUD_WHEN_ROW="Wann …",HUD_WHEN_STATE="erscheint: %s",
@@ -131,7 +131,7 @@ local TEXT={
         EXPORT_TITLE="Komponente als Text (zum Teilen oder Importieren)",
         B_TITLE="Komponente bearbeiten",B_NAME="Titel",B_PERIOD="Zeitraum",B_SCOPE="Charaktere",B_RANGE_WS="Wie Workspace",
         B_SAVE="Übernehmen",B_HINT="Gilt nur für diese Karte; die Definition in der Bibliothek bleibt unverändert.",
-        IMP_TITLE="Komponente importieren",IMP_HINT="Definition (JSON) einfügen, z. B. die Antwort deiner KI. Erst prüfen, dann speichern. Es wird nichts ausgeführt.",
+        IMP_TITLE="Komponente importieren",IMP_HINT="Definition (JSON) oder die ganze Antwort deiner KI einfügen. Erst prüfen, dann speichern. Es wird nichts ausgeführt.",
         IMP_TARGET="In anderen Workspace …",IMP_CURRENT="In aktuellen Workspace",IMP_WORKSPACE_SAVE="Workspace importieren",IMP_SPACE="Nicht genug Platz. Ziel oder Bibliothek prüfen.",IMP_CHECK="Prüfen",IMP_SAVE="Speichern und hinzufügen",IMP_DONE="%d Komponente(n) gespeichert und hinzugefügt.",
         IMP_PACKAGE="Paket „%s“ mit %d Komponente(n):",ROWS_WINDOW="%d–%d von %d",IMP_ROWS="%d Zeilen",IMP_PIECES="%d Stücke",
         E_IN_PACKAGE="Komponente %d",E_JSON_AT="Zeile %d, Spalte %d: %s",E_NOT_OBJECT="Kein JSON-Objekt",
@@ -264,7 +264,7 @@ local TEXT={
         STEP_HINT_1="What is it about? Choose the data and link more if needed.",STEP_HINT_2="What should count? Without a filter everything counts.",STEP_HINT_3="What is calculated, and one row for each what?",STEP_HINT_4="What comes first and how many rows?",STEP_HINT_5="Buttons and fields that steer filters and periods.",
         STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
         STEP_CONTROL_NEW="New control",STEP_PANEL="Controls",STEP_CONTROLS="Available in this workspace. You find them as \"Control\" when choosing a filter value, the period or the valuation:",STEP_NO_CONTROLS="None yet. A new control is placed in the workspace as its own card. Afterwards you can choose it for a filter value, the period and the valuation.",
-        CREATE_CONTROL="Control: %s",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_run="Follows: %s",RANGE_BY_last="Chosen period: %s",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
+        CREATE_CONTROL="Control: %s",CREATE_ME="my character",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_run="Follows: %s",RANGE_BY_last="Chosen period: %s",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
         IMP_READY="ready",IMP_LINKED="The button \"%s\" was not connected to anything. It now resets the numbers of this display.",CTRL_IDLE="The button \"%s\" does not control anything yet. Edit the display, right click on the button › \"Count numbers here from the click\".",
         MODEL_AUTO="Automatic",MODEL_TARGET="Current target",MODEL_LAST_TARGET="Keep last target",MODEL_SHOW_CONTROLS="Show rotation and zoom controls",MODEL_HIDE_CONTROLS="Hide rotation and zoom controls",MODEL_ROTATE_LEFT="Rotate left",MODEL_ROTATE_RIGHT="Rotate right",MODEL_ZOOM_IN="Zoom in",MODEL_ZOOM_OUT="Zoom out",MODEL_UNKNOWN_RACE="Displayed figure's race unknown",MODEL_UNKNOWN="Unknown player",MODEL_PICK="Choose a player",MODEL_PICK_TIP="Choose the model source or a recorded player.",MODEL_NONE="3D figures are not available in this client.",
         MODEL_GROUP="Group",MODEL_GROUP_WITH_SELF="Show own figure too",MODEL_GROUP_WITHOUT_SELF="Hide own figure",MODEL_NO_GROUP="You are not in a group.",MODEL_NO_KILL="No player defeated yet.",HUD_WHEN="When to show …",HUD_WHEN_ROW="When …",HUD_WHEN_STATE="appears: %s",
@@ -297,7 +297,7 @@ local TEXT={
         EXPORT_TITLE="Component as text (to share or import)",
         B_TITLE="Edit component",B_NAME="Title",B_PERIOD="Period",B_SCOPE="Characters",B_RANGE_WS="As workspace",
         B_SAVE="Apply",B_HINT="Applies to this card only; the definition in the library stays as it is.",
-        IMP_TITLE="Import component",IMP_HINT="Paste a definition (JSON), for example your AI's answer. Check first, then save. Nothing is executed.",
+        IMP_TITLE="Import component",IMP_HINT="Paste a definition (JSON) or your AI's whole answer. Check first, then save. Nothing is executed.",
         IMP_TARGET="Into another workspace …",IMP_CURRENT="Into current workspace",IMP_WORKSPACE_SAVE="Import workspace",IMP_SPACE="Not enough space. Check destination and library.",IMP_CHECK="Check",IMP_SAVE="Save and add",IMP_DONE="%d component(s) saved and added.",
         IMP_PACKAGE="Package \"%s\" with %d component(s):",ROWS_WINDOW="%d–%d of %d",IMP_ROWS="%d rows",IMP_PIECES="%d pieces",
         E_IN_PACKAGE="Component %d",E_JSON_AT="Line %d, column %d: %s",E_NOT_OBJECT="Not a JSON object",
@@ -2545,7 +2545,7 @@ local function adaptCard(card,w,h,previewItem)
         for id,change in pairs(rule.parts) do
             local rect=r[id]
             local index=tonumber(id:match("%d+$"))
-            if index then rect=(id:sub(1,5)=="label" and r.labels or r.values)[index] end
+            if index then rect=(id:sub(1,1)=="p" and r.pieces or id:sub(1,5)=="label" and r.labels or r.values or {})[index] end
             if rect then
                 if change.color then rect.color=change.color end
                 if change.hide~=nil then rect.hide=change.hide end
@@ -3929,8 +3929,9 @@ local function valuesFor(field,owners,kind)
     return out
 end
 S.FilterFields=fieldsFor
-local function filterValue(raw,kind)
-    if kind=="int" or kind=="number" then return tonumber(raw) end
+-- R4-217: named = the number stands for something, then its shown name may be typed (map Orgrimmar)
+local function filterValue(raw,kind,named)
+    if kind=="int" or kind=="number" then return tonumber(raw) or named and raw:find("%a") and raw or nil end
     if kind=="bool" then
         if raw=="true" or raw==ns.WorkspaceProvider.keyLabel("",true,lang()) then return true end
         if raw=="false" or raw==ns.WorkspaceProvider.keyLabel("",false,lang()) then return false end
@@ -4103,7 +4104,8 @@ function S.AddFilter(field,op,raw)
     local value
     if type(raw)=="string" then
         raw=raw:gsub("^%s+",""):gsub("%s+$","")
-        value=filterValue(raw,kind)
+        value=filterValue(raw,kind,(op or "eq")=="eq" or op=="ne" and true or nil)
+        if type(value)=="string" and (kind=="int" or kind=="number") and not ns.WorkspaceProvider.nameUnit(field) then value=nil end
         if raw=="" or raw:find("%c") or raw:find("|",1,true) then value=nil end
     elseif type(raw)=="number" or type(raw)=="boolean" then value=raw end
     local allowed=false
@@ -5900,7 +5902,7 @@ function S.OpenComponentBuilder(mode)
                 end
             end
             if type(filter[3])=="table" and filter[3].var then
-                return fieldName(filter[1]).." "..op.." "..T("CREATE_CONTROL",filter[3].var)
+                return fieldName(filter[1]).." "..op.." "..(filter[3].var==ns.WorkspaceControls.ME and T("CREATE_ME") or T("CREATE_CONTROL",filter[3].var))
             end
             if type(filter[3])=="table" then
                 local names={}
@@ -6443,6 +6445,10 @@ function S.OpenComponentBuilder(mode)
                 if b.filterOp=="in" then for _,known in ipairs(b.filterInList) do if known==v then chosen=true end end end
                 entries[#entries+1]={(chosen and S.CHECK_MARK.." " or "")..text,function() pickValue(v,text) end}
             end
+            -- R4-217: the own character by name, whoever is played
+            if kind and kind[1]=="text" and (b.filterOp=="eq" or b.filterOp=="ne") then
+                entries[#entries+1]={T("CREATE_ME"),function() pickValue({var=ns.WorkspaceControls.ME},T("CREATE_ME")) end}
+            end
             -- R4-35: compare with the value of a control, so one switch or list steers several components
             if field and b.filterOp~="in" then
                 for _,c in ipairs(ns.WorkspaceControls.choices(workspaceSettings(),{cycle=true,number=true,text=true,switch=true,select=true})) do
@@ -6482,7 +6488,7 @@ function S.OpenComponentBuilder(mode)
             end
             local value
             if rawget(b,"filterPicked")~=nil and (not free or raw==rawget(b,"filterPickedText")) then value=b.filterPicked; raw=tostring(value)
-            elseif free then value=filterValue(raw,field[1]) end
+            elseif free then value=filterValue(raw,field[1],(b.filterOp=="eq" or b.filterOp=="ne" or b.filterOp=="contains") and Provider.nameUnit(b.filterField,t.source)) end
             if value==nil and not free then b.message:SetText(T("CREATE_FILTER_PICK")); return end
             if value==nil or raw=="" or raw:find("%c") or raw:find("|",1,true) then
                 b.message:SetText(T("CREATE_FILTER_BAD")); return

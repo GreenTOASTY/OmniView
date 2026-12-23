@@ -29,6 +29,8 @@ function K.isVar(v)
     for k in pairs(v) do if k~="var" then return false end end
     return true
 end
+-- R4-217: {"var":"me"} in a filter = the own character of the row, without a control. A control of that name goes first.
+K.ME="me"
 function K.isValuation(v) return K.isVar(v) end
 
 -- R4-227 (owner 21.12.2026): buttons may look different: shape, colours, border, symbol, font and the look of their
@@ -747,6 +749,7 @@ local function substitute(n,value,key)
     -- R4-238: the figure of a chosen player (name or lasting number)
     if key=="name" and K.isVar(n) then
         local v=value(n.var)
+        if v==ns.WorkspaceQuery.ME then local s=ns.WorkspaceProvider.state; v=s and s.own[s.actor] end
         return v~=nil and tostring(v) or ""
     end
     if type(n.var)=="string" then return {const=number(value(n.var)) or 0,unit=n.unit} end
@@ -785,6 +788,7 @@ function K.resolve(def,ws)
         sig[i]=type(v)..":"..tostring(v)
         -- R4-227: a stopwatch's run changes with start, pause, resume and stop
         local p=K.find(K.owner(ws),name,def)
+        if not p and name==K.ME then values[name]=ns.WorkspaceQuery.ME end
         if p and p.control=="stopwatch" then
             local run=K.lastRun(p)
             runs[name]=run
@@ -821,7 +825,7 @@ end
 -- What a definition refers to but no control provides (shown to the player instead of a silent zero).
 function K.missing(def,ws)
     local owner=K.owner(ws)
-    for _,name in ipairs(K.needs(def) or {}) do if not K.find(owner,name,def) then return name end end
+    for _,name in ipairs(K.needs(def) or {}) do if name~=K.ME and not K.find(owner,name,def) then return name end end
 end
 
 -- R4-218: a button nothing listens to looks broken. Names used anywhere in a definition, conditions included.
@@ -925,7 +929,7 @@ end
 
 -- R4-230: the compact AI text gets short lines for the newest controls; the full reference keeps everything
 K.SHORT={
-    ["- stopwatch:"]='- stopwatch: label, category, auto, display "icons", onStop:[ACTION]. Runs = spans of source "intervals" with that category. {"run":NAME} = its current run (after Stop the last, before the first start nothing): "range":{"run":NAME}, "span":{"of":[{"run":NAME}]} (pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}.',
+    ["- stopwatch:"]='- stopwatch: label, category, auto, display "icons", onStop:[ACTION]. Runs = spans of source "intervals" with that category. {"run":NAME} = its current run (after Stop the last, before the first start nothing). EVERY query of a run gets both: "range":{"run":NAME},"span":{"of":[{"run":NAME}]} (span leaves pauses out); pace: {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}.',
     ["- button:"]='- button: label, actions:[ACTION] 1-8 in order, confirm, active/enabled:CONDITION. ACTION {"set":NAME,"value":V} {"add":NAME,"by":N} {"toggle":NAME} {"next":NAME (cycle, select),"by":-1 or 1} {"reset":NAME} {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"} {"fold":"toggle/open/close"} {"record":LIST,"text":T,"value":FORMULA,"goal":N,"count":FORMULA,"item"/"spell":{"var":SELECT},"replace":true} (goal: counts from the click, own_entries.progress/percent, done by itself; replace: one entry per thing) {"forget":LIST,"item":{"var":SELECT}} {"entry":SELECT,"do":"done/undone/toggle/delete/update"}. Never anything in the game.',
     ["- time:"]='- time: time slider with play. range (whole period, default session), window:SECONDS (default from its start), speed 5-600 s, value 0-1000. Pieces follow with "range":{"run":NAME}; {"var":NAME} = its moment.',
     ["- select:"]='- select: label, unit, empty "all"/"none", span:{"source":SRC,"field":F}; a table "select":NAME fills it on a row click. display "slot" (unit item/spell; square) = drag an item or spell in; onDrop:[ACTION]. With span: {"run":NAME}.',
@@ -953,5 +957,5 @@ function K.describeFull()
 - time: label, range:RANGE (the whole period, default {"last":"session"}, without a control inside), window:SECONDS (only that long before the place; default everything from the start of the period), speed:5-600 (seconds to play the whole period, default 30), value:0-1000 (start place per mille, default 1000 = end, stays live). Dragged by hand or played with its button. Every query with "range":{"run":NAME} shows the time up to that place, also maps and "latest" (what was true then); {"var":NAME} = the moment itself (unit datetime). Actions: {"set":NAME,"value":0}, {"reset":NAME}.
 - button: label, actions:[ACTION] 1-8 in order, confirm:"Question?", active:CONDITION (marked), enabled:CONDITION (greyed out while false). ACTION {"set":NAME,"value":V} (no value = all/clear), {"add":NAME,"by":N}, {"toggle":NAME}, {"next":NAME (cycle, select),"by":-1 or 1}, {"reset":NAME} (now: new count; else start value), {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"}, {"fold":"toggle/open/close"} (needs collapse), {"record":LIST,"text":"…" or {"var":NAME},"value":FORMULA,"done":false,"goal":N or {"var":NAME},"count":FORMULA} (new own entry in source own_entries; value is worked out at the click and kept: a snapshot. With goal and count the entry counts by itself from the click on: fields goal, progress, percent, reached; done at the goal. Queries in count need no range. "item" or "spell": number or {"var":SELECT} = what the entry stands for: group own_entries by item or spell and add formula columns from bag_items, auras or cooldowns for an own watch list; "replace":true keeps one entry per thing), {"forget":LIST,"item"/"spell"/"text":…,"range":RANGE} (takes that entry out; range = only entries made in it), {"entry":SELECT,"do":"done/undone/toggle/delete/update","text":…,"value":FORMULA} (the entry chosen in that select control). A stopwatch's "onStop":[ACTION] runs right after Stop, before a restart starts the next run: {"record":"Runs","value":earnings with "range":{"run":NAME}} keeps the run value with the prices of that moment. Changes only this workspace and own entries, never anything in the game. Tab: {"actions":[{"set":"tab","value":"loot"}],"active":{"variable":"tab","equals":"loot"}}.
 "display": switch "button" (active when on), cycle "tabs" (options side by side; option "icon"), stopwatch "icons" ([play/pause] clock [stop]). "style":{STYLE} on any control.
-Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped). Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}} (minutes, hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with it = a collapsible section.]=]
+Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped); {"var":"me"} = my character's name, no control needed. Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}} (minutes, hours, days too). Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with it = a collapsible section.]=]
 end

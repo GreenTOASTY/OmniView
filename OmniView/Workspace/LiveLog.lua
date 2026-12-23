@@ -9,6 +9,9 @@ L.DELAY=25          -- seconds after a fight until the Companion has read it
 L.WANTED=180        -- a display asked for such data at most this long ago
 L.GAPS={0,30,60,120,300,600,900}    -- the later, the rarer: the slots shall last for the evening
 L.used=0
+L.BEAT=1           -- the Companion checks this marker: every slot also holds its heartbeat (Beat.lua, R4-265)
+L.LOOKS=3           -- slots the question "does the Companion run?" may use until the next /reload
+L.looks=0
 ns.LiveLog=L
 
 local function now() return (time or os.time)() end
@@ -25,8 +28,8 @@ function L.wait()
     local gap=L.GAPS[math.min(L.used,#L.GAPS)] or 0
     return math.max(0,(L.at or -math.huge)+gap-now())
 end
--- Opens the next slot. Returns true when it brought something new.
-function L.open()
+-- Opens the next slot. Returns true when it brought something new. looking: only for the heartbeat.
+function L.open(looking)
     if combat() or L.wait()~=0 then return false end
     local fn=(C_AddOns and C_AddOns.LoadAddOn) or _G.LoadAddOn
     if type(fn)~="function" then return false end
@@ -34,17 +37,28 @@ function L.open()
     L.used,L.at=L.used+1,now()
     local ok,loaded=pcall(fn,"OmniView_Live"..L.used)
     if not ok or not loaded then L.off=true; return false end       -- not there when the game started, or switched off
+    if type(_G.OmniViewBeat)=="table" then L.beatAt=now() end
     local d=L.packet()
     local new=d~=nil and (not before or d.through>before.through)
     -- twice nothing new: the Companion is not running; the next /reload starts again
-    L.idle=not new and (L.idle or 0)+1 or 0
-    if L.idle>=2 then L.off=true end
+    if not looking then L.idle=not new and (L.idle or 0)+1 or 0 end
+    if (L.idle or 0)>=2 then L.off=true end
     if ns.Diag then ns.Diag.info("livelog","slot %d new=%s through=%s",L.used,tostring(new),tostring(d and d.through)) end
     return new
 end
 local function refresh()
     ns.WorkspaceProvider.reloadExternal()
     ns.LogEvents.refresh()
+end
+-- R4-265: the page that shows whether the Companion runs asks here. A "yes" is asked again when the page opens and the
+-- last look is ten minutes old, a "no" after a minute (it may have been started meanwhile).
+function L.look(opened)
+    local F=ns.Forecast
+    if not F or L.looks>=L.LOOKS or combat() or L.wait()~=0 then return end
+    local running,at=F.companionRunning()
+    if running and not opened or now()-(at or 0)<(running and 600 or 60) then return end
+    L.looks=L.looks+1
+    if L.open(true) then refresh() end
 end
 local planned
 local function try()

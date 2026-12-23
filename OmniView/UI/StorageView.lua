@@ -77,8 +77,8 @@ local TEXT={
         TIP_ST_C_BUTTON="Löscht die gewählte Menge ältester Daten endgültig. Vorher kommt eine Rückfrage.",
         ST_TITLE="Speicher",
 
-        ST_CHIP_ON="Kein aktuelles Companion-Signal",ST_CHIP_OFF="Kein Companion gefunden",ST_CHIP_RUN="Companion: letztes Signal",
-        ST_CHIP_TIP="WoW liest das Lebenszeichen beim Start und bei /reload. Damit lässt sich der Windows-Prozess während des Spiels nicht live abfragen.",
+        ST_CHIP_ON="Companion läuft gerade nicht",ST_CHIP_OFF="Kein Companion gefunden",ST_CHIP_RUN="Companion läuft · geprüft %s",
+        ST_CHIP_TIP="Der Companion hinterlegt alle zwei Minuten ein Lebenszeichen. OmniView liest es beim Einloggen, bei /reload und einige Male beim Öffnen dieser Seite, nie im Kampf. Gerade gestartet oder beendet? Nach /reload stimmt die Anzeige sicher.",
 
 
 
@@ -260,8 +260,8 @@ local TEXT={
         TIP_ST_C_BUTTON="Removes the chosen amount of oldest data for good. You are asked first.",
         ST_TITLE="Storage",
 
-        ST_CHIP_ON="No recent Companion signal",ST_CHIP_OFF="No Companion found",ST_CHIP_RUN="Companion: last signal",
-        ST_CHIP_TIP="WoW reads the heartbeat at startup and on /reload. This cannot tell whether the Windows process is still running.",
+        ST_CHIP_ON="Companion is not running",ST_CHIP_OFF="No Companion found",ST_CHIP_RUN="Companion running · checked %s",
+        ST_CHIP_TIP="The Companion leaves a sign of life every two minutes. OmniView reads it at login, on /reload and a few times when this page opens, never in combat. Just started or closed it? After /reload the display is certain.",
 
 
 
@@ -451,7 +451,7 @@ local function memoryNow()
         end
     end
     for name in pairs(ns.WorkspaceHistory and ns.WorkspaceHistory.loadedTracks or {}) do out.history=out.history+usage(name) end
-    for slot=1,2 do
+    for slot=1,9 do
         if type(_G["OmniViewPackedCombatLog"..slot])=="table" then out.log,out.days=out.log+usage("OmniView_Log_Packed"..slot),out.days+1 end
     end
     for slot=1,ns.LiveLog and ns.LiveLog.used or 0 do out.log=out.log+usage("OmniView_Live"..slot) end
@@ -597,12 +597,15 @@ local function build(view)
     top.link:SetTip(T("ST_AD_LINK_NOTE"))
     top.link:SetPoint("RIGHT",top.chip,"LEFT",-8,0)
     Theme.SetTip(top.chip,T("ST_CHIP_TIP"))
-    function top.refreshStatus()
+    function top.refreshStatus(opened)
+        if ns.LiveLog and ns.LiveLog.look then ns.LiveLog.look(opened) end
         local offer=Note.offer()
         local known=Note.installed()
-        if top.offer~=offer or top.known~=known then
-            top.offer,top.known=offer,known
-            top.chip:Set(T(offer and (known and "ST_CHIP_ON" or "ST_CHIP_OFF") or "ST_CHIP_RUN"),offer and "muted" or "good")
+        local _,at=F.companionRunning()
+        if top.offer~=offer or top.known~=known or top.at~=at then
+            top.offer,top.known,top.at=offer,known,at
+            local clock=not offer and at and (rawget(_G,"date") or os.date)("%H:%M",at) or ""
+            top.chip:Set(offer and T(known and "ST_CHIP_ON" or "ST_CHIP_OFF") or T("ST_CHIP_RUN",clock),offer and "muted" or "good")
             top.link:SetShown(offer)
         end
     end

@@ -3,6 +3,7 @@ local _,ns=...
 local E={WARN=4*1024*1024}
 ns.LogEvents=E
 E.PACKED=2 -- the Companion checks this marker before writing the shared volumes
+E.COLUMNS=1 -- and this one (R4-188) before writing their events by kind and field; both forms are read
 
 local function load(name,key)
     if type(_G[key])=="table" then return _G[key] end
@@ -53,20 +54,100 @@ function E.open(info,confirmed)
     local key="OmniViewLog"..info.day
     if not _G[key] and not confirmed and info.bytes>=E.WARN then return nil,"confirm" end
     local d,why
-    if info.bank==1 or info.bank==2 then
+    if type(info.bank)=="number" then
         local pack
         pack,why=load("OmniView_Log_Packed"..info.bank,"OmniViewPackedCombatLog"..info.bank)
         if pack and pack.bank==info.bank and type(pack.days)=="table" then d=pack.days[info.day] end
     else d,why=load("OmniView_Log_"..info.day,key) end
     if not d then return nil,why or "invalid" end
     if d.token~=info.token or type(d.blocks)~="table" then return nil,"invalid" end
+    if type(d.words)=="table" and not d.linked then
+        d.linked=true
+        for _,b in ipairs(d.blocks) do b.words=d.words[b[1]] end
+    end
     return d.blocks
 end
 
 -- Original bytes including quotes, line endings and fractional digits. Indices use one, two
 -- or four printable bytes. Decode a block at a time, never allocate a table per day of events.
 local byte,sub=string.byte,string.sub
+local find,format,gmatch,match,floor,concat=string.find,string.format,string.gmatch,string.match,math.floor,table.concat
+-- R4-188: events by kind and field (tools/combatlog_days.py, columns). The words of a log and day are opened once.
+local opened,list
+local two={}       -- "00".."99": string.format would take longer than all the rest of a line
+for i=0,99 do two[i]=format("%02d",i) end
+local function wordsOf(block)
+    local packed=block.words
+    if type(packed)~="table" then return nil end
+    if opened~=packed then
+        list={}
+        for word in gmatch(assert(ns.WorkspaceHistoryCodec.unpack(packed)),"([^\n]*)\n") do list[#list+1]=word end
+        opened=packed
+    end
+    return list
+end
+local function byColumn(block)
+    local words=assert(wordsOf(block))
+    local text=assert(ns.WorkspaceHistoryCodec.unpack(block[7]))
+    local pos=1
+    local function line()
+        local at=find(text,"\n",pos,true) or #text+1
+        local out=sub(text,pos,at-1); pos=at+1
+        return out
+    end
+    local date,digits=line():match("^(%S+) (%d)$")
+    local order,times=line(),gmatch(line(),"([^,]*),")
+    local function value(v,empty)
+        if v=="" then return empty end
+        local c=byte(v)
+        return c==126 and assert(words[tonumber(sub(v,2))]) or c==33 and sub(v,2) or v
+    end
+    local kinds={}
+    for id in gmatch(order,"([^,]*),") do
+        if id~="?" and not kinds[id] then
+            local name,count=words[tonumber(id)]:match("^(.*) (%d+)$")
+            -- most fields never change within a block: they are set once, only the others are read line by line
+            local kind={values={name},at={},fields={}}
+            for i=2,tonumber(count) do
+                local column=line()
+                local first=match(column,"^([^,]*),+$")
+                if first then kind.values[i]=value(first,"")
+                else
+                    kind.values[i]=""
+                    kind.at[#kind.at+1]=i; kind.fields[#kind.fields+1]=gmatch(column,"([^,]*),")
+                end
+            end
+            kinds[id]=kind
+        end
+    end
+    local unit=10^(tonumber(digits) or 0)
+    local part="%0"..(digits or 1).."d"
+    local rows,clock,second,head={},0
+    for id in gmatch(order,"([^,]*),") do
+        if id=="?" then
+            local colon=find(text,":",pos,true)
+            local stop=colon+tonumber(sub(text,pos,colon-1))
+            assert(stop<=#text)
+            rows[#rows+1]=sub(text,colon+1,stop); pos=stop+1
+        else
+            clock=clock+tonumber(times())
+            local kind=kinds[id]
+            local values,at,fields=kind.values,kind.at,kind.fields
+            for i=1,#at do
+                local v=fields[i]()
+                if v~="" then values[at[i]]=value(v) end
+            end
+            local s=floor(clock/unit)
+            if s~=second then second,head=s,format("%s %02d:%02d:%02d.",date,floor(s/3600),floor(s/60)%60,s%60) end
+            local f=clock-s*unit
+            rows[#rows+1]=head..(digits=="4" and two[floor(f/100)]..two[f%100] or format(part,f)).."  "..concat(values,",").."\r\n"
+        end
+    end
+    assert(#rows==block[6])
+    return rows
+end
 local function decode(block)
+    if block[8]==nil then return byColumn(block) end
     local dict,data=block[7],block[8]
     if type(dict)=="table" then
         local codec=ns.WorkspaceHistoryCodec

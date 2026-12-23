@@ -547,7 +547,7 @@ priceSource|Welches Add-on den Preis geliefert hat.|Which add-on supplied the pr
 pricedSaleQuantity|Stück, deren Verkaufserlös belegt ist.|Pieces with a confirmed sale price.
 questName|Name der Quest.|Name of the quest.
 refill|Munition, die du aufgefüllt hast.|Ammunition you refilled.
-result|Wie das Duell ausging.|How the duel ended.
+result|Wie das Duell oder Schlachtfeld für dich ausging.|How the duel or battleground ended for you.
 running|Ob die Zeitspanne noch läuft.|Whether the time span is still running.
 s|Text aus einer Spielabfrage.|Text from a game query.
 second|Sekunde der Uhrzeit.|Second of the time of day.

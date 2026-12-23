@@ -573,7 +573,7 @@ function Cn.checkRules(rules, defs)
                 if type(v)~="table" or not next(v) then return nil,"rule parts" end
                 clean.parts={}
                 for id,part in pairs(v) do
-                    if type(id)~="string" or not (ns.WorkspaceParts.TEXT[id] or ns.WorkspaceParts.INNER_ID[id] or id=="chart" or id=="axis" or id:match("^label[1-8]$") or id:match("^value[1-6]$"))
+                    if type(id)~="string" or not (ns.WorkspaceParts.TEXT[id] or ns.WorkspaceParts.INNER_ID[id] or id=="chart" or id=="axis" or id:match("^label[1-8]$") or id:match("^value[1-6]$") or id:match("^p[1-9]%d?%d?$"))
                         or type(part)~="table" or not next(part) then return nil,"rule part" end
                     for prop,x in pairs(part) do
                         if prop=="color" then

@@ -36,7 +36,9 @@ M.TIME_GROUPS={}
 for group in M.TIME_GROUP_NAMES:gmatch("%a+") do M.TIME_GROUPS[group]=true end
 -- symbol sets of a checklist, in click order
 M.SYMBOLS={check={"empty","check"},status={"empty","check","cross","warn"}}
-M.COLUMNS={delete_interval=true,entry_done=true,delete_entry=true,formula=true,key=true,value=true,check=true,toggle=true,icon=true}
+-- R4-217: count = rows behind the group, share = its part of all shown rows (0..1), as in the view "table"
+M.COMPUTED={formula=true,count=true,share=true}
+M.COLUMNS={count=true,share=true,delete_interval=true,entry_done=true,delete_entry=true,formula=true,key=true,value=true,check=true,toggle=true,icon=true}
 
 -- groups whose rows have a picture in the game
 M.ICON_GROUPS={item=true,itemID=true,variantRef=true,spell=true}
@@ -527,13 +529,13 @@ function M.validate(canvas,defs)
                             c.columns[n]={show=show,title=title,width=width}
                             if col.unit~=nil then
                                 -- R4-230: a value column may name its unit too (own entries keep plain numbers)
-                                if (show~="formula" and show~="value") or not ns.WorkspaceSpec.UNITS[col.unit] then err(where,"column "..n.." unit")
+                                if not (M.COMPUTED[show] or show=="value") or not ns.WorkspaceSpec.UNITS[col.unit] then err(where,"column "..n.." unit")
                                 else c.columns[n].unit=col.unit end
                             end
                             -- R4-238: warning colours, a bar behind the number, an explanation at the heading
                             if col.colors~=nil then
                                 local list,why=nil,"colors (formula and value columns)"
-                                if show=="formula" or show=="value" then list,why=M.checkColors(col.colors) end
+                                if M.COMPUTED[show] or show=="value" then list,why=M.checkColors(col.colors) end
                                 if list then c.columns[n].colors=list else err(where,"column "..n.." "..tostring(why)) end
                             end
                             if col.empty~=nil then
@@ -541,7 +543,7 @@ function M.validate(canvas,defs)
                                 if not c.columns[n].empty then err(where,"column "..n.." empty") end
                             end
                             if col.bar~=nil then
-                                if (show~="formula" and show~="value") or not (type(col.bar)=="boolean" or type(col.bar)=="number" and col.bar>0 and col.bar<=1e15) then err(where,"column "..n.." bar: true or its full value")
+                                if not (M.COMPUTED[show] or show=="value") or not (type(col.bar)=="boolean" or type(col.bar)=="number" and col.bar>0 and col.bar<=1e15) then err(where,"column "..n.." bar: true or its full value")
                                 else c.columns[n].bar=col.bar or nil end
                             end
                             -- R4-239: the bar in a colour of its own, as wide as its column or behind the whole row
@@ -822,7 +824,7 @@ function M.tableRows(piece,item,index,range,scope,defs)
     local byState={}
     local vals=M.valuationIds()
     for n,r in ipairs(base.rows or {}) do
-        local row={key=r.key,value=r.value,variantRef=r.variantRef,label=r.label,open=r.open}
+        local row={key=r.key,value=r.value,n=r.n,variantRef=r.variantRef,label=r.label,open=r.open}
         if piece.toggle then
             row.toggle=M.toggleIndex(item,index,piece,r.key)
         end
@@ -854,6 +856,15 @@ function M.tableRows(piece,item,index,range,scope,defs)
                     row.cells=row.cells or {}
                     row.cells[n]=values[i]
                 end
+            end
+        elseif col.show=="count" or col.show=="share" then
+            units[n]=col.show=="count" and "count" or "ratio"
+            local total=0
+            for _,row in ipairs(rows) do if type(row.value)=="number" then total=total+math.abs(row.value) end end
+            for _,row in ipairs(rows) do
+                row.cells=row.cells or {}
+                if col.show=="count" then row.cells[n]=row.n
+                elseif total>0 and type(row.value)=="number" then row.cells[n]=math.abs(row.value)/total end
             end
         end
     end
@@ -982,7 +993,7 @@ end
 -- too; the full reference keeps the short line and the details right below it.
 M.SHORT={
     ['- {type:"chart"']='- {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more lines (cumulative:true sums)}.',
-    ['- {type:"table"']='- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/formula/toggle/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true/FULL, colors, tip}], header (click sorts), sortable:false, tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD, toggle:{states:["vendor","auction","auction-only","farm","none"],labels} (loot by item: valuation per row)}. Formula columns inherit the row group. delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.',
+    ['- {type:"table"']='- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/formula/toggle/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true/FULL, colors, tip}], header (click sorts), sortable:false, tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD, toggle:{states:["vendor","auction","auction-only","farm","none"],labels} (loot by item: valuation per row)}. Formula columns inherit the row group. delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.',
 }
 function M.describe(full)
     local out={}
@@ -1008,7 +1019,7 @@ Base colour and border go in canvas.background, only the paper itself as shapes 
 - {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; status = empty/check/cross/warn; a click steps on.
 - {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100; "colors" as for value ("to": number, word or {"var":NAME}); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100; "colors" as for value ("to": number, word or {"var":NAME}); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
 - {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts".
 - {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers/spells/group/threat or a game value (see conditions; level = target), size, color, align} = now, display only. group = members with health and power; spells = my damage by ability; attackers = who hit me; threat = group on my target.
 - {type:"map", x,y,w,h, mapLayers or mapViews, mapPlay, mapArea, mapTone, heatForm} as in view map; max 2.

@@ -385,8 +385,10 @@ W.LEADS={
         add(text(355,130,290,60,t("Ehre","Honor"),15,soft,"CENTER"),"bg"); add(value(355,190,290,130,one(q("pvp_match","sum","honor")),32,"#ffd66b","CENTER"),"bg")
         add(text(670,130,290,60,t("Zeit","Time"),15,soft,"CENTER"),"bg"); add(value(670,190,290,130,one(q("pvp_match","sum","seconds")),20,light,"CENTER"),"bg")
         add({type="table",x=40,y=360,w=920,h=600,query=grouped(q("pvp_match"),"name","value",50),color=light,header=true,sortable=true,
-            columns={{show="key",title=t("Schlachtfeld","Battleground"),width=520},{show="value",title=t("Spiele","Matches"),width=200},
-                {show="formula",title=t("Ehre","Honor"),width=280,formula=one(q("pvp_match","sum","honor"))}}},"bg")
+            columns={{show="key",title=t("Schlachtfeld","Battleground"),width=380},{show="value",title=t("Spiele","Matches"),width=140},
+                {show="formula",title=t("Siege","Won"),width=130,formula=one(q("pvp_match",nil,nil,won))},
+                {show="formula",title=t("Niederlagen","Lost"),width=170,formula=one(q("pvp_match",nil,nil,{{"result","eq","lost"}}))},
+                {show="formula",title=t("Ehre","Honor"),width=180,formula=one(q("pvp_match","sum","honor"))}}},"bg")
         add(text(40,130,440,60,t("Spieler gesehen","Players seen"),15,soft,"CENTER"),"seen")
         add(value(40,190,440,130,one(q("players","distinct","guid")),32,light,"CENTER"),"seen")
         add(text(520,130,440,60,t("Angreifer","Attackers"),15,soft,"CENTER"),"seen")

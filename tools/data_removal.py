@@ -19,6 +19,7 @@ import shutil
 import tempfile
 import time
 
+import archive_copy
 import combatlog_vault as V
 from journal_archive import (CONTEXT, PACKED, REMOVED, REMOVED_SOURCE, chain, compile_catalog, increments, packed, read_part, require,
                              safe_output, sha, write_part)
@@ -155,6 +156,7 @@ def _build(stage, stream, catalog, rows, replace, edit, progress=None, *, placeh
 def _swap(archive, stream, stage, old):
     """The stream's folder goes to `old`, `stage` takes its place. recover() finishes or undoes an interruption."""
     pending = archive / PENDING
+    archive_copy.forget(stream, archive)        # it holds what is being removed; the next archiving writes it anew
     _write(pending, dict(stream=stream, stage=str(stage), old=str(old)))
     os.rename(archive / stream, old)
     os.rename(stage, archive / stream)

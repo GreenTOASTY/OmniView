@@ -79,7 +79,7 @@ P.sources={
             expires={"int","seconds"},actor={"int"}}},
     pvp_match={types={"pvp.match@1"},label={"Schlachtfeldergebnisse","Battleground results"},unit="count",
         fields={name={"text"},map={"int"},winner={"int"},seconds={"int","seconds"},honor={"int"},
-            killingBlows={"int"},honorableKills={"int"},deaths={"int"},damage={"int"},healing={"int"},actor={"int"}}},
+            killingBlows={"int"},honorableKills={"int"},deaths={"int"},damage={"int"},healing={"int"},result={"text"},actor={"int"}}},
     -- R4-220 (owner 20.12.2026: "uns fehlen nach allem was wir gemacht haben datenquellen?"): what the game's own damage
     -- meter said about finished fights, ready to use. Each fight counts once, in its last state; the recorded
     -- answers behind it stay readable as "raw:st.C_DamageMeter…". Read when shown, also for older recordings.
@@ -1720,6 +1720,9 @@ readers["pvp.match@1"]=function(seq,f,at)
             local scores=f[field]
             if type(scores)=="table" then rec[field]=scores[f.own] end
         end
+        -- the client names the winning side: 0 Horde, 1 Alliance, anything else a draw
+        local side=type(f.factions)=="table" and f.factions[f.own]
+        if side and f.winner then rec.result=(f.winner==0 or f.winner==1) and (f.winner==side and "won" or "lost") or "draw" end
     end
     push("pvp_match",rec)
 end
@@ -4274,7 +4277,7 @@ local VALUE_WORDS={
     meterKind={damage={"Schaden","Damage"},healing={"Heilung","Healing"},absorb={"Absorbiert","Absorbed"},interrupt={"Unterbrechungen","Interrupts"},
         dispel={"Bannungen","Dispels"},taken={"Erlittener Schaden","Damage taken"},avoidable={"Vermeidbarer Schaden","Avoidable damage"},
         death={"Tode","Deaths"},enemy_taken={"Schaden am Gegner","Damage to the enemy"}},
-    result={won={"Gewonnen","Won"},lost={"Verloren","Lost"},fled={"Geflohen","Fled"},none={"ohne Ergebnis","no result"}},
+    result={won={"Gewonnen","Won"},lost={"Verloren","Lost"},fled={"Geflohen","Fled"},draw={"Unentschieden","Draw"},none={"ohne Ergebnis","no result"}},
     rollChoice={need={"Bedarf","Need"},greed={"Gier","Greed"},pass={"Gepasst","Passed"},disenchant={"Entzaubern","Disenchant"}},
     gatherKind={herb={"Kräuter","Herbs"},ore={"Erz und Stein","Ore and stone"},skin={"Gekürschnert","Skinned"},open={"Geöffnet (Truhe, Kiste …)","Opened (chest, box …)"}},
     bagPlace={carried={"Taschen","Bags"},bank={"Bank","Bank"},warband={"Accountbank","Account bank"}},
@@ -4289,6 +4292,7 @@ local VALUE_WORDS={
 }
 for word,label in pairs(VALUE_WORDS.cause) do VALUE_WORDS.what[word]=VALUE_WORDS.what[word] or label end
 VALUE_WORDS["auras.state"]={added={"neu aktiv","newly active"},changed={"erneuert","renewed"},present={"aktiv","active"},removed={"abgelaufen","ended"}}
+VALUE_WORDS["pvp_match.winner"]={[0]={"Horde","Horde"},[1]={"Allianz","Alliance"},[255]={"Unentschieden","Draw"}}
 VALUE_WORDS.sourceRole,VALUE_WORDS.targetRole=VALUE_WORDS.killerType,VALUE_WORDS.killerType
 VALUE_WORDS.keyState={one={"Eine Taste","One key"},several={"Mehrere Tasten möglich","Several keys possible"},none={"Keine Taste (Klick, Makro)","No key (click, macro)"}}
 local QUALITY={{"Schlecht","Poor"},{"Gewöhnlich","Common"},{"Selten","Uncommon"},{"Rar","Rare"},{"Episch","Epic"},
@@ -4515,6 +4519,13 @@ local function mapName(id)
     end
     return mapNames[id] or nil
 end
+-- A battleground is recorded with the number of its instance, not of a world map.
+local INSTANCE_MAP={pvp_match=true,pvp_objective=true}
+local function instanceName(id)
+    if type(GetRealZoneText)~="function" then return nil end
+    local ok,name=pcall(GetRealZoneText,id)
+    return ok and type(name)=="string" and name~="" and name or nil
+end
 local function itemName(id)
     local n=P.state and P.state.itemNames[id]
     if n then return n end
@@ -4583,6 +4594,7 @@ function P.keyLabel(field,key,lang,source)
     if n and n>10^9 and n<4*10^9 and tostring(field):find("[tT]ime$") and not (meta and meta[2]) then
         return (date or os.date)(i==2 and "%Y-%m-%d %H:%M:%S" or "%d.%m.%Y %H:%M:%S",n)
     end
+    if (field=="map" and INSTANCE_MAP[source] or field=="instanceId") and n then return instanceName(n) or (i==2 and "Instance " or "Instanz ")..n end
     if field=="map" and n then return mapName(n) or ((i==2 and "Map " or "Karte ")..n) end
     if field=="variantRef" and n then
         local variant=P.state.variants[n]

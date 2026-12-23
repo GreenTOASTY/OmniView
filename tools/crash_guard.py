@@ -118,8 +118,11 @@ def heartbeat(game, blocked, version, interface=1, closed=False, now=None):
     if not (addons / "OmniView" / "OmniView.toc").is_file():
         return None
     import time
-    return write(addons, blocked, dict(version=version, seen=int(now if now is not None else time.time()),
-                                       interface=interface, closed=closed))
+    import combatlog_live
+    seen = int(now if now is not None else time.time())
+    folder = write(addons, blocked, dict(version=version, seen=seen, interface=interface, closed=closed))
+    combatlog_live.beat(addons, re.sub(r"[^A-Za-z0-9.+-]", "", str(version))[:40], seen, interface, closed)
+    return folder
 
 
 def check(game, state):

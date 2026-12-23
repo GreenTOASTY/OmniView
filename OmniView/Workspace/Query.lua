@@ -435,6 +435,8 @@ function Q.checkQuery(q)
                 if type(c[3])~="table" or #c[3]>64 then return nil,"where in" end
                 for _,v in ipairs(c[3]) do if type(v)=="table" or not scalar(v) then return nil,"where value" end end
             elseif not scalar(c[3]) then return nil,"where value" end
+            local index=Q.linkField(c[1])
+            Q.nameSource(c,index and q.joins and q.joins[index] and q.joins[index].source or q.source)
         end
     end
     if q.group~=nil then
@@ -718,6 +720,41 @@ local function test(v,op,ref)
     return v>=ref
 end
 
+-- R4-217: a number that stands for something also answers to its shown name in either language
+-- (map "Orgrimmar", item "Lorenhallreal"), so nobody has to know the number. The source of a
+-- condition is remembered beside it: the names of a choice depend on it.
+local NAME_OPS={eq=true,ne=true,contains=true}
+local conditionSource=setmetatable({},{__mode="k"})
+local shown,shownAt={},-1
+local function hasText(ref)
+    if type(ref)~="table" then return type(ref)=="string" and ref~="" end
+    for _,x in ipairs(ref) do if type(x)=="string" and x~="" then return true end end
+end
+local function byName(v,c)
+    local op,ref,source=c[2],c[3],conditionSource[c]
+    local at=now()
+    -- names of items, spells and creatures arrive from the client over time
+    if at-shownAt>=5 or at<shownAt then shown,shownAt={},at end
+    local slot=(source or "").."|"..tostring(c[1])
+    local names=shown[slot]
+    if not names then names={}; shown[slot]=names end
+    local both=names[v]
+    if not both then
+        both={}
+        for i,lang in ipairs({"de","en"}) do both[i]=tostring(P.keyLabel(c[1],v,lang,source) or ""):lower() end
+        names[v]=both
+    end
+    local function same(x)
+        if type(x)~="string" then return x==v end
+        x=x:lower()
+        if op=="contains" then return both[1]:find(x,1,true)~=nil or both[2]:find(x,1,true)~=nil end
+        return both[1]==x or both[2]==x or tonumber(x)==v
+    end
+    if op=="in" then for _,x in ipairs(ref) do if same(x) then return true end end return false end
+    if op=="ne" then return not same(ref) end
+    return same(ref)
+end
+
 -- Resolve the tracked quest once per query so a switch invalidates cached results even
 -- without a journal event. A cross-character workspace still uses only the current character.
 local function trackedField(field)
@@ -965,13 +1002,31 @@ local function extraWhere(src,scope)
     return #out>0 and out or nil
 end
 Q.extraWhere=extraWhere
+-- {"var":"me"}: the own character the row belongs to, with or without its realm; so it also holds for all characters
+Q.ME="\1me"
+local function isMe(rec,v,op)
+    local s=P.state
+    local own=s and s.own[P.character(rec and rec.actor or s.actor)]
+    if type(own)~="string" or type(v)~="string" then return op=="ne" end
+    own,v=own:lower(),v:lower()
+    local same=v==own or v:match("^[^%-]+")==own:match("^[^%-]+") and (not v:find("-",1,true) or not own:find("-",1,true))
+    if op=="contains" then same=same or v:find(own,1,true)~=nil end
+    if op=="ne" then return not same end
+    return same
+end
+function Q.nameSource(c,source) conditionSource[c]=source; return c end
 local function passes(rec,list,quest,questActor,related)
     if not list then return true end
     for _,c in ipairs(list) do
         local want=c[3]
         -- R4-192: a stored filter may hold a later number of the same character
         if c[1]=="actor" and type(want)=="number" then want=P.character(want) end
-        if not test(valueOf(rec,c[1],quest,questActor,related),c[2],want) then return false end
+        local v=valueOf(rec,c[1],quest,questActor,related)
+        if want==Q.ME or type(want)=="table" and want.var=="me" then
+            if not (NAME_OPS[c[2]] and isMe(rec,v,c[2])) then return false end
+        elseif type(v)=="number" and (NAME_OPS[c[2]] or c[2]=="in") and hasText(want) then
+            if not byName(v,c) then return false end
+        elseif not test(v,c[2],want) then return false end
     end
     return true
 end
@@ -1213,7 +1268,7 @@ local function eachMatch(q,actor,from,to,more,quest,questActor,visit,includeValu
                     postWhere[#postWhere+1]=c
                 else
                     local list=rightWhere[index]
-                    list[#list+1]={key,c[2],c[3]}
+                    list[#list+1]=Q.nameSource({key,c[2],c[3]},q.joins[index].source)
                 end
             else
                 baseWhere[#baseWhere+1]=c

@@ -580,8 +580,8 @@ def retire_legacy(addons, folder, files):
 # than the directory names. Waypoints stay complete for the newest FULL_TRACKS segments, older ones keep the line
 # of the path (thin_rows), so the way since the first day stays visible and small.
 COMPACT_HEAD = b"-- Private OmniView compressed archive. Data only."
-VOLUME = 1000              # 2 million rows
-SLOTS = {"History": 4, "Raw": 2}
+VOLUME = 500               # 1 million rows (R4-188: half of the former size, so a question about old days opens less)
+SLOTS = {"History": 8, "Raw": 4}
 TRACKS = "OmniView_Tracks_Packed1"
 FULL_TRACKS = 2000
 THIN_MAX = 150 * 100       # no longer than this between two kept points (wx, wy are 1/100 yard)
@@ -599,8 +599,9 @@ def compact_name(role, slot):
 def compact_toc(role, slot=None):
     en, de = COMPACT_TITLES[role]
     number = f" {slot}" if slot else ""
+    from game_data import place
     return (f"## Interface: {INTERFACE}\n## Title: OmniView - {en}{number}\n## Title-deDE: OmniView - {de}{number}\n"
-            "## Group: OmniView\n## Notes: Data only, created by the Companion, read on demand\n"
+            + place(compact_name(role, slot or 1)) + "## Notes: Data only, created by the Companion, read on demand\n"
             "## Notes-deDE: Nur Daten, vom Companion erzeugt, bei Bedarf gelesen\n"
             "## Dependencies: OmniView\n## LoadOnDemand: 1\nPacked.lua\n").encode()
 
@@ -661,8 +662,10 @@ def packed_entries(path):
 
 def volume_line(stream, volume, generation, last, extra=0):
     """First line of a volume: what is inside, so an unchanged one is recognised without reading it."""
-    return COMPACT_HEAD + b" stream=%s volume=%d generation=%d rules=%d last=%d thin=%d\n" % (
-        name_text(stream), volume, generation, COMPACT_RULES, last, extra)
+    # The size stands there too: a Companion that counts in volumes of another size writes its own instead of adding to it.
+    size = b" size=%d" % VOLUME if volume else b""
+    return COMPACT_HEAD + b" stream=%s volume=%d generation=%d rules=%d%s last=%d thin=%d\n" % (
+        name_text(stream), volume, generation, COMPACT_RULES, size, last, extra)
 
 
 def held(path, stream, volume, generation):
@@ -809,9 +812,25 @@ INDEX_READER = f"H.INDEX={INDEX_FORMAT}"
 INDEX_HEAD = b"-- Private OmniView archive index. Data only."
 INDEX_TITLE = b"\n## Title: OmniView - Archive index"
 INDEX_ANCHORS = "OmniView_Index_Refs"
-INDEX_MANIFEST = (b"## Interface: 16001\n## Title: OmniView - Archive index\n"
-                  b"## Title-deDE: OmniView - Archivindex\n## Group: OmniView\n"
-                  b"## Dependencies: OmniView\n## LoadOnDemand: 1\nPacked.lua\n")
+INDEX_GROUPED = "H.INDEXPARTS=1"      # R4-264: an add-on with this text reads parts of any size (indexPart)
+INDEX_PARTS = 6
+
+
+def index_manifest(folder):
+    from game_data import place
+    number = folder.rpartition("_")[2]
+    number = "" if folder == INDEX_ANCHORS else " %d" % int(number)
+    return (f"## Interface: 16001\n## Title: OmniView - Archive index{number}\n"
+            f"## Title-deDE: OmniView - Archivindex{number}\n{place(folder)}"
+            "## Dependencies: OmniView\n## LoadOnDemand: 1\nPacked.lua\n").encode()
+
+
+def index_part(segments):
+    """Segments per part: doubled until the whole journal fits into INDEX_PARTS add-ons."""
+    size = PART
+    while -(-segments // size) > INDEX_PARTS:
+        size *= 2
+    return size
 
 
 def repeat_targets(rows, through):
@@ -840,7 +859,7 @@ def publish_index_anchors(addons, stream, generation, through, anchors):
     path = folder / "Packed.lua"
     text = b"".join(out)
     if not path.is_file() or path.read_bytes() != text or not (folder / (folder.name + ".toc")).is_file():
-        publish(folder, path.name, folder.name + ".toc", [text], manifest=INDEX_MANIFEST)
+        publish(folder, path.name, folder.name + ".toc", [text], manifest=index_manifest(folder.name))
     return len(text)
 
 
@@ -865,20 +884,25 @@ def index_entries(batch, catalog):
             yield row
 
 
-def index_chunks(part, stream, generation, end, segment_rows, catalog):
-    yield index_header(part, stream, generation, end)
+def index_chunks(part, stream, generation, end, segment_rows, catalog, per):
+    yield index_header(part, stream, generation, end, per)
     yield b"OmniViewArchiveIndex%03d={version=%d,stream=%s,generation=%d,part=%d,through=%d,headers={" % (
         part, INDEX_FORMAT, name_text(stream), generation, part, end * SEGMENT)
     yield b",".join(name_text(kind) for kind in sorted(INDEX_HEADERS))
-    yield b"},segments={\n"
-    for segment in range((part - 1) * PART + 1, end + 1):
+    yield b"},size=%d,segments={\n" % per
+    for segment in range((part - 1) * per + 1, end + 1):
         yield b"[%d]=" % segment + pack_compact(index_entries(segment_rows(segment), catalog)) + b",\n"
     yield b"}}\n--\n"
 
 
-def index_header(part, stream, generation, end):
-    return INDEX_HEAD + b" format=%d stream=%s generation=%d part=%d end=%d\n" % (
-        INDEX_FORMAT, name_text(stream), generation, part, end)
+def index_header(part, stream, generation, end, per=PART):
+    return INDEX_HEAD + b" format=%d stream=%s generation=%d part=%d end=%d%s\n" % (
+        INDEX_FORMAT, name_text(stream), generation, part, end, b"" if per == PART else b" size=%d" % per)
+
+
+def grouped_index(addons):
+    reader = addons / "OmniView" / "Workspace" / "History.lua"
+    return reader.is_file() and INDEX_GROUPED in reader.read_text(encoding="utf-8")
 
 
 def write_indexes(addons, stream, catalog, rows, through, generation, first, repeats):
@@ -891,21 +915,22 @@ def write_indexes(addons, stream, catalog, rows, through, generation, first, rep
     def segment_rows(segment):
         return part_rows(rows[(segment - 1) * SEGMENT:segment * SEGMENT], kept, 0)
 
-    size = publish_indexes(addons, stream, generation, through, first, segment_rows, catalog)
+    per = index_part(through // SEGMENT) if grouped_index(addons) else PART
+    size = publish_indexes(addons, stream, generation, through, first, segment_rows, catalog, per)
     anchors = {seq: rows[seq - 1] for seq in repeats if seq >= first}
     return size + publish_index_anchors(addons, stream, generation, through, anchors)
 
 
-def publish_indexes(addons, stream, generation, through, first, segment_rows, catalog):
-    last = -(-through // (PART * SEGMENT))
-    start = (first - 1) // (PART * SEGMENT) + 1
+def publish_indexes(addons, stream, generation, through, first, segment_rows, catalog, per=PART):
+    last = -(-through // (per * SEGMENT))
+    start = (first - 1) // (per * SEGMENT) + 1
     size = 0
     for part in range(start, last + 1):
         folder = addons / index_folder(part)
         path, toc = folder / "Packed.lua", folder / (folder.name + ".toc")
         own_part(folder, path.name, INDEX_HEAD, INDEX_TITLE)
-        end = min(part * PART, through // SEGMENT)
-        header = index_header(part, stream, generation, end)
+        end = min(part * per, through // SEGMENT)
+        header = index_header(part, stream, generation, end, per)
         reusable = False
         if path.is_file() and toc.is_file():
             with path.open("rb") as file:
@@ -913,9 +938,13 @@ def publish_indexes(addons, stream, generation, through, first, segment_rows, ca
                 file.seek(max(0, path.stat().st_size - 3))
                 reusable = reusable and file.read() == b"--\n"
         if not reusable:
-            publish(folder, path.name, toc.name, index_chunks(part, stream, generation, end, segment_rows, catalog),
-                    manifest=INDEX_MANIFEST)
+            publish(folder, path.name, toc.name, index_chunks(part, stream, generation, end, segment_rows, catalog, per),
+                    manifest=index_manifest(folder.name))
         size += path.stat().st_size
+    for folder in sorted(addons.glob("OmniView_Index_[0-9][0-9][0-9]")):      # parts of another size or a longer journal
+        if not start <= int(folder.name[-3:]) <= last:
+            own_part(folder, "Packed.lua", INDEX_HEAD, INDEX_TITLE)
+            retire_legacy(addons, folder.name, ("Packed.lua", folder.name + ".toc"))
     return size
 
 
@@ -954,7 +983,9 @@ def write_compact(addons, stream, catalog, rows, through, generation, repeats=()
     entries = [b"-- Local history of OmniView (tools/journal_history.py), data only. Private, never published.\n",
                b"OmniViewHistory={version=6,volume=%d,slots={History=%d,Raw=%d},generation=%d,stream=" % (
                    VOLUME, SLOTS["History"], SLOTS["Raw"], generation), name_text(stream),
-               b",through=%d,part=%d,rawPart=%d,first=%d,catalog={" % (through, PART, PART, (first - 1) * VOLUME * SEGMENT + 1)]
+               b",through=%d,part=%d,rawPart=%d,first=%d%s,catalog={" % (
+                   through, PART, PART, (first - 1) * VOLUME * SEGMENT + 1,
+                   b",indexPart=%d" % index_part(segments) if grouped_index(addons) else b"")]
     for key in sorted(catalog):
         schema = catalog[key]
         entries += [b"[", name_text(key), b"]={source=", lua_bytes(schema["source"].encode()), b",fields={",
@@ -991,6 +1022,7 @@ def write_compact(addons, stream, catalog, rows, through, generation, repeats=()
     for kind in PARTS:
         retire_parts(addons, kind)
     retire_legacy(addons, CHAT_FOLDER, (CHAT_DATA, CHAT_TOC))
+    game_data.tidy_list(addons)
     return dict(folder=FOLDER, through=through, segments=segments, bytes=size, chat_rows=0, chat_bytes=0,
                 first=(first - 1) * VOLUME * SEGMENT + 1)
 

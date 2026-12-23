@@ -262,27 +262,37 @@ F.TRIM_MARGIN=0.03
 F.FREE_HOURS={15,30,45}
 -- Owner 18.12.2026: "das addon sollte in der lage sein spätestens nach einem reload zu erkennen ob aktuell der
 -- companion läuft oder nicht". A running Companion renews a heartbeat in its data file (OmniViewSafety.companion)
--- every two minutes and marks it closed when it ends; the game reads that file at login and /reload. It counts
--- as a recent signal for a limited time. The loaded snapshot cannot detect process changes between reloads.
+-- every two minutes and marks it closed when it ends. R4-265 (owner 23.12.2026: it runs, "aber die app sagt kein companion
+-- signal"): the game holds what stood there when it was read, so the heartbeat is judged by that moment, never by the
+-- present time (five minutes after login every Companion counted as gone). While playing it is read again with the next
+-- small data add-on (OmniViewBeat, Workspace/LiveLog.lua). The heartbeat with the newest time counts.
 F.COMPANION_FRESH=300
-local function companionSignal(at, window, skew)
+local function newestBeat()
     local St=ns.StateStream
     if St and St.crashed then St.crashed() end
-    local d=rawget(_G,"OmniViewSafety")
-    local c=type(d)=="table" and d.companion
-    if type(c)~="table" or type(c.seen)~="number" or c.closed==true then return false end
-    local now=at or (rawget(_G,"time") or os.time)()
-    local age=now-c.seen
+    local d,live=rawget(_G,"OmniViewSafety"),rawget(_G,"OmniViewBeat")
+    local c,readAt=type(d)=="table" and d.companion,St and St.safetyReadAt
+    if type(c)~="table" or type(c.seen)~="number" then c=nil end
+    local L=ns.LiveLog
+    if type(live)=="table" and type(live.seen)=="number" and L and L.beatAt and (not c or live.seen>=c.seen) then
+        c,readAt=live,L.beatAt
+    end
+    return c,readAt
+end
+local function companionSignal(window,skew)
+    local c,readAt=newestBeat()
+    if not c or not readAt or c.closed==true then return false end
+    local age=readAt-c.seen
     return age>=-skew and age<=window
 end
-function F.companionRunning(at)
-    return companionSignal(at,F.COMPANION_FRESH,15)
+-- Did it run when the game last looked, and when was that?
+function F.companionRunning()
+    local _,readAt=newestBeat()
+    return companionSignal(F.COMPANION_FRESH,15),readAt
 end
 -- Preserve the prior stable evidence rules for archive protection and automatic trimming.
 function F.companion()
-    local St=ns.StateStream
-    if St and St.crashed then St.crashed() end
-    return companionSignal(St and St.safetyReadAt,600,300)
+    return companionSignal(600,300)
         or type(ns.ArchiveReceipt)=="table" or type(ns.StorageReceipt)=="table"
 end
 function F.lastRun()

@@ -21,6 +21,10 @@ from journal_history import lua_bytes, own_part, pack_bytes, publish, retire_leg
 BLOCK = 256
 PACKED_BLOCK = 1024                   # 30 % smaller than 256, still one step of a frame
 SPAN, VOLUMES = 16, 2                 # days per add-on, add-ons
+# R4-188 (23.12.2026): an add-on that knows columns gets the events of a block by kind and field instead of line by
+# line, with one list of words per log and day: about 60 % of the size, and a day opens a quarter of the days with it.
+COLUMN_READER = "E.COLUMNS=1"
+COLUMN_SPAN, COLUMN_VOLUMES = 8, 4
 VOLUME_BYTES = 120 * 1024 * 1024
 CACHE_VERSION = 1
 PREFIX = "OmniView_Log_"
@@ -92,6 +96,81 @@ def unpack(dictionary, rows):
         yield b"".join(out)
 
 
+WORD = re.compile(rb'(?:"[^"]*"|0x[0-9a-fA-F]+|(?:Player|Creature|Pet|Vehicle|GameObject|Vignette|Item|Cast)-[^,]*|[A-Z_]{3,}|nil)')
+CLOCK = re.compile(rb"(\d+/\d+/\d+) (\d\d):(\d\d):(\d\d)\.(\d{1,6})")
+
+
+def columns(lines, words):
+    """Text of a block. Line 1: date and digits behind the second; 2: kind of every line (number of a word "KIND fields",
+    "?" for a line of another shape); 3: time as difference; then for each kind in order of appearance one line per field,
+    values ended by a comma: empty = as in the line of this kind before, ~n = word n, !x = x as it is; at last the lines
+    of another shape as length:bytes. words: word -> number, shared by the blocks of a log and day."""
+    fields, last, order, times, odd, shape, before = {}, {}, [], [], [], None, 0
+    for line in lines:
+        head, sep, body = line.partition(b"  ")
+        match = CLOCK.fullmatch(head) if sep else None
+        event = body[:-2]
+        if not match or not body.endswith(b"\r\n") or b"\n" in event or b"\r" in event or b"\0" in event \
+                or (shape or (match[1], len(match[5]))) != (match[1], len(match[5])):
+            odd.append(line)
+            order.append(b"?")
+            continue
+        shape = match[1], len(match[5])
+        at = (int(match[2]) * 3600 + int(match[3]) * 60 + int(match[4])) * 10 ** shape[1] + int(match[5])
+        times.append(b"%d" % (at - before))
+        before = at
+        values = event.split(b",")
+        kind = b"%s %d" % (values[0], len(values))
+        order.append(b"%d" % words.setdefault(kind, len(words) + 1))
+        out, prior = fields.setdefault(kind, [[] for _ in values[1:]]), last.get(kind)
+        for i, value in enumerate(values[1:]):
+            if prior and prior[i + 1] == value:
+                out[i].append(b"")
+            elif WORD.fullmatch(value):
+                out[i].append(b"~%d" % words.setdefault(value, len(words) + 1))
+            else:
+                out[i].append(b"!" + value if value[:1] in (b"", b"~", b"!") else value)
+        last[kind] = values
+    return b"\n".join([b"%s %d" % shape if shape else b"", b"".join(o + b"," for o in order), b"".join(t + b"," for t in times),
+                       *(b"".join(v + b"," for v in field) for kind in fields.values() for field in kind),
+                       b"".join(b"%d:" % len(line) + line for line in odd)])
+
+
+def lines_of(text, words):
+    """The way back; words: list in the order of their numbers. The add-on does the same (Workspace/LogEvents.lua)."""
+    head, order, times, *rest = text.split(b"\n")
+    order, times = order.split(b",")[:-1], iter(times.split(b","))
+    kinds, at = {}, 0
+    for kind in order:
+        if kind != b"?" and kind not in kinds:
+            name, count = words[int(kind) - 1].rsplit(b" ", 1)
+            kinds[kind] = [name, [iter(f.split(b",")) for f in rest[at:at + int(count) - 1]], [b""] * (int(count) - 1)]
+            at += int(count) - 1
+    odd = b"\n".join(rest[at:])
+    date, digits = head.split(b" ") if head else (b"", b"0")
+    digits, clock = int(digits), 0
+    for kind in order:
+        if kind == b"?":
+            size, _, odd = odd.partition(b":")
+            yield odd[:int(size)]
+            odd = odd[int(size):]
+            continue
+        clock += int(next(times))
+        name, fields, prior = kinds[kind]
+        for i, field in enumerate(fields):
+            value = next(field)
+            if value:
+                prior[i] = words[int(value[1:]) - 1] if value[:1] == b"~" else value[1:] if value[:1] == b"!" else value
+        second, part = divmod(clock, 10 ** digits)
+        yield b"%s %02d:%02d:%02d.%0*d  %s\r\n" % (date, second // 3600, second // 60 % 60, second % 60, digits, part,
+                                                  b",".join([name, *prior]))
+
+
+def word_list(words):
+    """Words cannot hold a line end, so they are simply lines."""
+    return b"".join(w + b"\n" for w in words)
+
+
 def blocks_of(path, expected):
     """Blocks of one packed log: (day, first line, start, low, high, lines). Checks the whole file."""
     batch, day, first, start, origin = [], "00000000", 1, -1, None
@@ -120,26 +199,36 @@ def blocks_of(path, expected):
     require(digest.hexdigest() == expected, "Combat log checksum")
 
 
-def prepared(path, expected, cache, body=False):
+def prepared(path, expected, cache, body=False, by_column=False):
     """File with the packed blocks of one log, made once per log. Each entry is a head line (day, lines, original
     bytes, size) and the block without the number of its log. The first line lists the days."""
-    target = Path(cache) / (path.name + ".days")
+    target = Path(cache) / (path.name + (".cols" if by_column else ".days"))
     with suppress(OSError, ValueError):
         with target.open("rb") as file:
             head = json.loads(file.readline())
             if head["v"] == CACHE_VERSION and head["sha"] == expected and not (body and head.get("short")):
                 return target, head["days"]
     work, days = target.with_name("." + target.name + ".tmp"), set()
+    lists = {}          # day -> words of this log
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         with work.open("w+b") as body, tempfile.TemporaryFile(dir=target.parent) as parts:
             for day, first, start, low, high, batch in blocks_of(path, expected):
-                dictionary, rows = pack(batch)
-                require(list(unpack(dictionary, rows)) == batch, "Combat log comparison failed")
-                part = (b"%d,%d,%d,%d,%d," % (first, start, low, high, len(batch))
-                        + pack_bytes(dictionary) + b"," + pack_bytes(rows) + b"},\n")
+                part = b"%d,%d,%d,%d,%d," % (first, start, low, high, len(batch))
+                if by_column:
+                    words = lists.setdefault(day, {})
+                    text = columns(batch, words)
+                    require(list(lines_of(text, list(words))) == batch, "Combat log comparison failed")
+                    part += pack_bytes(text) + b"},\n"
+                else:
+                    dictionary, rows = pack(batch)
+                    require(list(unpack(dictionary, rows)) == batch, "Combat log comparison failed")
+                    part += pack_bytes(dictionary) + b"," + pack_bytes(rows) + b"},\n"
                 days.add(day)
                 parts.write(b"%s %d %d %d\n" % (day.encode(), len(batch), sum(map(len, batch)), len(part)) + part)
+            for day, words in lists.items():       # count 0: the words of the day, not a block
+                part = pack_bytes(word_list(words)) + b",\n"
+                parts.write(b"%s 0 0 %d\n" % (day.encode(), len(part)) + part)
             body.write(json.dumps(dict(v=CACHE_VERSION, sha=expected, days=sorted(days))).encode() + b"\n")
             parts.seek(0)
             shutil.copyfileobj(parts, body)
@@ -149,31 +238,37 @@ def prepared(path, expected, cache, body=False):
     return target, sorted(days)
 
 
-def span(day):
-    return datetime.strptime(day, "%Y%m%d").toordinal() // SPAN if day != "00000000" else None
+def span(day, size=None):
+    return datetime.strptime(day, "%Y%m%d").toordinal() // (size or SPAN) if day != "00000000" else None
 
 
-def write_volumes(addons, paths, expected, cache):
-    """Single events of the newest days in VOLUMES add-ons of SPAN days each; a new span replaces the oldest one.
+def write_volumes(addons, paths, expected, cache, by_column=False):
+    """Single events of the newest days in a few add-ons of some days each; a new span replaces the oldest one.
     Earlier days stay in the Companion, their results per session and minute stay in the game."""
-    logs = [(number, *prepared(path, expected[path.name], cache)) for number, path in enumerate(paths, 1)]
+    count_, size_ = (COLUMN_VOLUMES, COLUMN_SPAN) if by_column else (VOLUMES, SPAN)
+
+    def span(day):
+        return globals()["span"](day, size_)
+    logs = [(number, *prepared(path, expected[path.name], cache, by_column=by_column)) for number, path in enumerate(paths, 1)]
     spans = {span(day) for _, _, days in logs for day in days} - {None}
     newest = max(spans, default=0)
-    for old in Path(cache).glob("*.days"):
+    for old in [*Path(cache).glob("*.days"), *Path(cache).glob("*.cols")]:
         if old.name not in {file.name for _, file, _ in logs}:
             old.unlink()
     for at, (number, file, held) in enumerate(logs):
-        old = all(span(day) is None or span(day) <= newest - VOLUMES for day in held) and spans
+        old = all(span(day) is None or span(day) <= newest - count_ for day in held) and spans
         if old:         # the game no longer gets this log: only its list of days is kept
             with file.open("rb") as source:
                 head = json.loads(source.readline())
             if not head.get("short"):
                 file.write_bytes(json.dumps(dict(head, short=True)).encode() + b"\n")
         else:
-            logs[at] = (number, *prepared(paths[number - 1], expected[paths[number - 1].name], cache, True))
+            logs[at] = (number, *prepared(paths[number - 1], expected[paths[number - 1].name], cache, True, by_column))
     index = []
-    for group in range(newest - VOLUMES + 1, newest + 1):
-        slot = group % VOLUMES + 1
+    for slot in range(count_ + 1, COLUMN_VOLUMES + 1):      # the add-on in the game is an older one again
+        retire_volume(addons, slot)
+    for group in range(newest - count_ + 1, newest + 1):
+        slot = group % count_ + 1
         with tempfile.TemporaryDirectory(dir=cache, prefix=".volume-") as work:
             work, days = Path(work), {}
             for number, file, held in logs:
@@ -189,13 +284,14 @@ def write_volumes(addons, paths, expected, cache):
                         day, count, raw, size = head.split()
                         part = source.read(int(size))
                         if (day := day.decode()) in wanted:
-                            part = b"{%d," % number + part
+                            words = by_column and not int(count)
+                            part = (b"[%d]=" if words else b"{%d,") % number + part
                             info = days.setdefault(day, [0, hashlib.sha256(), 0, 0])
                             info[0] += int(count)
                             info[1].update(part)
                             info[2] += int(raw)
                             info[3] += len(part)
-                            with (work / day).open("ab") as out:
+                            with (work / (day + ".words" if words else day)).open("ab") as out:
                                 out.write(part)
             total = 0
             for day in sorted(days, reverse=True):      # an unusually full span keeps its newest days
@@ -210,7 +306,7 @@ def write_volumes(addons, paths, expected, cache):
                 retire_legacy(addons, name, ("Events.lua", name + ".toc"))
                 continue
             entries = [(day, i[0], i[3], i[1].hexdigest(), slot, i[2]) for day, i in sorted(days.items())]
-            mark = b"-- " + hashlib.sha256(repr(entries).encode()).hexdigest().encode() + b"\n"
+            mark = (b"-- columns " if by_column else b"-- ") + hashlib.sha256(repr(entries).encode()).hexdigest().encode() + b"\n"
             data = folder / "Events.lua"
             current = b""
             if data.is_file():
@@ -223,6 +319,12 @@ def write_volumes(addons, paths, expected, cache):
     return sorted(index)
 
 
+def retire_volume(addons, slot):
+    name = PREFIX + f"Packed{slot}"
+    own_part(addons / name, "Events.lua", PACKED_SIGN, b"\n## Title: OmniView - Combat log events")
+    retire_legacy(addons, name, ("Events.lua", name + ".toc"))
+
+
 def volume_text(work, entries, slot, mark):
     yield PACKED_SIGN + mark + b"OmniViewPackedCombatLog%d={bank=%d,days={\n" % (slot, slot)
     for day, _, _, token, _, _ in entries:
@@ -230,13 +332,17 @@ def volume_text(work, entries, slot, mark):
         with (work / day).open("rb") as file:
             while chunk := file.read(1048576):
                 yield chunk
-        yield b"}},\n"
+        yield b"}"
+        if (work / (day + ".words")).is_file():
+            yield b",words={\n" + (work / (day + ".words")).read_bytes() + b"}"
+        yield b"},\n"
     yield b"}}\n"
 
 
 def volume_toc(slot):
+    from game_data import place
     return (f"## Interface: 16001\n## Title: OmniView - Combat log events {slot}\n## Title-deDE: OmniView - Kampflog einzeln {slot}\n"
-            "## Group: OmniView\n## Notes: Data only, created by the Companion, read on demand\n"
+            + place(PREFIX + f"Packed{slot}") + "## Notes: Data only, created by the Companion, read on demand\n"
             "## Notes-deDE: Nur Daten, vom Companion erzeugt, bei Bedarf gelesen\n"
             "## Dependencies: OmniView\n## LoadOnDemand: 1\nEvents.lua\n").encode()
 
@@ -249,10 +355,11 @@ def write_days(addons, vault, paths, cache=None):
     require(addons.name.lower() == "addons" and addons.is_dir(), "AddOns folder missing")
     reader = addons / "OmniView" / "Workspace" / "LogEvents.lua"
     if reader.is_file() and "E.PACKED=2" in reader.read_text(encoding="utf-8"):
+        by_column = COLUMN_READER in reader.read_text(encoding="utf-8")
         if cache is not None:
-            return write_volumes(addons, paths, expected, Path(cache) / "Combat events")
+            return write_volumes(addons, paths, expected, Path(cache) / "Combat events", by_column)
         with tempfile.TemporaryDirectory() as work:
-            return write_volumes(addons, paths, expected, Path(work))
+            return write_volumes(addons, paths, expected, Path(work), by_column)
     with tempfile.TemporaryDirectory(dir=addons, prefix=".ovlog-") as work:
         def flush(day, batch, number, first, start):
             if not batch:

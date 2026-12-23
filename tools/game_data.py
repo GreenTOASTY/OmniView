@@ -17,6 +17,25 @@ SETS = {
 }
 
 
+def place(folder):
+    """R4-264: where a data add-on stands in the game's list. Every one belongs to one heading that can be folded away
+    (the client remembers it). The list only knows headings for add-ons that lead a group, so each leads its own."""
+    return f"## Category: OmniView data\n## Category-deDE: OmniView-Daten\n## Group: {folder}\n"
+
+
+def tidy_list(addons):
+    """Manifests written before R4-264 get their place without writing the data again. Only our own, by title."""
+    for toc in sorted(Path(addons).glob("OmniView_*/OmniView_*.toc")):
+        folder = toc.parent
+        if toc.stem != folder.name or toc.is_symlink() or folder.is_symlink() or folder.is_junction():
+            continue
+        text = toc.read_bytes()
+        if b"\n## Title: OmniView - " in text and text.count(b"## Group: OmniView\n") == 1:
+            tmp = folder / ("." + toc.name + ".tmp")
+            tmp.write_bytes(text.replace(b"## Group: OmniView\n", place(folder.name).encode()))
+            os.replace(tmp, toc)
+
+
 def shared(addons):
     path = Path(addons) / "OmniView" / "Workspace" / "History.lua"
     return path.is_file() and READS_V6 in path.read_text(encoding="utf-8")
@@ -25,11 +44,11 @@ def shared(addons):
 def manifest(addons, folder, adding=()):
     (en, de), files = SETS[folder]
     there = [name for name in files if name in adding or (Path(addons) / folder / name).is_file()]
-    return ("## Interface: %d\n## Title: OmniView - %s\n## Title-deDE: OmniView - %s\n## Group: OmniView\n"
+    return ("## Interface: %d\n## Title: OmniView - %s\n## Title-deDE: OmniView - %s\n%s"
             "## Notes: Data only, created by the Companion, read on demand\n"
             "## Notes-deDE: Nur Daten, vom Companion erzeugt, bei Bedarf gelesen\n"
             "## Dependencies: OmniView\n## LoadOnDemand: 1\n%s\n"
-            % (INTERFACE, en, de, "\n".join(there))).encode("utf-8") if there else None
+            % (INTERFACE, en, de, place(folder), "\n".join(there))).encode("utf-8") if there else None
 
 
 def refresh(addons, folder):

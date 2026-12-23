@@ -19,9 +19,11 @@ from journal_archive import require
 from journal_history import pack_bytes
 
 SLOTS = 8
-NAME, DATA = "OmniView_Live%d", "Live.lua"
+NAME, DATA, BEAT = "OmniView_Live%d", "Live.lua", "Beat.lua"
 SIGN = b"-- OmniView private running combat log v1\n"
 MARKER = "L.SLOTS=%d" % SLOTS
+BEAT_MARKER = "L.BEAT=1"                # R4-265: OmniView reads the heartbeat of the Companion with every slot
+BEAT_SIGN = b"-- OmniView heartbeat of the Companion v1\n"
 EVENTS = "Combat events live.bin"      # cache: packed blocks of the running log and how far it was read
 MAX_BYTES = 3 * 1024 * 1024            # single events kept for the game: the newest ones
 EMPTY = SIGN + b"OmniViewLive={version=1}\n"
@@ -33,10 +35,11 @@ def supported(addons):
 
 
 def toc(slot):
+    from game_data import place
     return ("## Interface: 16001\n## Title: OmniView - Running combat log %d\n## Title-deDE: OmniView - Laufendes Kampflog %d\n"
-            "## Group: OmniView\n## Notes: Data only, created by the Companion, read on demand\n"
+            "%s## Notes: Data only, created by the Companion, read on demand\n"
             "## Notes-deDE: Nur Daten, vom Companion erzeugt, bei Bedarf gelesen\n"
-            "## Dependencies: OmniView\n## LoadOnDemand: 1\n%s\n" % (slot, slot, DATA)).encode()
+            "## Dependencies: OmniView\n## LoadOnDemand: 1\n%s\n%s\n" % (slot, slot, place(NAME % slot), DATA, BEAT)).encode()
 
 
 def write(addons, content):
@@ -53,6 +56,8 @@ def write(addons, content):
     source = None
     for slot, folder in enumerate(folders, 1):
         folder.mkdir(exist_ok=True)
+        if not (folder / BEAT).exists():            # named in the manifest, so it is always there
+            (folder / BEAT).write_bytes(BEAT_SIGN)
         manifest = folder / (folder.name + ".toc")
         text = toc(slot)
         if not manifest.is_file() or manifest.read_bytes() != text:
@@ -73,6 +78,33 @@ def write(addons, content):
             source = source or target
         finally:
             part.unlink(missing_ok=True)
+
+
+def beat(addons, version, seen, interface=1, closed=False):
+    """R4-265: the heartbeat in every slot, so OmniView can look again while the game runs."""
+    addons = Path(addons)
+    reader = addons / "OmniView" / "Workspace" / "LiveLog.lua"
+    if not supported(addons) or BEAT_MARKER not in reader.read_text(encoding="utf-8"):
+        return False
+    if not all((addons / (NAME % slot) / DATA).is_file() for slot in range(1, SLOTS + 1)):
+        write(addons, EMPTY)                        # the next start of the game knows them
+    text = BEAT_SIGN + b'OmniViewBeat={version="%s",seen=%d,interface=%d%s}\n' % (
+        version.encode(), seen, interface, b",closed=true" if closed else b"")
+    for slot in range(1, SLOTS + 1):
+        folder = addons / (NAME % slot)
+        target, part = folder / BEAT, folder / ("." + BEAT + ".tmp")
+        require(not folder.is_symlink() and not folder.is_junction() and not target.is_symlink(), "The live folder is a link")
+        if target.exists():
+            with target.open("rb") as file:
+                require(file.read(len(BEAT_SIGN)) == BEAT_SIGN, "Unknown file in the live folder")
+        part.write_bytes(text)
+        os.replace(part, target)
+        manifest = folder / (folder.name + ".toc")
+        if not manifest.is_file() or manifest.read_bytes() != toc(slot):
+            tmp = folder / ".beat.toc.tmp"
+            tmp.write_bytes(toc(slot))
+            os.replace(tmp, manifest)
+    return True
 
 
 def clear(addons):

@@ -190,8 +190,14 @@ class Rows:
         rows = self.cache.get(at)
         if rows is None:
             _, count, path, checksum = self.parts[at]
-            raw = read_part(path)
-            require(sha(raw) == checksum, "Part checksum")
+            try:
+                raw = read_part(path)
+                require(sha(raw) == checksum, "Part checksum")
+            except (Invalid, OSError):
+                import archive_copy             # R4-188: the second copy steps in and the archive heals
+                raw = archive_copy.rescue_part(path, checksum)
+                if raw is None:
+                    raise
             rows = decode(raw)
             require(isinstance(rows, list) and len(rows) == count, "Teilinhalt")
             while len(self.cache) >= self.CACHE:
@@ -498,11 +504,16 @@ def chain(paths, *, verified_prefix=None, trust=False):
         parts, total = list(previous_rows.parts), len(previous_rows)
     first_unverified = total
     for folder in paths:
-        doc=decode(sv.bounded(folder/"manifest.json",16*1024*1024))
-        require(isinstance(doc,dict) and set(doc)=={"id","manifest"}, "Manifeststruktur")
-        m=doc["manifest"]
-        checksum=sha(packed(m))
-        require(doc["id"]==checksum, "Manifest checksum")
+        try:
+            doc=decode(sv.bounded(folder/"manifest.json",16*1024*1024))
+            require(isinstance(doc,dict) and set(doc)=={"id","manifest"}, "Manifeststruktur")
+            require(doc["id"]==sha(packed(doc["manifest"])), "Manifest checksum")
+        except (ValueError,OSError):
+            import archive_copy
+            doc=archive_copy.rescue_manifest(folder,parent_id)
+            if doc is None:
+                raise
+        m,checksum=doc["manifest"],doc["id"]
         require(isinstance(m,dict) and set(m)=={"format","schema","rules","stream","catalog",
                 "first","last","parent","parts"}, "Manifestfelder")
         require(all(integer(m[k]) and m[k]==1 for k in ("format","schema","rules")), "Archivversion")
@@ -523,6 +534,10 @@ def chain(paths, *, verified_prefix=None, trust=False):
             require(integer(part["count"]) and 1<=part["count"]<=SEGMENT
                     and total+part["count"]<=m["last"], "Teilanzahl")
             stored=part_file(folder,name)
+            if not stored.is_file():
+                import archive_copy
+                archive_copy.rescue_part(stored,part["sha256"])
+                stored=part_file(folder,name)
             size=stored.stat().st_size
             require(integer(part["bytes"]) and (stored.suffix==PACKED or size==part["bytes"]), "Part checksum")
             parts.append((total,part["count"],stored,part["sha256"]))

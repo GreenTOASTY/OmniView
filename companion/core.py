@@ -1014,7 +1014,7 @@ def relieve(game, archive=None, *, backup_progress=None, upgrade_progress=None):
     return journal_offload.main(Path(game), backup_paths.journal_archive(backup) if archive is None else archive,
                                 vault=backup / "history.sqlite", exports=output_folder("exports", state),
                                 combat_cache=cache_folder(state), backup_progress=backup_progress,
-                                upgrade_progress=upgrade_progress,
+                                upgrade_progress=upgrade_progress, combat_vault=data_folder("vault", state),
                                 places=storage_places(state))
 
 

@@ -429,7 +429,7 @@ def measure_storage(game, archive, vault, exports, stream, *, combat_cache=None,
         if stream is None:  # the Companion's overview counts the archive of every journal
             return list(walk_files(archive))
         return [path for directory in increments(stream, archive)
-                for path in [directory / "manifest.json", *directory.glob("part-*.json")]]
+                for path in [directory / "manifest.json", *directory.glob("part-*.json*")]]
 
     def history():
         folder = game / "Interface/AddOns" / FOLDER
@@ -579,6 +579,8 @@ def offload(account_file, addons, archive=ARCHIVE_ROOT, keep=KEEP, *, storage=No
     parsed = parse_saved(db["reloaded"])
     stream, catalog, base, _, _ = parsed
     data_removal.recover(archive)
+    import archive_copy
+    healed = archive_copy.heal(stream, archive)
     seeded = seed_from_vault(stream, base, archive, vault)
     if seeded is None:
         placeholders = seed_removed(stream, parsed[1], base, parsed[3], parsed[4], archive)
@@ -589,6 +591,12 @@ def offload(account_file, addons, archive=ARCHIVE_ROOT, keep=KEEP, *, storage=No
     snapshot = archive_snapshot(stream, archive)
     _, catalog, rows = from_saved(db["reloaded"], archive, parsed=parsed, verified_prefix=snapshot[1])
     aid, parts = archive_rows(stream, catalog, rows, archive, snapshot=snapshot)
+    # The second copy is there before the game may drop these events. A full or failing drive never stops the work.
+    try:
+        copied = archive_copy.sync(stream, archive)
+    except OSError as error:
+        copied = None
+        archive_copy.log.warning("second copy of the archive: %s", error)
     receipt = plan(stream, base, rows, aid, keep_for(db, rows, keep))
     # Prepare the in-game history before allowing the game to relieve the file.
     from journal_history import write_history
@@ -603,12 +611,12 @@ def offload(account_file, addons, archive=ARCHIVE_ROOT, keep=KEEP, *, storage=No
     receipt["sessions"] = session_spans(rows, receipt["through"])
     write_receipt(addons, receipt)
     return dict(stream=stream[:12], events=len(rows), archived=len(rows), increments=parts, in_file_from=base + 1,
-                seeded=seeded, upgraded=upgraded,
+                seeded=seeded, upgraded=upgraded, healed=healed, copied=copied,
                 release_through=receipt["through"], segments=len(receipt["checks"]), receipt=RECEIPT.as_posix(),
                 history=history and history["bytes"])
 
 
-def main(game=GAME, archive=None, keep=KEEP, *, vault=None, exports=None, combat_cache=None, backup_progress=None, places=None, upgrade_progress=None):
+def main(game=GAME, archive=None, keep=KEEP, *, vault=None, exports=None, combat_cache=None, backup_progress=None, places=None, upgrade_progress=None, combat_vault=None):
     closed()
     from backup_paths import backup_folder, journal_archive
     from history_vault import backup
@@ -618,7 +626,7 @@ def main(game=GAME, archive=None, keep=KEEP, *, vault=None, exports=None, combat
         archive = journal_archive(folder) if archive is None else archive
         vault = folder / "history.sqlite" if vault is None else vault
     # byte-exact copy of the save files and combat logs as they are before any relief
-    snapshot = backup(game, vault, progress=backup_progress)
+    snapshot = backup(game, vault, progress=backup_progress, combat_vault=combat_vault)
     if backup_progress is not None:
         backup_progress(None, None)
     with tempfile.TemporaryDirectory(prefix=".omniview-offload-") as tmp:

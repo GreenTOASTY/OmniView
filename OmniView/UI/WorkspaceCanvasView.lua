@@ -467,7 +467,7 @@ local WORDS={text=true,class=true,race=true,sex=true,map=true,item=true,spell=tr
 -- the value a table column shows for a row, as number and as text
 local function cellOf(ctx,p,c,n,row,units)
     local Q=ns.WorkspaceQuery
-    if c.show=="formula" then
+    if ns.WorkspaceCanvas.COMPUTED[c.show] then
         local v=row.cells and row.cells[n]
         if v==nil then return nil,c.empty or "–" end
         if c.format=="start" and type(v)=="number" then return v,ctx.label("start",v) end
@@ -491,7 +491,7 @@ function V.tiles(self,v,p,rows,result,x,y,w,h,size,k,r,g,b,wheel,again,choose)
     local fit=math.max(1,math.floor((h+gap)/pitch))
     local offset=scroller(v,wheel,x,y,w,h,lines,fit,again)
     local main
-    for n,c in ipairs(p.columns) do if not main and (c.show=="formula" or c.show=="value") then main=n end end
+    for n,c in ipairs(p.columns) do if not main and (ns.WorkspaceCanvas.COMPUTED[c.show] or c.show=="value") then main=n end end
     for i=offset*perRow+1,math.min(#rows,(offset+fit)*perRow) do
         local row=rows[i]
         local at=i-offset*perRow-1
@@ -1709,7 +1709,7 @@ function V:layout(parts,W,H)
             local function wordOf(n)
                 local c=cols[n]
                 if c.show=="key" then return function(key,row) return Cv.sortWord(p.query.group,key,row.label or ctx.label(p.query.group,key,p.query.source)) end end
-                local unit=c.show=="formula" and (c.unit or result.units and result.units[n])
+                local unit=Cv.COMPUTED[c.show] and (c.unit or result.units and result.units[n])
                 if type(unit)=="string" and unit:sub(1,5)=="name|" then return function(value) return value~=nil and Cv.sortWord(nil,value,ctx.format(unit,value)) or nil end end
             end
             if sortable and order.n then rows=Cv.sortedRows(rows,cols[order.n],order.n,order.desc,wordOf(order.n)) end
@@ -1734,7 +1734,7 @@ function V:layout(parts,W,H)
                 if type(c.bar)=="number" then full[n]=c.bar
                 elseif c.bar then
                     for _,row in ipairs(rows) do
-                        local value=c.show=="value" and row.value or c.show=="formula" and row.cells and row.cells[n] or nil
+                        local value=c.show=="value" and row.value or Cv.COMPUTED[c.show] and row.cells and row.cells[n] or nil
                         if type(value)=="number" and value>(full[n] or 0) then full[n]=value end
                     end
                 end
@@ -1750,8 +1750,8 @@ function V:layout(parts,W,H)
             -- R4-238: words stand on the left like the names in front, numbers on the right; the heading stands above them
             local wordy={}
             for n,c in ipairs(cols) do
-                if c.show=="key" or c.show=="formula" and c.format=="start" then wordy[n]=true
-                elseif c.show=="formula" then
+                if c.show=="key" or c.format=="start" then wordy[n]=true
+                elseif Cv.COMPUTED[c.show] then
                     local unit=c.unit or result.units and result.units[n]
                     wordy[n]=WORDS[unit] or type(unit)=="string" and unit:sub(1,5)=="name|" or false
                     for i=1,math.min(#rows,20) do
@@ -1760,7 +1760,7 @@ function V:layout(parts,W,H)
                     end
                 end
             end
-            local function side(n,c) return (c.show=="value" or c.show=="formula") and not wordy[n] and "RIGHT" or "LEFT" end
+            local function side(n,c) return (c.show=="value" or Cv.COMPUTED[c.show]) and not wordy[n] and "RIGHT" or "LEFT" end
             -- grid like on paper: header line and column lines
             local top=y
             if p.header or p.pivot then
@@ -1772,7 +1772,7 @@ function V:layout(parts,W,H)
                         else title=ctx.label(p.pivot,c.key,p.query.source) end
                     end
                     if cx[n] then
-                        if sortable and title~="" and (c.show=="key" or c.show=="value" or c.show=="formula") then
+                        if sortable and title~="" and (c.show=="key" or c.show=="value" or Cv.COMPUTED[c.show]) then
                             local active=order.n==n
                             local label=title..(active and (order.desc and " ↓" or " ↑") or "")
                             local function sort()
@@ -1833,7 +1833,7 @@ function V:layout(parts,W,H)
                     local cr,cg,cb=r,g,b
                     if c.color then cr,cg,cb=rgb(c.color) end
                     if cx[n] and (c.colors or full[n]) then
-                        local value=c.show=="value" and row.value or c.show=="formula" and row.cells and row.cells[n] or nil
+                        local value=c.show=="value" and row.value or Cv.COMPUTED[c.show] and row.cells and row.cells[n] or nil
                         local warn=Cv.colorOf(c.colors,value)
                         if warn then cr,cg,cb=rgb(warn) end
                         if full[n] and full[n]>0 and type(value)=="number" and value>0 then
@@ -1858,7 +1858,7 @@ function V:layout(parts,W,H)
                         local label=row.label or ctx.label(p.query.group,row.key,p.query.source)
                         text(v,cxn+3,ry,cw-6,rowH,label,fsz(12),cr,cg,cb,"LEFT")
                         if itemID then itemTip(v,cxn,ry,cw,rowH,itemID,variantRef,choose,lit) end
-                    elseif c.show=="formula" then
+                    elseif Cv.COMPUTED[c.show] then
                         local value=row.cells and row.cells[n]
                         if c.format=="start" and type(value)=="number" then
                             local de=ns.Locale.lang()=="de"
