@@ -329,6 +329,9 @@ function L.bytes(b)
 end
 function L.duration(seconds)
     seconds=math.floor(seconds or 0)
+    -- R4-316: a difference of two times may be below zero
+    if seconds<=-60 then return "-"..L.duration(-seconds) end
+    seconds=math.max(0,seconds)
     local h,m=math.floor(seconds/3600),math.floor(seconds%3600/60)
     if h>0 then return string.format("%d h %02d min",h,m) end
     return string.format("%d min",m)

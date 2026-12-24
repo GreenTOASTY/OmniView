@@ -3,7 +3,7 @@ local _,ns=...
 -- element: number, list, table, ring, bars, line, timeline, histogram, box plot, scatter plot, flows, network, all maps
 -- and every piece of a free surface. A target is one measurement inside a definition; each choice is tried on a small
 -- copy first, so only what the engine accepts is ever offered. Pure, no game calls.
-local M={DISTANCE={yards=true}}
+local M={DISTANCE={yards=true,mountedYards=true}}
 ns.WorkspaceChange=M
 
 local function copy(v) return ns.WorkspaceSpec.copy(v) end
@@ -68,7 +68,7 @@ local function measured(node,depth)
         local x,y=measured(a and a[1],(depth or 0)+1),measured(a and a[2],(depth or 0)+1)
         return x==y and x or nil
     end
-    if node.op=="neg" or node.op=="abs" or node.op=="round" then return measured(a and a[1],(depth or 0)+1) end
+    if node.op=="neg" or node.op=="abs" or node.op=="round" or node.op=="floor" or node.op=="ceil" then return measured(a and a[1],(depth or 0)+1) end
 end
 function M.unit(node,unit)
     if unit~="number" then return unit end
@@ -126,6 +126,8 @@ function M.targets(def)
         for c,col in ipairs(p.type=="table" and p.columns or {}) do
             if col.formula then formula(col.formula,joined(base,"columns",c,"formula"),joined(base,"columns",c),
                 {root=joined(base,"columns",c,"formula"),piece=i,column=c}) end
+            if type(col.bar)=="table" then formula(col.bar,joined(base,"columns",c,"bar"),joined(base,"columns",c),
+                {root=joined(base,"columns",c,"bar"),piece=i,column=c}) end
         end
     end
     return out
@@ -166,8 +168,8 @@ function M.try(def,t,change)
 end
 
 -- What fits after a change ----------------------------------------------------------------------------------------
-local TIME={day=true,hour=true,minute=true,weekday=true,session=true}
-local LIMIT={day=31,hour=48,minute=60,weekday=7,session=20}
+local TIME={day=true,week=true,month=true,hour=true,minute=true,weekday=true,session=true,dayhour=true}
+local LIMIT={day=31,week=26,month=24,hour=48,minute=60,weekday=7,dayhour=24,session=20}
 local function view(draft,t)
     if t.piece then return at(draft,t.owner).type end
     return draft.view
@@ -511,7 +513,7 @@ end
 -- R4-251 (owner 22.12.2026: "statistiken/diagramme in ihrer darstellung per button durchschalten, also balken, kreis,
 -- linie usw."): the forms the same grouped data can take. A line needs an order in time.
 local FORMS={"bar","pie","line","list","table"}
-local COURSE={day=true,hour=true,minute=true,weekday=true,session=true}
+local COURSE={day=true,week=true,month=true,hour=true,minute=true,weekday=true,session=true,dayhour=true}
 function M.forms(def)
     local out={}
     local q=type(def)=="table" and type(def.query)=="table" and def.query

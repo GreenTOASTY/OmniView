@@ -318,7 +318,7 @@ end
 -- R4-52 (owner 13.12.2026): a softly pulsing gold-yellow frame around a button, the classic WoW way of
 -- pointing at something. Theme.SetPulse(button,true) starts it, false stops it.
 local GOLD={1,0.82,0.2}
-function Theme.SetPulse(button,on)
+function Theme.SetPulse(button,on,color)
     if not button then return end
     local g=rawget(button,"pulse")
     if not g and on then
@@ -350,6 +350,11 @@ function Theme.SetPulse(button,on)
         button.pulse=g
     end
     if not g then return end
+    -- R4-296: a blinking warning uses its own colour
+    if on and color then
+        if g.SetBackdropBorderColor then g:SetBackdropBorderColor(color[1],color[2],color[3],1) end
+        g.glow:SetVertexColor(color[1],color[2],color[3],0.22)
+    end
     g.on=on and true or false
     if on then
         g:Show()

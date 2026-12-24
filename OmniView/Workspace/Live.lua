@@ -4,15 +4,16 @@ local _,ns=...
 -- asks the client directly and hands each value straight to a font string. Nothing here is recorded or calculated,
 -- and the player's own meter is never reset. After the fight everything is readable in the sources attackers,
 -- fight_spells and fight_stats.
-local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,time=true,attackers=true,spells=true,group=true,threat=true},
-    ORDER={"target","class","level","taken","done","healing","time","attackers","spells","group","threat"},LISTS={attackers=true,spells=true,group=true,threat=true},MAX_ROWS=12,INTERVAL=0.3}
+local M={SHOW={target=true,class=true,level=true,taken=true,done=true,healing=true,dps=true,hps=true,time=true,attackers=true,spells=true,group=true,threat=true},
+    ORDER={"target","class","level","taken","done","healing","dps","hps","time","attackers","spells","group","threat"},LISTS={attackers=true,spells=true,group=true,threat=true},MAX_ROWS=12,INTERVAL=0.3}
 -- R4-230c: every game value of the conditions can stand on the surface too
 -- ("level" is already the level of the target here)
 M.GAME={}
 for name,game in pairs(ns.WorkspaceConditions.GAME) do if not M.SHOW[name] then M.SHOW[name]=true; M.GAME[name]=game end end
 ns.WorkspaceLive=M
 local CURRENT=1 -- Enum.DamageMeterSessionType.Current
-local KIND={taken=7,done=0,healing=2}
+-- R4-305: dps and hps are the amounts per second the meter of the game works out itself
+local KIND={taken=7,done=0,healing=2,dps=0,hps=2}
 local state={fighting=false,ended=0}
 M.state=state
 local function call(fn,...)
@@ -99,7 +100,7 @@ function M.value(show,ws,def,format)
     end
     local s=source(KIND[show])
     if not s then return "–" end
-    local amount=s.totalAmount
+    local amount=s[(show=="dps" or show=="hps") and "amountPerSecond" or "totalAmount"]
     return M.number(amount,format)
 end
 -- who hit me with what: {{name,class,spell,amount},...}, in the order of the client (largest first)
@@ -163,9 +164,52 @@ function M.group(ws,def,format,limit)
         local name=call(UnitName,unit)
         local dead,on=call(UnitIsDeadOrGhost,unit),call(UnitIsConnected,unit)
         local state=not secret(on) and on==false and "offline" or not secret(dead) and dead==true and (de and "tot" or "dead")
-        out[i]={known(name) and name or "–",state or share(unit,UnitHealth,UnitHealthMax,"health",format),state and "" or share(unit,UnitPower,UnitPowerMax,"power",format)}
+        local v,max=call(UnitHealth,unit),call(UnitHealthMax,unit)
+        local readable=not state and not secret(v) and not secret(max) and type(v)=="number" and type(max)=="number" and max>0
+        out[i]={known(name) and name or "–",state or share(unit,UnitHealth,UnitHealthMax,"health",format),state and "" or share(unit,UnitPower,UnitPowerMax,"power",format),
+            unit=not state and unit or nil,health=readable and v/max*100 or nil,at=i}
     end
     return out
+end
+-- R4-299: the member with the least health on top, as long as the client gives readable numbers; the locked ones of a
+-- fight keep the order of the group. Dead and offline members stand at the end.
+function M.byHealth(rows)
+    for _,r in ipairs(rows) do if r.unit and not r.health then return rows end end
+    table.sort(rows,function(a,b)
+        local x,y=a.health or 1000,b.health or 1000
+        if x~=y then return x<y end
+        return a.at<b.at
+    end)
+    return rows
+end
+-- The colour of one member by its health. A locked health colours itself: the client reads it off a colour curve and
+-- hands the colour straight to the text; the add-on never learns the number.
+function M.healthColor(r,colors,base,rgb,number)
+    if not r.unit then return base end
+    local function at(v)
+        local hit=ns.WorkspaceCanvas.colorOf(colors,v,number)
+        if hit then return {rgb(hit)} end
+        return base
+    end
+    if r.health then return at(r.health) end
+    local util=C_CurveUtil
+    local curve=type(util)=="table" and type(CreateColor)=="function" and call(util.CreateColorCurve) or nil
+    if type(curve)~="table" and type(curve)~="userdata" then return base end
+    local ok,color=pcall(function()
+        local last
+        for n=0,100 do
+            local c=at(n)
+            local key=table.concat({c[1],c[2],c[3]}," ")
+            if key~=last or n==100 then
+                if last and n>0 and key~=last then local b=at(n-1); curve:AddPoint(n/100-0.0001,CreateColor(b[1],b[2],b[3],1)) end
+                curve:AddPoint(n/100,CreateColor(c[1],c[2],c[3],1)); last=key
+            end
+        end
+        return UnitHealthPercent(r.unit,true,curve)
+    end)
+    if not ok or secret(color) or type(color)~="table" or type(color.GetRGB)~="function" then return base end
+    local fine,cr,cg,cb=pcall(color.GetRGB,color)
+    return fine and {cr,cg,cb} or base
 end
 -- R4-238: who of the group (pets included) has how much threat against the current target. Asked anew each time, so a new
 -- target starts empty. Percent as the client gives it: 100 = this one gets or already has the target. {name,percent,share}
@@ -245,7 +289,10 @@ function M.draw(view,v,p,box,make,bar)
     local columns=spells and SPELL_COLUMNS or p.show=="group" and GROUP_COLUMNS or p.show=="threat" and THREAT_COLUMNS or ATTACK_COLUMNS
     local rows,asked={},nil
     local function cell(n,c) return function()
-        if c==1 and n==1 and not (p.show=="threat" and bar) or not asked then asked=true; rows=read(ctx.ws,ctx.def,ctx.format,count) end
+        if c==1 and n==1 and not (p.show=="threat" and bar) or not asked then asked=true; 
+            rows=read(ctx.ws,ctx.def,ctx.format,p.lowest and 40 or count)
+            if p.lowest then rows=M.byHealth(rows) end
+        end
         local r=rows[n]
         if r then return r[c] end
         return n==1 and c==1 and "–" or ""
@@ -273,7 +320,20 @@ function M.draw(view,v,p,box,make,bar)
         local w=box.w*share
         local align=(c==#columns or p.show=="group" and c>1) and "RIGHT" or "LEFT"
         make(x,box.y,w-4,rowH,align):SetText(head[c])
-        for n=1,count do put(x,box.y+n*rowH,w-4,rowH,align,cell(n,c)) end
+        for n=1,count do
+            local fs=put(x,box.y+n*rowH,w-4,rowH,align,cell(n,c))
+            if p.show=="group" and p.colors then
+                local function tint()
+                    local r=rows[n]
+                    local t=r and M.healthColor(r,p.colors,box.color,box.rgb,function(to)
+                        return ns.WorkspaceControls.isVar(to) and tonumber(ns.WorkspaceControls.get(ctx.ws,to.var,ctx.def)) or nil
+                    end) or box.color
+                    pcall(fs.SetTextColor,fs,t[1],t[2],t[3],1)
+                end
+                tint()
+                fills[#fills+1]=tint
+            end
+        end
         x=x+w
     end
 end

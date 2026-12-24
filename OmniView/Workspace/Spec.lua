@@ -22,7 +22,7 @@ S.CARD_KINDS={metric="metric",list="rows",bar="bars",line="line",table="table",t
 function S.cardKind(def) return def and S.CARD_KINDS[def.view] or "metric" end
 S.UNITS={count=true,number=true,ratio=true,map=true,copper=true,["copper/h"]=true,["copper/count"]=true,xp=true,["xp/count"]=true,["xp/h"]=true,seconds=true,["count/h"]=true,["count/min"]=true,["copper/min"]=true,["xp/min"]=true,["number/min"]=true,
     -- R4-189: a running time with days, hours, minutes and seconds; a point in time as clock time or with its day
-    countdown=true,time=true,datetime=true,
+    countdown=true,time=true,datetime=true,date=true,
     -- a word as it was recorded, or the name behind a number of the game
     text=true,item=true,spell=true,quest=true,npc=true,class=true,race=true,sex=true}
 S.LABELS={cause=true}
@@ -40,7 +40,7 @@ local function plain(v,max)
     v=v:gsub("^%s+",""):gsub("%s+$","")
     if v=="" or #v>max then return nil end
     -- no escape sequences (colors, textures, links) and no control characters
-    if v:find("|",1,true) or v:find("%c") then return nil end
+    if v:find("|",1,true) or v:find("[\1-\31]") then return nil end
     return v
 end
 S.plain=plain
@@ -319,7 +319,7 @@ function S.validate(def)
     if def.layer~=nil and def.view~="map" then err("layer") end
     local parts,shape
     if v2 then
-        if def.scope~=nil and def.scope~="character" and def.scope~="all" then err("scope",tostring(def.scope)) end
+        if def.scope~=nil and def.scope~="character" and def.scope~="all" and not ns.WorkspaceControls.isVar(def.scope) then err("scope",tostring(def.scope)) end
         -- R4-239: the size it takes when it is placed, in cells of the grid
         if def.size~=nil then
             local z=def.size
@@ -464,6 +464,423 @@ end
 --   a source of time spans written with slashes, as the AI text has to show it -> with its bars;
 --   view "table" with "columns" -> the same table with its columns on a free surface
 local EMPTY={onStop=true,onDrop=true,where=true,joins=true,rules=true,labels=true,values=true,arrows=true,colors=true,columns=true,["do"]=true}
+local BARE={switch=true,cycle=true,number=true,now=true,stopwatch=true,button=true,fold=true,select=true} -- "text" and "time" mean more
+-- the usual words for the worth of something, where the source calls it otherwise
+local WORTH={copper=true,gold=true,price=true,worth=true,total=true,value=true,amount=true}
+local TABLE_ONLY={"header","select","top","sortable","heat","pivot","tiles","doneColor","lines","line"}
+local OWN={entry_done="own_entries",delete_entry="own_entries",delete_interval="intervals"}
+-- the strongest colour of a colour scale written for the whole element
+function S.heatOf(def)
+    local list=type(def)=="table" and type(def.style)=="table" and def.style.heat
+    local last=type(list)=="table" and list[#list] or list
+    return type(last)=="string" and last:match("^#%x%x%x%x%x%x$") or nil
+end
+function S.weekGrid(q)
+    local g=q.group
+    return type(g)=="table" and #g==2 and (g[1]=="weekday" and (g[2]=="hour" or g[2]=="dayhour") or g[2]=="weekday" and (g[1]=="hour" or g[1]=="dayhour"))
+end
+-- a period for every question of a formula that names none
+function S.lendRange(n,range,depth)
+    depth=depth or 0
+    if type(n)~="table" or depth>12 or n.range~=nil then return end
+    if type(n.query)=="table" and n.query.range==nil then n.query.range=S.copy(range) end
+    if ns.WorkspaceQuery.isRate(n.op) and n.run==nil and (n.time==nil or n.time=="elapsed") then n.range=S.copy(range) end
+    for _,a in pairs(type(n.args)=="table" and n.args or {}) do S.lendRange(a,range,depth+1) end
+    if type(n.cases)=="table" then for _,a in pairs(n.cases) do S.lendRange(a,range,depth+1) end end
+    S.lendRange(n.default,range,depth+1)
+end
+local function middle(p) if type(p)=="table" and tonumber(p.x) and tonumber(p.y) and tonumber(p.w) and tonumber(p.h) then return p.x+p.w/2,p.y+p.h/2 end end
+local function covers(a,b)
+    return middle(a) and middle(b) and a.x<b.x+b.w and b.x<a.x+a.w and a.y<b.y+b.h and b.y<a.y+a.h
+end
+local function filteredBy(n,name,depth)
+    if type(n)~="table" or (depth or 0)>12 then return false end
+    for _,w in pairs(type(n.where)=="table" and n.where or {}) do
+        if type(w)=="table" and type(w[3])=="table" and w[3].var==name then return true end
+    end
+    for _,x in pairs(n) do if type(x)=="table" and filteredBy(x,name,(depth or 0)+1) then return true end end
+    return false
+end
+-- R4-318: what lies on top of each other although only one of the two can be meant
+function S.mendLayers(items)
+    for _,p in pairs(items) do
+        -- "click a row on the left" and the list for that row share one place: the list waits for the click
+        local no=type(p)=="table" and p.type=="text" and type(p.visible)=="table" and p.visible["not"]
+        local name=type(no)=="table" and no.equals==nil and no.variable
+        for _,other in pairs(type(name)=="string" and items or {}) do
+            if type(other)=="table" and other~=p and other.type~="control" and other.visible==nil and covers(p,other)
+                and filteredBy({other.query or false,other.formula or false},name) then other.visible={variable=name} end
+        end
+        -- a ring with something else written into its middle does not write its own number there, too
+        if type(p)=="table" and p.type=="value" and (p.look=="ring" or p.look=="arc") and p.number==nil then
+            local cx,cy=middle(p)
+            for _,other in pairs(cx and items or {}) do
+                if type(other)=="table" and other~=p and (other.type=="value" and other.look==nil or other.type=="live") and other.visible==nil then
+                    local x,y=middle(other)
+                    if x and math.abs(x-cx)<p.w*0.2 and math.abs(y-cy)<p.h*0.15 then p.number=false end
+                end
+            end
+        end
+    end
+end
+function S.mendSurface(items)
+    local K,taken,chosen=ns.WorkspaceControls,{},{}
+    for _,p in pairs(items) do
+        if type(p)=="table" then
+            if BARE[p.type] and p.control==nil then p.type,p.control="control",p.type end
+            if type(p.var)=="string" then taken[p.var]=true end
+        end
+    end
+    -- controls of the other elements that come with this one
+    for _,c in ipairs(S.mendRoot and type(S.mendRoot.components)=="table" and S.mendRoot.components or {}) do
+        local others=type(c)=="table" and type(c.canvas)=="table" and type(c.canvas.items)=="table" and c.canvas.items
+        for _,p in pairs(others and others~=items and others or {}) do
+            if type(p)=="table" and type(p.var)=="string" and (p.type=="control" or BARE[p.type]) then taken[p.var]=true end
+        end
+    end
+    -- R4-304: two maps on the same spot, each with its own switch, hide each other: they are layers of one map
+    local first
+    for i=1,#items do
+        local p=items[i]
+        if type(p)=="table" and p.type=="map" and type(p.mapLayers)=="table" and #p.mapLayers>0 and p.mapViews==nil then
+            if first and p.x==first.x and p.y==first.y and p.w==first.w and p.h==first.h and #first.mapLayers+#p.mapLayers<=ns.WorkspaceMapLayers.MAX then
+                for _,m in ipairs({first,p}) do
+                    for _,layer in ipairs(m.visible~=nil and m.mapLayers or {}) do
+                        if type(layer)=="table" then layer.visible=layer.visible==nil and S.copy(m.visible) or {all={layer.visible,S.copy(m.visible)}} end
+                    end
+                    m.visible=nil
+                end
+                for _,layer in ipairs(p.mapLayers) do first.mapLayers[#first.mapLayers+1]=layer end
+                p.mapLayers=false
+            elseif not first then first=p end
+        end
+    end
+    for i=#items,1,-1 do if type(items[i])=="table" and items[i].type=="map" and items[i].mapLayers==false then table.remove(items,i) end end
+    -- a field an item or ability is dragged into holds its number, never its name
+    local slots={}
+    for _,p in pairs(items) do if type(p)=="table" and p.control=="select" and p.display=="slot" and type(p.var)=="string" then slots[p.var]=p.unit=="spell" and "spell" or "item" end end
+    if next(slots) then
+        local function walk(n,depth)
+            if type(n)~="table" or depth>24 then return end
+            local src=type(n.source)=="string" and ns.WorkspaceProvider.sources[n.source]
+            for _,w in ipairs(src and type(n.where)=="table" and n.where or {}) do
+                local unit=type(w)=="table" and K.isVar(w[3]) and slots[w[3].var]
+                if unit and w[1]=="name" and (w[2]=="eq" or w[2]=="contains") then
+                    if src.fields[unit] then w[1],w[2]=unit,"eq" elseif unit=="item" and src.fields.itemID then w[1],w[2]="itemID","eq" end
+                end
+            end
+            for _,x in pairs(n) do walk(x,depth+1) end
+        end
+        walk(items,0)
+    end
+    local goals=false
+    for _,p in pairs(items) do for _,a in ipairs(type(p)=="table" and type(p.actions)=="table" and p.actions or {}) do if type(a)=="table" and a.record~=nil and a.goal~=nil then goals=true end end end
+    -- what a selection holds: an ability or an item; an action that notes it the other way round would never find it
+    local holds={}
+    for _,p in pairs(items) do
+        if type(p)=="table" and p.control=="select" and type(p.var)=="string" then
+            local by=type(p.query)=="table" and p.query.group
+            holds[p.var]=(p.unit=="spell" or by=="spell" or by=="spellID") and "spell" or (p.unit=="item" or by=="item" or by=="itemID") and "item" or nil
+        end
+    end
+    for _,p in pairs(items) do
+        for _,a in ipairs(type(p)=="table" and type(p.actions)=="table" and p.actions or {}) do
+            if type(a)=="table" and (a.record~=nil or a.forget~=nil) then
+                for own,other in pairs({item="spell",spell="item"}) do
+                    if K.isVar(a[own]) and holds[a[own].var]==other and a[other]==nil then a[other],a[own]=a[own],nil; break end
+                end
+            end
+        end
+    end
+    for i,p in ipairs(items) do
+        if type(p)=="table" and p.type=="control" then
+            -- nothing refers to a button or a fold arrow by name
+            if p.var==nil and (p.control=="button" or p.control=="fold" or p.control=="stopwatch") then
+                local name=p.control.."_"..i
+                while taken[name] do name=name.."x" end
+                p.var,taken[name]=name,true
+            end
+            -- a field to drag into is filled by hand, not by a list
+            if p.control=="select" and p.display=="slot" and p.query~=nil then p.query=nil end
+            if type(p.confirm)=="boolean" then
+                local de=ns.Locale and ns.Locale.lang and ns.Locale.lang()=="de"
+                p.confirm=p.confirm and (de and "Wirklich?" or "Are you sure?") or nil
+            end
+            -- a list to choose from, written as a span of a source that has none
+            local sp=p.control=="select" and p.span
+            local src=type(sp)=="table" and ns.WorkspaceProvider.sources[sp.source]
+            if src and src.fields[sp.field] and not (src.fields.start and (src.fields.seconds or src.fields.total)) then
+                if p.display~="slot" and p.query==nil then
+                    p.query={source=sp.source,range={last="all"},group=sp.field,measure={agg="count"},limit=200}
+                end
+                p.span=nil
+            end
+        elseif type(p)=="table" and p.type=="table" then
+            local q=type(p.query)=="table" and p.query
+            if q and p.columns==nil then p.columns={{show="key"},{show="value"}} end
+            -- weekday and hour together are a grid of boxes, not a list of up to 168 lines
+            if q and p.pivot==nil and S.weekGrid(q) then p.pivot,p.heat,q.group="weekday",p.heat or S.heatOf(S.mendRoot) or "#e07b20","dayhour" end
+            -- a pivot of the two reads the hour of the day as well
+            if q and (q.group=="hour" and p.pivot=="weekday") then q.group="dayhour" end
+            if q and (q.group=="weekday" and p.pivot=="hour") then p.pivot="dayhour" end
+            -- creatures by name next to loot or money of the same creature: there "name" is the item, the creature is its number
+            if q and q.source=="kills" and q.group=="name" then
+                local other=false
+                local function look(n,deep)
+                    if type(n)~="table" or deep>12 then return end
+                    local src=type(n.query)=="table" and ns.WorkspaceProvider.sources[n.query.source]
+                    if src and n.query.source~="kills" and n.query.group==nil and src.fields.npc then other=true end
+                    for _,a in pairs(type(n.args)=="table" and n.args or {}) do look(a,deep+1) end
+                end
+                for _,c in ipairs(p.columns) do look(type(c)=="table" and c.formula,1) end
+                if other then q.group="npc" end
+            end
+            -- a column over another source that reaches the row's field only through its join
+            for _,c in ipairs(q and type(q.group)=="string" and type(p.columns)=="table" and p.columns or {}) do
+                local function reach(n,deep)
+                    if type(n)~="table" or deep>12 then return end
+                    local own=type(n.query)=="table" and n.query
+                    local src=own and ns.WorkspaceProvider.sources[own.source]
+                    if src and own.group==nil and type(own.joins)=="table" and not src.fields[q.group] then
+                        for i,link in ipairs(own.joins) do
+                            local far=type(link)=="table" and ns.WorkspaceProvider.sources[link.source]
+                            if far and far.fields[q.group] and own.group==nil then own.group="link"..i.."."..q.group end
+                        end
+                    end
+                    for _,a in pairs(type(n.args)=="table" and n.args or {}) do reach(a,deep+1) end
+                end
+                if type(c)=="table" then reach(c.formula,1) end
+            end
+            -- R4-321: the other way round: rows of a joined source (gold per run), a column of that source itself (how long the run took)
+            local n,own=(q and type(q.group)=="string" and q.group or ""):match("^link(%d+)%.(.+)$")
+            local far=n and type(q.joins)=="table" and q.joins[tonumber(n)]
+            local function there(x,deep)
+                if type(x)~="table" or deep>12 then return end
+                if type(x.query)=="table" and x.query.source==far.source and x.query.group==nil and x.query.joins==nil then x.query.group=own end
+                for _,a in pairs(type(x.args)=="table" and x.args or {}) do there(a,deep+1) end
+            end
+            if type(far)=="table" and type(far.source)=="string" then
+                for _,c in pairs(type(p.columns)=="table" and p.columns or {}) do if type(c)=="table" then there(c.formula,1) end end
+            end
+            -- R4-318: columns speak of the same period as their table
+            if q and q.range~=nil then
+                for _,c in pairs(type(p.columns)=="table" and p.columns or {}) do
+                    if type(c)=="table" then S.lendRange(c.formula,q.range); S.lendRange(c.bar,q.range) end
+                end
+            end
+            -- an order or a filter by a column with a small limit means: so many rows of the result
+            for _,c in ipairs(q and p.top==nil and type(p.columns)=="table" and p.columns or {}) do
+                if type(c)=="table" and (c.keep~=nil or c.sort~=nil and c.show~="key" and c.show~="value") and type(q.limit)=="number" and q.limit<=100 then
+                    p.top,q.limit=q.limit,nil; break
+                end
+            end
+            for _,c in ipairs(type(p.columns)=="table" and p.columns or {}) do
+                -- the full length of a bar under a name of its own
+                if type(c)=="table" and (c.bar==true or c.bar==nil) then
+                    for _,k in ipairs({"barMax","full"}) do
+                        if type(c[k])=="table" or type(c[k])=="number" then c.bar,c[k]=c[k],nil end
+                    end
+                end
+                if type(c)=="table" and type(c.bar)=="string" then c.bar=tonumber(c.bar) or true end
+                -- a column that ticks or deletes one entry needs one row per entry; that row is named by its text
+                if q and type(c)=="table" and OWN[c.show] and q.source==OWN[c.show] and q.group~="id" then q.group="id" end
+                -- the key names itself; only numbers carry a unit
+                if type(c)=="table" and c.unit~=nil and (c.show=="key" or c.show=="icon" or c.show=="count" or c.show=="share") then c.unit=nil end
+                -- a column named after its field or its contents instead of "formula"
+                if q and type(c)=="table" and type(c.show)=="string" and not ns.WorkspaceCanvas.COLUMNS[c.show] then
+                    local src=ns.WorkspaceProvider.sources[q.source]
+                    local field=src and (src.fields[c.show] and c.show or (c.show=="t" or c.show=="time" or c.show=="date") and "t")
+                    if type(c.formula)=="table" then c.show="formula"
+                    elseif field and field==q.group then c.show="key"
+                    elseif field then
+                        c.show,c.formula="formula",{query={source=q.source,measure={agg="latest",field=field}}}
+                        if field=="t" and c.unit==nil then c.unit="datetime" end
+                    end
+                end
+            end
+            -- a list of own entries with goals says how much of what: "12" alone does not
+            if q and q.source=="own_entries" and q.group=="id" and goals and #p.columns<=5 and not ns.WorkspaceJson.encode(p):find('"goal"',1,true)
+                and type(q.measure)=="table" and q.measure.field=="progress" then
+                local de=ns.Locale and ns.Locale.lang and ns.Locale.lang()=="de"
+                for n,c in ipairs(p.columns) do
+                    if type(c)=="table" and c.show=="value" then
+                        table.insert(p.columns,n+1,{show="formula",title=de and "Ziel" or "Goal",formula={query={source="own_entries",where=S.copy(q.where),range=S.copy(q.range),measure={agg="latest",field="goal"}}}})
+                        -- the widths no longer add up
+                        for _,x in ipairs(p.columns) do if type(x)=="table" then x.width=nil end end
+                        break
+                    end
+                end
+            end
+            if K.validName(p.select) then
+                chosen[p.select]=true
+                -- a row publishes one key: of several group fields the one the details filter by
+                if q and type(q.group)=="table" and q.group[1]~=nil and q.group.field==nil then
+                    local by
+                    local function look(n,depth)
+                        if type(n)~="table" or depth>24 or by then return end
+                        for _,w in ipairs(type(n.where)=="table" and n.where or {}) do
+                            if type(w)=="table" and K.isVar(w[3]) and w[3].var==p.select and type(w[1])=="string" then
+                                for _,g in ipairs(q.group) do if g==w[1] or g==w[1]:match("^link%d+%.(.+)$") then by=g end end
+                            end
+                        end
+                        for _,x in pairs(n) do look(x,depth+1) end
+                    end
+                    look(items,0)
+                    if by then q.group=by end
+                end
+            end
+        end
+    end
+    -- buttons that set or switch a value nobody holds, though pieces here depend on it: an unseen control holds it
+    local sets,order,asked={},{},{}
+    local function ask(n,depth)
+        if type(n)~="table" or depth>24 then return end
+        local name=type(n.variable)=="string" and n.variable or K.isVar(n) and n.var
+        if name then
+            asked[name]=asked[name] or {}
+            local v=n.equals
+            if type(v)=="string" or type(v)=="number" then table.insert(asked[name],v) end
+        end
+        for _,x in pairs(n) do ask(x,depth+1) end
+    end
+    ask(items,0)
+    if S.mendRoot then ask(S.mendRoot,0) end
+    -- a text field that only holds the page buttons switch to: nobody types there, so it stays unseen
+    local start={}
+    for i=#items,1,-1 do
+        local p=items[i]
+        if type(p)=="table" and p.type=="control" and p.control=="text" and type(p.value)=="string" and asked[p.var] then
+            local known,pages=false,0
+            for _,v in ipairs(asked[p.var]) do known=known or v==p.value end
+            for _,b in ipairs(items) do for _,a in ipairs(type(b)=="table" and type(b.actions)=="table" and b.actions or {}) do
+                if type(a)=="table" and a.set==p.var and type(a.value)=="string" then pages=pages+1 end
+            end end
+            if known and pages>=2 then start[p.var],taken[p.var]=p.value,nil; table.remove(items,i) end
+        end
+    end
+    for _,p in ipairs(items) do
+        for _,a in ipairs(type(p)=="table" and type(p.actions)=="table" and p.actions or {}) do
+            local name=type(a)=="table" and (a.set or a.toggle)
+            if K.validName(name) and not taken[name] and asked[name] then
+                local s=sets[name]
+                if not s then s={values={}}; sets[name]=s; order[#order+1]=name end
+                if a.toggle or type(a.value)=="boolean" then s.switch=true
+                elseif type(a.value)=="string" or type(a.value)=="number" then
+                    s.values[#s.values+1]=a.value
+                    local label=type(p.label)=="string" and p.label:lower() or ""
+                    if label:find("%f[%a]zur") or label:find("%f[%a]back") then s.home=a.value end
+                end
+            end
+        end
+    end
+    local unseen={["not"]={["any"]={{["state"]="combat",["is"]=true},{["state"]="combat",["is"]=false}}}}
+    for _,name in ipairs(order) do
+        local s,seen,options=sets[name],{},{}
+        for _,list in ipairs({s.values,asked[name]}) do
+            for _,v in ipairs(list) do
+                if not seen[v] and #options<K.MAX_OPTIONS then seen[v]=true; options[#options+1]={label=tostring(v),value=v} end
+            end
+        end
+        local c={type="control",var=name,x=0,y=0,w=10,h=10,visible=S.copy(unseen)}
+        if s.switch and #s.values==0 then c.control="switch"
+        elseif #options>=2 then c.control="cycle"; c.options=options; c.value=start[name] or s.home or options[1].value end
+        if c.control and #items<ns.WorkspaceCanvas.MAX_ITEMS then items[#items+1]=c; taken[name]=true end
+    end
+    -- a click on a row needs a place for the choice: an unseen one, a second click on the row clears it
+    for name in pairs(chosen) do
+        if not taken[name] and #items<ns.WorkspaceCanvas.MAX_ITEMS then
+            items[#items+1]={type="control",control="select",var=name,x=0,y=0,w=10,h=10,visible={["not"]={any={{variable=name},{["not"]={variable=name}}}}}}
+        end
+    end
+end
+-- R4-302/303: tabs for the days of a week and "this character / all" are written as conditions on a field the data do
+-- not have. With a control on the same surface that offers exactly these, they mean a period and the element's scope.
+local DAY_WORDS={mo=1,mon=1,monday=1,montag=1,di=2,tue=2,tuesday=2,dienstag=2,mi=3,wed=3,wednesday=3,mittwoch=3,["do"]=4,thu=4,thursday=4,donnerstag=4,
+    fr=5,fri=5,friday=5,freitag=5,sa=6,sat=6,saturday=6,samstag=6,so=7,sun=7,sunday=7,sonntag=7}
+local function dayOf(o)
+    return DAY_WORDS[type(o.value)=="string" and o.value:lower() or ""] or DAY_WORDS[type(o.label)=="string" and o.label:lower():gsub("%.$","") or ""]
+end
+local function wide(o)
+    local label=type(o.label)=="string" and o.label:lower() or ""
+    return o.value==nil or o.value=="all" or o.value=="" or label:find("^all") or label:find(" all") or false
+end
+function S.mendChoices(v)
+    local K,by=ns.WorkspaceControls,{}
+    for _,p in pairs(v.canvas.items) do
+        if type(p)=="table" and type(p.var)=="string" and (p.control=="cycle" or p.control=="switch") then by[p.var]=p end
+    end
+    local hits={actor={},weekday={}}
+    local function week(r) return type(r)=="table" and r.last=="week" and r.shift==nil end
+    local function look(n,depth)
+        if type(n)~="table" or depth>24 then return end
+        if type(n.source)=="string" and type(n.where)=="table" then
+            for i,w in ipairs(n.where) do
+                if type(w)=="table" and w[2]=="eq" and K.isVar(w[3]) and by[w[3].var] and hits[w[1]]
+                    and (w[1]=="actor" or week(n.range) or n.range==nil and week(v.range)) then
+                    local list=hits[w[1]]
+                    list[w[3].var]=list[w[3].var] or {}
+                    table.insert(list[w[3].var],{n,i})
+                end
+            end
+        end
+        for _,x in pairs(n) do look(x,depth+1) end
+    end
+    look(v.canvas,0)
+    local function drop(list,with)
+        for i=#list,1,-1 do
+            local n=list[i][1]
+            table.remove(n.where,list[i][2])
+            if #n.where==0 then n.where=nil end
+            if with then n.range=S.copy(with) end
+        end
+    end
+    for name,list in pairs(hits.weekday) do
+        local p,fits=by[name],by[name].control=="cycle" and type(by[name].options)=="table"
+        for _,o in ipairs(fits and p.options or {}) do if type(o)~="table" or not (dayOf(o) or wide(o)) then fits=false end end
+        if fits then
+            for _,o in ipairs(p.options) do
+                local day=ns.WorkspaceQuery.DAYS[dayOf(o) or 0] or "week"
+                if p.value~=nil and p.value==o.value then p.value=day end
+                o.value=day
+            end
+            drop(list,{last={var=name}})
+        end
+    end
+    for name,list in pairs(v.scope==nil and hits.actor or {}) do
+        local p,fits=by[name],false
+        if p.control=="switch" then fits=not wide({label=p.label,value=true})
+        elseif type(p.options)=="table" and #p.options==2 and type(p.options[1])=="table" and type(p.options[2])=="table" then
+            fits=(wide(p.options[1]) and true or false)~=(wide(p.options[2]) and true or false)
+            for _,o in ipairs(fits and p.options or {}) do
+                local new=wide(o) and "all" or "character"
+                if p.value~=nil and p.value==o.value then p.value=new end
+                o.value=new
+            end
+        end
+        if fits then drop(list); v.scope={var=name}; break end
+    end
+    -- the gold of all characters is the sum of what each one has, whenever it was last seen
+    if v.scope=="all" or K.isVar(v.scope) then
+        local function gold(n,depth)
+            if type(n)~="table" or depth>24 then return end
+            local m=n.measure
+            if n.source=="wallet" and n.group==nil and n.where==nil and type(m)=="table" and m.agg=="latest" and m.field=="balance" then
+                n.measure={agg="sum",of={agg="latest",field="balance",group="actor"}}
+                n.range=n.range or {last="all"}
+            end
+            for _,x in pairs(n) do gold(x,depth+1) end
+        end
+        gold(v.canvas.items,0)
+    end
+end
+function S.usesClock(n,depth)
+    depth=depth or 0
+    if type(n)~="table" or depth>12 then return false end
+    if n.now~=nil or n.ref~=nil or n.clock~=nil then return true end
+    if n.field=="t" or n.type=="t" then return true end
+    for _,x in pairs(n) do if S.usesClock(x,depth+1) then return true end end
+    return false
+end
 function S.mend(v,depth)
     depth=depth or 0
     if type(v)~="table" or depth>24 then return v end
@@ -472,6 +889,300 @@ function S.mend(v,depth)
             if EMPTY[k] and next(x)==nil then v[k]=nil else S.mend(x,depth+1) end
         end
     end
+    -- R4-321: a filter written at the join belongs to the query, under the name of the joined row
+    for i,link in pairs(type(v.source)=="string" and type(v.joins)=="table" and v.joins or {}) do
+        if type(link)=="table" and type(link.where)=="table" and link.mode~="left" and (v.where==nil or type(v.where)=="table") then
+            v.where=v.where or {}
+            for _,w in ipairs(link.where) do
+                if type(w)=="table" and type(w[1])=="string" then v.where[#v.where+1]={"link"..i.."."..w[1],w[2],w[3]} end
+            end
+            link.where=nil
+        end
+    end
+    -- "level" of the time played is a length of time; as a plain number the level of the character is meant
+    if (v.unit=="number" or v.unit=="count") and type(v.formula)=="table" then
+        local q=v.formula.query
+        if type(q)=="table" and (q.source=="raw:player.played" or q.source=="raw|player.played") and type(q.measure)=="table" and q.measure.agg=="latest" and q.measure.field=="level" then q.source="xp" end
+    end
+    -- colours of the map written beside the view instead of in the style
+    if v.omniview~=nil or v.view~=nil then
+        for _,k in ipairs({"mapTone","heatForm"}) do
+            if type(v[k])=="string" and (v.style==nil or type(v.style)=="table") then
+                v.style=v.style or {}
+                if v.style[k]==nil then v.style[k]=v[k] end
+                v[k]=nil
+            end
+        end
+    end
+    local at=type(v.measure)=="table" and type(v.source)=="string" and ns.WorkspaceProvider.sources[v.source]
+    if at and WORTH[v.measure.field] and not at.fields[v.measure.field] then
+        local money=at.fields.amount and "amount" or at.fields.value and "value"
+        v.measure.field=money or v.measure.field
+    end
+    -- a source with a single amount of money, asked for under another name
+    if at and v.measure.field~=nil and WORTH[v.measure.field] and not at.fields[v.measure.field] then
+        local only,several
+        for name,meta in pairs(at.fields) do if meta[2]=="copper" then several,only=only~=nil,name end end
+        if only and not several then v.measure.field=only end
+    end
+    -- a sum over the values of inner groups: their field is named inside
+    if at and type(v.measure.of)=="table" and v.measure.field~=nil and (v.measure.of.field==v.measure.field or v.measure.of.field==nil and v.measure.of.agg~="count") then
+        v.measure.of.field,v.measure.field=v.measure.field,nil
+    end
+    -- time played is a sum of seconds; counting its rows has no meaning
+    if (v.source=="activity" or v.source=="combat_time" or v.source=="span_time") and type(v.measure)=="table" and v.measure.agg=="count" and v.measure.field==nil then v.measure=nil end
+    -- time played has no place of its own; how long I was somewhere = from one change of area to the next
+    if v.source=="activity" and (v.group=="map" or v.group=="zone" or v.group=="subzone") and v.span==nil then
+        v.source,v.measure="spans|next|zones|actor",{agg="sum",field="seconds"}
+    end
+    -- a colour for a whole control: its writing and its rim
+    if v.type=="control" and type(v.style)=="table" and v.style.accent~=nil then
+        local st=v.style
+        st.text,st.border,st.accent=st.text or st.accent,st.border or st.accent,nil
+    end
+    -- a button that only turns itself on and off is a switch
+    if v.type=="control" and v.control=="button" and type(v.actions)=="table" and #v.actions==1 and type(v.actions[1])=="table"
+        and v.var~=nil and v.actions[1].toggle==v.var and v.confirm==nil and v.enabled==nil then
+        v.control,v.display,v.value,v.actions,v.active="switch","button",false,nil,nil
+    end
+    -- the guide names both ways to go on after a break in one string
+    if type(v.auto)=="table" and v.auto.resume=="activity/combat" then v.auto.resume="activity" end
+    -- R4-317: a column with a formula is a formula column
+    for _,c in pairs(type(v.columns)=="table" and v.columns or {}) do
+        if type(c)=="table" and c.show==nil and type(c.formula)=="table" then c.show="formula" end
+    end
+    -- whose data count is said once for the whole element
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" then
+        for _,p in pairs(v.canvas.items) do
+            if type(p)=="table" and p.type~=nil and p.scope~=nil then
+                if v.scope==nil then v.scope=p.scope end
+                p.scope=nil
+            end
+            if type(p)=="table" and p.type=="value" and type(p.numbers)=="string" and (p.style==nil or type(p.style)=="table") then
+                p.style=p.style or {}
+                p.style.numbers,p.numbers=p.style.numbers or p.numbers,nil
+            end
+        end
+    end
+    -- yes and no are all the answers a switch has: one of them is what else holds
+    if type(v.switch)=="string" and type(v.cases)=="table" and v.default==nil then
+        v.default=v.cases["false"]~=nil and v.cases["false"] or nil
+    end
+    -- a period inside a set of times is the period of the question
+    if type(v.span)=="table" and type(v.source)=="string" then
+        for _,list in ipairs({v.span.of or false,v.span.minus or false}) do
+            for _,set in pairs(type(list)=="table" and list or {}) do
+                if type(set)=="table" and set.range~=nil then
+                    if v.range==nil then v.range=set.range end
+                    set.range=nil
+                end
+            end
+        end
+    end
+    -- time played already is a length of time, not a row that lasts until the next one
+    if type(v.source)=="string" and v.source:find("^spans[/|]next[/|]activity") then
+        v.source="activity"
+        if type(v.measure)=="table" and v.measure.field=="seconds" then v.measure=nil end
+    end
+    -- what is left of something counts from the moment it ends; how long ago something was, from when it was
+    if type(v.source)=="string" and type(v.measure)=="table" and v.measure.clock~=nil and type(v.measure.field)=="string" then
+        local fields=ns.WorkspaceQuery.sourceFields(v.source)
+        if v.measure.clock=="left" and (v.measure.field=="remaining" or v.measure.field=="duration") and fields.endsAt then v.measure.field,v.measure.clock="endsAt","until" end
+        if v.measure.clock=="since" and not fields[v.measure.field] then v.measure.field="t" end
+    end
+    -- rows named by their moment, with a limit: the last ones, newest first
+    if type(v.source)=="string" and (v.sort==nil or v.sort=="key") and type(v.limit)=="number" then
+        local first=type(v.group)=="table" and v.group[1] or v.group
+        if first=="t" or first=="seq" then v.sort="newest" end
+    end
+    -- a course is drawn from left to right
+    if (v.type=="chart" or v.view=="line" or v.view=="bar" or v.view=="area") and type(v.query)=="table" and v.query.sort=="newest" then v.query.sort="key" end
+    -- the reasons of money, named but not asked for as groups
+    if (v.view=="pie" or v.view=="bar" or v.view=="list" or v.view=="table") and v.labels=="cause" and type(v.query)=="table" and v.query.source=="money" and v.query.group==nil then v.query.group="cause" end
+    -- the title of an element has a place of its own
+    local head=v.omniview==S.FORMAT2 and type(v.parts)=="table" and v.parts.title
+    if type(head)=="table" and type(head.text)=="string" then
+        if v.title==nil or v.title=="" then v.title=head.text end
+        head.text=nil
+        if next(head)==nil then v.parts.title=nil end
+        if next(v.parts)==nil then v.parts=nil end
+    end
+    if type(v.model)=="table" and v.model.who~="group" then v.model.self=nil end
+    -- some sources know the map a thing happened on, not the area
+    local place=type(v.source)=="string" and ns.WorkspaceProvider.sources[v.source]
+    if place and place.fields and not place.fields.zone and place.fields.map then
+        if v.group=="zone" then v.group="map" end
+        for i,g in pairs(type(v.group)=="table" and v.group or {}) do if g=="zone" then v.group[i]="map" end end
+    end
+    -- a length of time is no time of day
+    if v.unit=="time" and type(v.formula)=="table" and not S.usesClock(v.formula) and ns.WorkspaceQuery.check(v.formula)=="seconds" then v.unit="seconds" end
+    -- experience under its own name where only one field holds it
+    if at and type(v.measure)=="table" and v.measure.field=="xp" and not at.fields.xp then
+        local only,several
+        for name,meta in pairs(at.fields) do if meta[2]=="xp" then several,only=only~=nil,name end end
+        if only and not several then v.measure.field=only end
+    end
+    -- R4-316: the difference of two lengths of time may be below zero; "countdown" (what is left) ends at zero
+    if v.unit=="countdown" and type(v.formula)=="table" and v.formula.op=="sub" and not S.usesClock(v.formula) then v.unit="seconds" end
+    -- the clock form of durations belongs to the whole element, not to one piece
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" and (v.style==nil or type(v.style)=="table") then
+        for _,p in pairs(v.canvas.items) do
+            if type(p)=="table" and type(p.durationClock)=="boolean" then
+                v.style=v.style or {}
+                if v.style.durationClock==nil then v.style.durationClock=p.durationClock end
+                p.durationClock=nil
+            end
+            if type(p)=="table" and type(p.style)=="table" and type(p.style.durationClock)=="boolean" then
+                v.style=v.style or {}
+                if v.style.durationClock==nil then v.style.durationClock=p.style.durationClock end
+                p.style.durationClock=nil
+                if next(p.style)==nil then p.style=nil end
+            end
+        end
+    end
+    -- so does the unit lengths, times or money are written in
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" and (v.style==nil or type(v.style)=="table") then
+        for _,p in pairs(v.canvas.items) do
+            local st=type(p)=="table" and p.type=="value" and type(p.style)=="table" and p.style
+            if st and type(st.numbers)=="string" and (v.style==nil or v.style.numbers==nil or v.style.numbers==st.numbers) then
+                v.style=v.style or {}
+                v.style.numbers,st.numbers=st.numbers,nil
+                if next(st)==nil then p.style=nil end
+            end
+        end
+    end
+    -- "starts folded" without saying to what: to where its pieces stand while folded, else to the band at the top
+    local fold=type(v.items)=="table" and v.collapse
+    if type(fold)=="table" and fold.folded==true and fold.keep==nil and fold.x==nil and fold.y==nil and fold.w==nil and fold.h==nil then
+        local x1,y1,x2,y2
+        for _,p in pairs(v.items) do
+            local r=type(p)=="table" and p.folded
+            if type(r)=="table" and tonumber(r.x) and tonumber(r.y) and tonumber(r.w) and tonumber(r.h) then
+                x1,y1=math.min(x1 or r.x,r.x),math.min(y1 or r.y,r.y)
+                x2,y2=math.max(x2 or 0,r.x+r.w),math.max(y2 or 0,r.y+r.h)
+            end
+        end
+        if x1 then fold.x,fold.y,fold.w,fold.h=x1,y1,x2-x1,y2-y1 else fold.keep=120 end
+    end
+    -- the button that folds must stay on the folded surface: alone if nothing else does, else the band reaches down to it
+    if type(v.items)=="table" and (v.collapse==nil or v.collapse==true or type(v.collapse)=="table") then
+        local button,several
+        for _,p in pairs(v.items) do if type(p)=="table" and (p.control=="fold" or p.type=="fold") then several,button=button,p end end
+        local r=button and not several and type(button.folded)=="table" and button.folded or button
+        if button and not several and type(r.x)=="number" and type(r.y)=="number" and type(r.w)=="number" and type(r.h)=="number" then
+            local c=type(v.collapse)=="table" and v.collapse or {}
+            local band=type(c.keep)=="number" and {x=0,y=0,w=1000,h=c.keep}
+                or type(c.x)=="number" and type(c.y)=="number" and type(c.w)=="number" and type(c.h)=="number" and c
+            if not band or r.x<band.x or r.y<band.y or r.x+r.w>band.x+band.w or r.y+r.h>band.y+band.h then
+                local company=false
+                for _,p in pairs(band and v.items or {}) do
+                    if type(p)=="table" and p~=button and p.type~="shape" and type(p.y)=="number" and type(p.h)=="number" and p.y>=band.y and p.y+p.h<=band.y+band.h then company=true end
+                end
+                if company and c.keep then c.keep=math.max(c.keep,r.y+r.h)
+                -- a window of its own with other pieces in it was placed on purpose
+                elseif not company then c.keep=nil; c.x,c.y,c.w,c.h=r.x,r.y,r.w,r.h end
+                v.collapse=c
+            end
+        end
+    end
+    -- a rule names a piece directly ("p1") or gives a button another background while it holds
+    for _,rule in pairs(type(v.canvas)=="table" and type(v.canvas.items)=="table" and type(v.rules)=="table" and v.rules or {}) do
+        local st=type(rule)=="table" and rule.style
+        if type(st)=="table" then
+            local loose={}
+            for k,x in pairs(st) do if type(k)=="string" and k:match("^p[1-9]%d*$") and type(x)=="table" then loose[#loose+1]=k end end
+            for _,k in ipairs(loose) do
+                if st.parts==nil then st.parts={} end
+                if type(st.parts)=="table" and st.parts[k]==nil then st.parts[k],st[k]=st[k],nil end
+            end
+            for _,part in pairs(type(st.parts)=="table" and st.parts or {}) do
+                if type(part)=="table" and part.color==nil and type(part.text)=="string" and part.text:find("^#%x%x%x%x%x%x$") then part.color,part.text=part.text,nil end
+            end
+            local emptied={}
+            for id,part in pairs(type(st.parts)=="table" and st.parts or {}) do
+                local p=type(id)=="string" and v.canvas.items[tonumber(id:match("^p(%d+)$") or 0)]
+                if type(part)=="table" and type(p)=="table" then
+                    local fill=part.background or part.fill or part.bg
+                    if fill~=nil and p.type=="control" and p.control=="button" and p.active==nil and type(rule.when)=="table" then
+                        p.style=type(p.style)=="table" and p.style or {}
+                        p.style.active=type(p.style.active)=="table" and p.style.active or {}
+                        p.style.active.fill=p.style.active.fill or fill
+                        if type(part.color)=="string" then p.style.active.text=p.style.active.text or part.color; part.color=nil end
+                        p.active=S.copy(rule.when)
+                    elseif fill~=nil and p.type=="shape" and part.color==nil then part.color=fill end
+                    if fill~=nil then part.background,part.fill,part.bg=nil,nil,nil end
+                    if next(part)==nil then emptied[#emptied+1]=id end
+                end
+            end
+            for _,id in ipairs(emptied) do st.parts[id]=nil end
+            if type(st.parts)=="table" and next(st.parts)==nil then st.parts=nil end
+        end
+    end
+    if type(v.rules)=="table" and type(v.canvas)=="table" then
+        for i=#v.rules,1,-1 do
+            local r=v.rules[i]
+            if type(r)=="table" and type(r.style)=="table" and next(r.style)==nil and r["do"]==nil then table.remove(v.rules,i) end
+        end
+        if #v.rules==0 then v.rules=nil end
+    end
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" then S.mendChoices(v) end
+    -- the line below the number has its own key; a rule may still change it
+    if v.omniview==S.FORMAT2 and type(v.style)=="table" and type(v.style.caption)=="string" and v.canvas==nil then
+        if v.caption==nil then v.caption=v.style.caption end
+        v.style.caption=nil
+        if next(v.style)==nil then v.style=nil end
+    end
+    -- a recorded kind of data without its prefix
+    if type(v.source)=="string" and v.source:find("^%l+%.[%w%.]+$") and next(ns.WorkspaceQuery.sourceFields(v.source))==nil and next(ns.WorkspaceQuery.sourceFields("raw:"..v.source))~=nil then v.source="raw:"..v.source end
+    -- the look of all buttons belongs to the surface
+    if type(v.canvas)=="table" and type(v.buttons)=="table" and v.canvas.buttons==nil then v.canvas.buttons,v.buttons=v.buttons,nil end
+    -- a period by its bare name (a whole workspace keeps it that way)
+    if type(v.range)=="string" and (v.view~=nil or v.source~=nil) and ns.WorkspaceQuery.checkRange({last=v.range}) then v.range={last=v.range} end
+    -- "numbers" names a unit; yes or no says nothing
+    if type(v.style)=="table" and type(v.style.numbers)=="boolean" then v.style.numbers=nil end
+    -- the latest state of a yes/no field, looked for only among its yes rows, would always say yes
+    if type(v.source)=="string" and type(v.measure)=="table" and v.measure.agg=="latest" and type(v.where)=="table" then
+        for i=#v.where,1,-1 do
+            local w=v.where[i]
+            if type(w)=="table" and w[1]==v.measure.field and w[2]=="eq" and type(w[3])=="boolean" then table.remove(v.where,i) end
+        end
+        if #v.where==0 then v.where=nil end
+    end
+    -- what holds now, and own lists, do not end with the period of the workspace
+    if type(v.source)=="string" and v.range==nil and type(v.where)=="table" then
+        for _,w in pairs(v.where) do
+            if type(w)=="table" and (w[1]=="current" and w[3]==true or v.source=="own_entries" and w[1]=="list") then v.range={last="all"} end
+        end
+        -- objectives still open: only their newest state, not every step on the way
+        if v.source=="quest_objectives" then
+            local open,known=false,false
+            for _,w in pairs(v.where) do if type(w)=="table" then open=open or w[1]=="done" and w[3]==false; known=known or w[1]=="current" end end
+            if open and not known then v.where[#v.where+1]={"current","eq",true}; v.range={last="all"} end
+        end
+    end
+    -- a list by the kind of field ("text") instead of its name
+    local from=type(v.source)=="string" and ns.WorkspaceProvider.sources[v.source]
+    if from and v.group=="text" and not from.fields.text and from.fields.name then v.group="name" end
+    for _,w in pairs(from and not from.fields.text and from.fields.name and type(v.where)=="table" and v.where or {}) do
+        if type(w)=="table" and w[1]=="text" then w[1]="name" end
+    end
+    -- a pace over the period its numbers come from, unless it says another one
+    if (v.op=="per_hour" or v.op=="per_minute" or v.op=="rate") and type(v.args)=="table" and v.range==nil and v.run==nil and (v.time==nil or v.time=="elapsed") then
+        local Js,range,same=ns.WorkspaceJson,nil,true
+        local function look(n,deep)
+            if type(n)~="table" or deep>12 then return end
+            if type(n.query)=="table" then
+                local r=n.query.range
+                if type(r)~="table" or range and Js.encode(r)~=Js.encode(range) then same=false else range=r end
+            end
+            if n.ref then same=false end
+            for _,a in pairs(type(n.args)=="table" and n.args or {}) do look(a,deep+1) end
+        end
+        look(v.args[1],1)
+        if same and range then if type(range.run)=="string" then if v.time==nil and v.span==nil then v.run=range.run end else v.range=S.copy(range) end end
+    end
+    -- R4-270: what fresh models leave out on a surface, wherever only one meaning is possible
+    if type(v.items)=="table" then S.mendSurface(v.items); S.mendLayers(v.items) end
     if type(v.source)=="string" and v.source:sub(1,6)=="spans/" then v.source=v.source:gsub("/","|") end
     if (v.show=="key" or v.show=="value") and v.format~=nil and v.type==nil then v.format=nil end
     if type(v.joins)=="table" and type(v.source)=="string" then
@@ -492,16 +1203,80 @@ function S.mend(v,depth)
         inside(v.args[1],1)
     end
     -- signs, texts and arrows on the element stay where they are; other parts belong to the plain table
-    local loose=true
-    for k in pairs(type(v.parts)=="table" and v.parts or {}) do if k~="labels" and k~="arrows" then loose=false end end
+    local loose,sized=true,true
+    for k,part in pairs(type(v.parts)=="table" and v.parts or {}) do
+        if k~="labels" and k~="arrows" then
+            loose=false
+            for key in pairs(type(part)=="table" and part or {}) do if key~="fontSize" and key~="color" and key~="align" then sized=false end end
+        end
+    end
+    -- names of columns are left out where clicks link two tables: the plain table has the same columns by itself
+    -- the same holds where title or numbers have a size of their own
+    if v.omniview==S.FORMAT2 and v.view=="table" and type(v.columns)=="table" and (v.interaction~=nil or not loose and sized) and v.canvas==nil then
+        local plain=true
+        for _,c in pairs(v.columns) do if type(c)~="table" or c.show~="key" and c.show~="value" and c.show~="count" and c.show~="share" then plain=false end end
+        if plain then
+            v.columns=nil
+            if type(v.top)=="number" and type(v.query)=="table" then v.query.limit,v.top=v.query.limit or v.top,nil end
+        end
+    end
+    -- what only a table on a surface knows makes it one
+    local only=false
+    if v.omniview==S.FORMAT2 and v.view=="table" and v.canvas==nil and type(v.query)=="table" then
+        for _,k in ipairs(TABLE_ONLY) do if k~="select" and v[k]~=nil then only=true end end
+        if only and v.columns==nil and v.interaction==nil and loose then v.columns={{show="key"},{show="value"}} end
+    end
+    -- a "heatmap" of weekday and hour is a grid of boxes; the view of that name belongs to the map
+    if v.omniview==S.FORMAT2 and (v.view=="heatmap" or v.view=="table") and type(v.query)=="table" and S.weekGrid(v.query) and v.canvas==nil and v.formula==nil then
+        v.view,v.cells,v.columns="table",nil,v.columns or {{show="key"},{show="value",unit=v.unit}}
+    end
     if v.omniview==S.FORMAT2 and v.view=="table" and type(v.columns)=="table" and type(v.query)=="table"
         and v.canvas==nil and loose and v.interaction==nil and v.formula==nil then
         v.view,v.canvas="canvas",{items={{type="table",x=0,y=0,w=1000,h=1000,query=v.query,columns=v.columns}}}
+        for _,k in ipairs(TABLE_ONLY) do v.canvas.items[1][k],v[k]=v[k],nil end
         -- the unit of the element is the unit of its value column
         for _,c in pairs(v.columns) do if type(c)=="table" and c.show=="value" and c.unit==nil then c.unit=v.unit end end
         v.query,v.columns,v.unit=nil,nil,nil
+        S.mendSurface(v.canvas.items)
     end
     return v
+end
+
+-- R4-270: "select" belongs to a table on a canvas. On a table element it means the same as a click that others listen to:
+-- the elements that filter by {"var":NAME} get "listen" with their field, the table gets "send".
+function S.mendLinks(v)
+    local K,list=ns.WorkspaceControls,type(v.components)=="table" and v.components or {v}
+    for _,c in ipairs(list) do
+        local name=type(c)=="table" and c.view=="table" and c.canvas==nil and K.validName(c.select) and c.select
+        if name and type(c.query)=="table" and type(c.query.group)=="string" then
+            local heard=false
+            for _,r in ipairs(list) do
+                if r~=c and type(r)=="table" and r.interaction==nil and r.canvas==nil then
+                    local field,plain,hits=nil,true,{}
+                    local function look(n,depth)
+                        if type(n)~="table" or depth>24 then return end
+                        for i,w in ipairs(type(n.where)=="table" and n.where or {}) do
+                            if type(w)=="table" and K.isVar(w[3]) and w[3].var==name then
+                                if w[2]~="eq" or type(w[1])~="string" or field and field~=w[1] then plain=false end
+                                field=w[1]; hits[#hits+1]={n,i}
+                            end
+                        end
+                        for _,x in pairs(n) do look(x,depth+1) end
+                    end
+                    look(r,0)
+                    if field and plain then
+                        for i=#hits,1,-1 do table.remove(hits[i][1].where,hits[i][2]); if #hits[i][1].where==0 then hits[i][1].where=nil end end
+                        r.interaction={listen=name,field=field}; heard=true
+                        -- the click reaches the listener by itself; as a condition its name would never come true
+                        local see=r.visible
+                        if type(see)=="table" and see.variable==name and see.equals==nil then r.visible=nil end
+                    end
+                end
+            end
+            if heard and c.interaction==nil then c.interaction={send=name} end
+            c.select=nil
+        end
+    end
 end
 
 -- R4-268: long answers of an AI often carry one closing bracket too many. It stands in the last run of brackets before the
@@ -523,18 +1298,92 @@ local function lessOne(text,why)
     end
     return found
 end
+-- R4-270: a piece closed once too often ("}]" twice): what follows then stands one level too high, so reading stops much
+-- later. The surplus pair is left out only when exactly one text without it can be read.
+local function lessTwo(text,why)
+    local Js,stop=ns.WorkspaceJson,why and tonumber(why.at)
+    if not stop or #text>65536 then return nil end
+    local found,tries,at=nil,0,stop
+    while at>1 and tries<60 do
+        local last=text:sub(1,at):match("^.*()}%s*%]")
+        if not last then break end
+        local stopAt=text:find("]",last,true)
+        local rest=text:sub(1,last-1)..text:sub(stopAt+1)
+        -- the same pair further left in one run gives the same text
+        if not text:sub(1,last-1):find("}%]$") then
+            tries=tries+1
+            local v=Js.decode(rest)
+            if v~=nil then if found~=nil then return nil end; found=v end
+        end
+        at=last-1
+    end
+    return found
+end
 function S.decode(text)
     if type(text)=="string" then text=text:gsub("^%s+",""):gsub("%s+$","") end
     local v,why=ns.WorkspaceJson.decode(text)
-    if v==nil and type(text)=="string" then v=lessOne(text,why) end
+    if v==nil and type(text)=="string" then v=lessOne(text,why) or lessTwo(text,why) end
     return v,why
 end
 -- Text input (JSON) -> {components=..., package=name?} or nil, errors.
+-- R4-293: looks an AI writes where they do not exist, or with a value that is none. Without them the element is the
+-- same, so they are left out and named in the import window; everything that has a meaning stays an error.
+local LOOKS={}
+for name in ([[accent align axis background barColor barWide bold border borderColor borderWidth caption color cornerRadius
+    description display_name durationClock even fit fontSize fontWeight font gap grid header heat icon labels legend line lineHeight
+    lines look margin number opacity outline padding placeholder radius round rounded role shadow shortNumbers size sortable stroke
+    style textAlign textColor theme thick tip title tooltip track transparent valueLabels width zIndex]]):gmatch("%S+") do LOOKS[name]=true end
+function S.forgive(c,left)
+    if type(c)~="table" then return end
+    for _=1,12 do
+        local clean,errs=S.validate(c)
+        if clean then return end
+        local changed=false
+        local function drop(t,key,where)
+            if type(t)=="table" and LOOKS[key] and t[key]~=nil then
+                t[key]=nil; changed=true
+                left[#left+1]=where and key.." ("..where..")" or key
+            end
+        end
+        for _,e in ipairs(errs) do
+            local detail=type(e.detail)=="string" and e.detail or ""
+            if e.code=="unknown-key" or e.code=="text" then drop(c,detail)
+            elseif e.code=="style" then
+                -- every key there is a look
+                if type(c.style)=="table" and c.style[detail]~=nil then c.style[detail]=nil; changed=true; left[#left+1]=detail end
+            elseif e.code=="canvas" and type(c.canvas)=="table" and type(c.canvas.items)=="table" then
+                for part in (detail..";"):gmatch("(.-);%s*") do
+                    local n,rest=part:match("^items (%d+): (.*)$")
+                    local p=n and c.canvas.items[tonumber(n)]
+                    -- the first word names the key; a title of a table or value is no look: its text would be missing
+                    local key=rest and rest:match("^(%a+)")
+                    -- of a style only what is wrong in it
+                    local inner=key=="style" and rest:match("^style (%w+)")
+                    if p and inner and type(p.style)=="table" and p.style[inner]~=nil then
+                        p.style[inner]=nil; changed=true; left[#left+1]=inner.." ("..n..")"
+                    elseif p and key and key~="title" and key~="role" then drop(p,key,n) end
+                end
+            end
+        end
+        if not changed then return end
+    end
+end
+-- Everything an answer goes through before the check: help where only one thing can be meant, then the looks.
+function S.ready(v)
+    local left={}
+    if type(v)~="table" then return left end
+    S.mendRoot=v
+    local ok,err=pcall(function() S.mend(v); S.mendLinks(v) end)
+    S.mendRoot=nil
+    if not ok then error(err,0) end
+    for _,c in ipairs(type(v.components)=="table" and v.components or v.view~=nil and {v} or {}) do S.forgive(c,left) end
+    return left
+end
 function S.parse(text)
     local v,why=S.decode(S.importText(text))
     if v==nil then return nil,{{code="json",detail=why and why.msg,line=why and why.line,col=why and why.col}} end
     if type(v)~="table" then return nil,{{code="not-object"}} end
-    S.mend(v)
+    local left=S.ready(v)
     if v.omniview==S.PACKAGE then
         for k in pairs(v) do if k~="omniview" and k~="name" and k~="components" then return nil,{{code="unknown-key",detail=tostring(k)}} end end
         if type(v.components)~="table" or #v.components==0 or #v.components>S.MAX_PACKAGE then return nil,{{code="package"}} end
@@ -549,11 +1398,11 @@ function S.parse(text)
             ids[clean.id]=true
             out[#out+1]=clean
         end
-        return {components=out,package=plain(v.name,S.MAX_TITLE)}
+        return {components=out,package=plain(v.name,S.MAX_TITLE),left=left}
     end
     local clean,errs=S.validate(v)
     if not clean then return nil,errs end
-    return {components={clean}}
+    return {components={clean},left=left}
 end
 
 function S.encode(def,pretty) return ns.WorkspaceJson.encode(def,pretty) end
@@ -1004,6 +1853,27 @@ function S.editCanvas(item,change)
     change(draft.canvas)
     return storeCanvas(item,draft)
 end
+-- R4-303: a choice or switch on the surface decides whose data count (nil = as set for the element)
+function S.editScope(item,name)
+    local def=S.get(item.ref)
+    if not (def and def.canvas) then return nil end
+    local draft=S.export(def)
+    draft.scope=name and {var=name} or nil
+    if name then
+        item.scope=nil
+        for _,p in ipairs(draft.canvas.items) do
+            if p.var==name and p.control=="cycle" then
+                local fits=false
+                for _,o in ipairs(p.options) do fits=fits or o.value=="character" or o.value=="all" end
+                if not fits then
+                    p.options={{label=S.scopeText("character"),value="character"},{label=S.scopeText("allChars"),value="all"}}
+                    p.value="character"
+                end
+            end
+        end
+    end
+    return storeCanvas(item,draft)
+end
 -- R4-239: how many cells the element takes when it is put down anew
 function S.editSize(item,w,h)
     local def=S.get(item.ref)
@@ -1414,6 +2284,8 @@ local SW={
     diff={"Änderung von %s zum vorherigen Eintrag","change of %s since the previous record"},
     ofGroup={"%s, je %s","%s, per %s"},classStep={"%s in Stufen von %s","%s in steps of %s"},classBins={"%s in Klassen bis %s","%s in classes up to %s"},
     yesterday={"gestern","yesterday"},week={"diese Woche","this week"},lastweek={"letzte Woche","last week"},
+    mon={"Montag dieser Woche","Monday of this week"},tue={"Dienstag dieser Woche","Tuesday of this week"},wed={"Mittwoch dieser Woche","Wednesday of this week"},
+    thu={"Donnerstag dieser Woche","Thursday of this week"},fri={"Freitag dieser Woche","Friday of this week"},sat={"Samstag dieser Woche","Saturday of this week"},sun={"Sonntag dieser Woche","Sunday of this week"},
     month={"dieser Monat","this month"},lastmonth={"letzter Monat","last month"},reset={"seit dem täglichen Reset","since the daily reset"},weekreset={"seit dem wöchentlichen Reset","since the weekly reset"},list_open={"was von %d Einträgen einer festen Liste noch offen ist","what is still open of a fixed list of %d entries"},list_done={"was von %d Einträgen einer festen Liste erledigt ist","what is done of a fixed list of %d entries"},list_all={"alle %d Einträge einer festen Liste","all %d entries of a fixed list"},shift={"%s, %d Zeiträume davor","%s, %d periods before"},from={"aus „%s“","from \"%s\""},by={"je %s","by %s"},where={"nur wo %s","only where %s"},
     time_during={"je Zeitspanne aus „%s“%s","per time span of \"%s\"%s"},time_overlap={"mit überlappenden Einträgen aus „%s“%s","with overlapping records of \"%s\"%s"},
     time_before={"mit Einträgen aus „%s“ bis %s davor","with records of \"%s\" up to %s before"},time_after={"mit Einträgen aus „%s“ bis %s danach","with records of \"%s\" up to %s after"},
@@ -1424,16 +2296,16 @@ local SW={
     andw={" und "," and "},link={"verknüpft mit „%s“ über %s","linked with \"%s\" on %s"},linkLeft={" (auch ohne Treffer)"," (also without a match)"},
     clock_left={"Restzeit aus %s","time left from %s"},clock_until={"Zeit bis %s","time until %s"},clock_since={"Zeit seit %s","time since %s"},
     now={"jetzt","now"},lowest={"die %d kleinsten","the lowest %d"},lowestAll={"kleinster Wert zuerst","lowest value first"},
-    top={"die %d größten","the top %d"},firstKeys={"die ersten %d nach Schlüssel","the first %d by key"},topAll={"sortiert nach Wert","sorted by value"},
+    top={"die %d größten","the top %d"},firstKeys={"die ersten %d nach Schlüssel","the first %d by key"},newestKeys={"die neuesten %d","the newest %d"},newestAll={"neueste zuerst","newest first"},topAll={"sortiert nach Wert","sorted by value"},
     keys={"sortiert nach Schlüssel","sorted by key"},period={"im Zeitraum %s","over %s"},
     per_hour={"%s pro aktiver Spielstunde","%s per active play hour"},per_minute={"%s pro aktiver Spielminute","%s per active play minute"},div={"%s geteilt durch %s","%s divided by %s"},mul={"%s mal %s","%s times %s"},
     add={"%s plus %s","%s plus %s"},sub={"%s minus %s","%s minus %s"},minOf={"den kleineren Wert von %s und %s","the lower of %s and %s"},
     maxOf={"den größeren Wert von %s und %s","the higher of %s and %s"},neg={"minus %s","minus %s"},abs={"den Betrag von %s","the absolute value of %s"},
-    round={"%s gerundet","%s rounded"},ref={"Wert „%s“","value \"%s\""},
+    round={"%s gerundet","%s rounded"},floor={"%s abgerundet","%s rounded down"},ceil={"%s aufgerundet","%s rounded up"},ref={"Wert „%s“","value \"%s\""},
     session={"letzte Sitzung","the last session"},today={"heute","today"},all={"gesamte Zeit","all time"},
     seconds={"letzte %d Sekunden","the last %d seconds"},minutes={"letzte %d Minuten","the last %d minutes"},hours={"letzte %d Stunden","the last %d hours"},days={"letzte %d Tage","the last %d days"},
     fromTo={"%s bis %s","%s to %s"},since={"seit %s","since %s"},untilT={"bis %s","until %s"},wsRange={"Zeitraum des Workspace","the workspace period"},
-    day={"Tag","day"},hour={"Stunde","hour"},minute={"Minute","minute"},weekday={"Wochentag","weekday"},sessionG={"Sitzung","session"},
+    day={"Tag","day"},hour={"Stunde","hour"},minute={"Minute","minute"},weekday={"Wochentag","weekday"},dayhour={"Uhrzeit","hour of the day"},sessionG={"Sitzung","session"},weekG={"Woche","week"},monthG={"Monat","month"},
     metric={"als Zahl","as a number"},list={"als Liste","as a list"},bar={"als Balken","as bars"},line={"als Linie","as a line"},
     table={"als Tabelle","as a table"},timeline={"als Zeitleiste","as a timeline"},map={"als Karte","as a map"},pie={"als Kreis","as a pie"},
     opeq={"ist","is"},opne={"ist nicht","is not"},opcontains={"enthält","contains"},oplt={"kleiner als","less than"},opgt={"größer als","greater than"},
@@ -1470,6 +2342,7 @@ local function sentenceRangeBase(r,i)
     end
     if r.last=="session" or r.last=="today" or r.last=="all" or r.last=="yesterday" or r.last=="week"
         or r.last=="lastweek" or r.last=="month" or r.last=="lastmonth" or r.last=="reset" or r.last=="weekreset" then return sw(r.last,i) end
+    if type(r.last)=="string" and SW[r.last] and ns.WorkspaceQuery.LAST[r.last] then return sw(r.last,i) end
     if type(r.seconds)=="number" then return sw("seconds",i,r.seconds) end
     if type(r.minutes)=="number" then return sw("minutes",i,r.minutes) end
     if type(r.hours)=="number" then return sw("hours",i,r.hours) end
@@ -1479,9 +2352,11 @@ local function sentenceRangeBase(r,i)
     if type(r.from)=="number" then return sw("since",i,at(r.from)) end
     if type(r.to)=="number" then return sw("untilT",i,at(r.to)) end
 end
+function S.scopeText(key) return sw(key,ns.Locale.lang()=="en" and 2 or 1) end
 function S.rangeText(r,lang) return sentenceRangeBase(r,lang=="en" and 2 or 1) end
 function sentenceRange(r,i)
     local text=sentenceRangeBase(r,i)
+    if text and type(r.shift)=="table" then return (sw("shift",i,text,0):gsub("0","["..tostring(r.shift.var).."]",1)) end
     if text and type(r.shift)=="number" and r.shift>0 then return sw("shift",i,text,r.shift) end
     return text
 end
@@ -1522,7 +2397,7 @@ local function sentenceQuery(q,i)
             if g.step then return sw("classStep",i,f,tostring(g.step)) end
             return sw("classBins",i,f,tostring(type(g.bins)=="table" and g.bins[#g.bins] or "?"))
         end
-        return (g=="day" or g=="hour" or g=="minute" or g=="weekday") and sw(g,i) or g=="session" and sw("sessionG",i) or sentenceField(g,i)
+        return (g=="day" or g=="hour" or g=="minute" or g=="weekday" or g=="dayhour") and sw(g,i) or (g=="week" or g=="month") and sw(g.."G",i) or g=="session" and sw("sessionG",i) or sentenceField(g,i)
     end
     local function measureWord(mm)
         local agg=mm.agg or "count"
@@ -1600,7 +2475,8 @@ local function sentenceQuery(q,i)
     if q.group then
         parts[#parts+1]=sw("by",i,groupWord(q.group))
         if type(q.list)=="table" and type(q.list.rows)=="table" then parts[#parts+1]=sw("list_"..(q.list.show or "open"),i,#q.list.rows) end
-        if type(q.limit)=="number" then parts[#parts+1]=q.sort=="key" and sw("firstKeys",i,q.limit) or sw(q.sort=="asc" and "lowest" or "top",i,q.limit)
+        if type(q.limit)=="number" then parts[#parts+1]=(q.sort=="newest" or q.sort=="key" and ns.WorkspaceQuery.isMoment(q.group)) and sw("newestKeys",i,q.limit) or q.sort=="key" and sw("firstKeys",i,q.limit) or sw(q.sort=="asc" and "lowest" or "top",i,q.limit)
+        elseif q.sort=="newest" then parts[#parts+1]=sw("newestAll",i)
         elseif q.sort=="key" then parts[#parts+1]=sw("keys",i)
         elseif q.sort=="asc" then parts[#parts+1]=sw("lowestAll",i) end
     end
@@ -1638,7 +2514,7 @@ local function sentenceFormula(node,i,depth)
     end
     local map={add="add",sub="sub",mul="mul",div="div",min="minOf",max="maxOf"}
     if map[node.op] then return sw(map[node.op],i,inner(a[1]),inner(a[2])) end
-    if node.op=="neg" or node.op=="abs" or node.op=="round" then return sw(node.op,i,inner(a[1])) end
+    if node.op=="neg" or node.op=="abs" or node.op=="round" or node.op=="floor" or node.op=="ceil" then return sw(node.op,i,inner(a[1])) end
     return "?"
 end
 function S.sentence(def,lang)
@@ -1702,7 +2578,8 @@ function S.sentence(def,lang)
         local name=P and P.keyLabel and P.keyLabel("map",def.mapCut.map,i==2 and "en" or "de") or tostring(def.mapCut.map)
         text=text..", "..(def.mapCut.outline and sw("cut",i,name) or sw("cutWhole",i,name))
     end
-    if def.scope=="character" then text=text..", "..sw("character",i) elseif def.scope=="all" then text=text..", "..sw("allChars",i) end
+    if def.scope=="character" then text=text..", "..sw("character",i) elseif def.scope=="all" then text=text..", "..sw("allChars",i)
+    elseif type(def.scope)=="table" then text=text..", "..sw("character",i).." / "..sw("allChars",i).." ("..sw("control",i,tostring(def.scope.var))..")" end
     if def.range~=nil then
         local r=sentenceRange(def.range,i)
         if r then text=text..", "..sw("period",i,r) end
@@ -1764,10 +2641,10 @@ S.AI_CLIENT="https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC_CLIENT.md
 -- the prompt is one text to paste; optional raw rows are added while it stays below this size
 S.PROMPT_BYTES=31900
 -- journal types most questions need, before the others fill what is left
-local OFTEN={"group.member","player.bind","player.played","player.status","player.title","cooldown.start","chat.message","economy.mail","economy.auction","item.bagspace","player.cast",
-    "loot.roll","guild.member","world.holiday","encounter.state","raid.marker","pvp.stats","friend.member"}
+local OFTEN={"group.member","player.played","player.status","item.bagspace","player.cast","chat.message","encounter.state","guild.member","friend.member","cooldown.start",
+    "player.title","player.bind","mail.pending","world.explored","raid.marker","world.holiday","pvp.stats","economy.mail","economy.auction","loot.roll"}
 -- lists about the recording itself: only in the reference
-local TECHNICAL={["diag"]=true,["client"]=true,["item.batch"]=true,["item.sample"]=true,["journal"]=true,["economy.delta"]=true}
+local TECHNICAL={["diag"]=true,["client"]=true,["item.batch"]=true,["item.sample"]=true,["journal"]=true,["economy.delta"]=true,["row.same"]=true}
 local function technical(id)
     local kind=id:gsub("^%a+:","")
     return TECHNICAL[kind:match("^[%a_]+")] or TECHNICAL[kind:match("^[%a_]+%.[%a_]+") or ""] or false
@@ -1801,42 +2678,67 @@ function S.describe(lang,full)
     add("Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Component library > Import, where it draws from my data.")
     -- R4-210 (owner 20.12.2026): always a visible draft first. It stands at the very front and once more at the end.
     add([=[## ALWAYS a visible draft first, JSON only after my yes
-1. Show a draft with sample values. Without images sketch it in plain text. No sign-in or plan talk.
-2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows.
+1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows: every tab, button, list and number of my wish is there and filled, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.]=])
     add("Answer me in the language of my wish"..(lang=="de" and " (else German)" or "")..", in simple words, titles too.")
     add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field: "..S.AI_REFERENCE..". Open it for missing fields; this text wins.")
+    -- R4-319: on the web page the new part comes late; most readers only see its beginning
+    if full then add([=[## On this page
+Up to "Free surface" this page repeats the text of the game. New is what stands below; search the page for a name:
+- "raw:TYPE" or "list:TYPE" = the fields of a recorded kind of data ("Registered raw schemas").
+- "FIELD:" with the colon = what a field means ("Field meanings"; KIND.FIELD where one kind of data differs).
+- a field with fixed numbers, such as class, quality or reaction = its values ("Fixed choices of the client").
+Words to start from: trade, whisper, cooldown, group, profession, durability, mail, auction, talent, death.]=]) end
     add([=[## How it works
-A SOURCE has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws.
-Never ask for my data. Elements never cast, buy, move or send.
+A SOURCE has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries.
+Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 ## Method
-1. Find the source in DATA by meaning. State of now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range.
-2. Build the query, then the smallest view that answers it. One number asked = metric, unless I name a view. The agg follows the word: total sum, average avg, highest/lowest single value max/min (never the largest of sums). Several numbers or buttons = canvas.
-Missing evidence is not zero. Infer nothing.
+1. Find the source in DATA by meaning. Now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range; no "range" = this session only; ever, last ones, past lists: "range":{"last":"all"}.
+2. Build the query, then the smallest view. One number asked = metric, unless I name a view. The agg follows the word: total sum, average avg, highest/lowest single value max/min. Several numbers, buttons = canvas. Missing is not zero.
 ## Patterns
-- Locked instances, time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
-- What runs out when (auras, other sources with endsAt): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
-- Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
-- Played time (always recorded): source activity, not intervals (my own stopwatch). What I did: span_time, "intersect" of activity with combat_intervals (fight), "spans|next|raw:player.status|actor" where ["resting","eq",true] (inn, city) or "spans|pair|raw:movement.edge|actor|state|start|stop" (moving).
-- XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max (xp.amount = one gain).
-- How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
-- Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown.
-- Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
+- Locked instances: {"source":"list:instance.lockouts","range":{"last":"all"},"group":"name","where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
+- What runs out: the same with auras, group spell, field endsAt, "clock":"until", no where.
+- Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range). percent = value of maximum; reaction = reputation rank, 4 neutral .. 8 exalted (not yet: lt 8). Gear condition: list durability, group "item", percent, sort asc.
+- Played time: activity (group actor; max of t = last played), not intervals (my stopwatch); of the game itself: raw:player.played total, level = time on this level (my level: xp.level). Time per place: "spans/next/zones/actor" group zone, sum seconds; per level: "spans/next/raw:player.xp/actor". What I did: span_time, "intersect" of activity with combat_intervals (fight), "spans|next|raw:player.status|actor" where ["resting","eq",true] (in town).
+- XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max.
+- How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: no clock, unit time, date or datetime. The day N back: {"now":true} less N*86400, unit date.
+- Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown ("time":"elapsed" = calendar days, else play time).
+- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot; bosses = raw:encounter.state), group ["link1.instanceName","link1.start"].
+- My notes (to-do): button {"record":LIST,"text":{"var":TEXTFIELD},"value":F}; table on own_entries, where list, group "id" (key = the text), columns key, value, entry_done, delete_entry or a field name ("item", "t": newest value).
+- One of my characters: select over {"source":"wallet","group":"actor"}, filter ["actor","eq",{"var":NAME}]. All together: {"agg":"sum","of":{"agg":"latest","field":"balance","group":"actor"}}.
+- List left, details right: table grouped by ONE field with "select":NAME; details filter [FIELD,"eq",{"var":NAME}]; hint "visible":{"not":{"variable":NAME}}. Runs: dungeon_visits group "start", select with span, details "range":{"run":NAME}.
+- Shopping list: button {"record":LIST,"item":{"var":SLOT},"goal":{"var":NUMBER},"replace":true}; goal wanted, progress = how many I have now, entry_done ticks itself.
+- Submenu: second cycle, visible {"variable":MAIN,"equals":V}; its content {"all":[that,{"variable":SUB,"equals":W}]}.
+- Per hour of fishing: per_hour with "span":{"of":[{"source":"spans/gap/fishing/actor/180"}]} (herbs: gather/gatherKind/300 where gatherKind=herb).
+- One of several (menu, tabs, tiles): one cycle, or buttons {"set":NAME,"value":V}, never a switch each. Bigger by a click: both drawn, each with its visible.
+- Calendar: table, group "week", pivot "weekday", heat.
+- Last ones: group "seq" or "t", sort newest, limit. Ranking: group + sort value + limit; by a computed column: sort and keep of that column, top. Course, also "how much per week": group day/week/month/hour + sort key, line or bar.]=])
+    if full then add([=[- Gold at each level-up: {"source":"xp","range":{"last":"all"},"where":[["levelUp","eq",true]],"joins":[{"source":"wallet","time":"asof"}],"group":"level","measure":{"agg":"latest","field":"link1.balance"},"sort":"key"}, unit copper.
+- "missingGroup" is a key of the query and names the loot without a confirmed kill. The "seconds" of the event target count from losing the target.
+- boxplot: agg "median" with field or of, no group, limit, sort.
+- Look of a network: network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+- combat_events keep the latest 25,000 lines. Model with who "group" = the party side by side.
+- Where I died: table of combat_deaths grouped by t with select, beside it a map layer where ["t","eq",{"var":NAME}].
+- Empty minutes count 0. item_use: confirmed uses.
+- "interaction":{"toggle":"detail"} adds a workspace switch, CONDITION {"variable":"detail"}. A table column show "toggle" with toggle:{states,labels} = the valuation of loot per row.
+- A workspace with free placement: keep the geometry of my export. duels: no result on stage finished.
+- Time spent moving: span_time with "spans|pair|raw:movement.edge|actor|state|start|stop".
 - My replies to emotes within 9 s (raw:chat.message): where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
-- Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".]=])
-    if full then add([=[- New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".]=]) end
+- New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".]=]) end
     add([=[## Output
-One JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.]=])
+One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.]=])
     add([=[## Daily loot tracker
-Bosses I killed: raw:encounter.state where state=end, success=true, group name (kills = every creature; known boss IDs: distinct kills.npc). Bosses that gave an item = distinct loot.npc. Per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss" (key of the query: loot without a kill). Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.]=])
+Bosses I killed: raw:encounter.state where state=end, success=true, group name. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.]=])
+    if full then add([=[Loot per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss".]=]) end
     add("## Views\n"..VIEWS)
     add([=[## Component
-Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
+Required: omniview:"component/2", id (a-z0-9-_, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all"/{"var":CYCLE} (values character, all). metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
 pie = 6 largest plus "other". table = key, value, count, share (own columns: canvas table). timeline = single events, group names them, limit 1..500.
-map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = plays back what happened, a way as hero's path.
+map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = plays back what happened.
 VIEW: a ready one "]=]..table.concat(ns.WorkspaceMapViews.all(),"/")..[=[" or {title,group,icon,layers:[LAYER]}.
-LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (its picture) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
-Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep both when editing.]=])
+LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, visible:CONDITION, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (its picture) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
+Map cut: mapCut={map,box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...]}.]=])
     if full then add([=[Marks on a map: "layer":{"version":1,"map":UIMAPID,"pins":[{x,y (0..100000),shape square/diamond/cross,color amber/cyan/rose/white,label}] max 60,"edges":[{from,to,arrow}] max 100}.]=]) end
     if full then
         local V,list=ns.WorkspaceMapViews,{}
@@ -1848,42 +2750,47 @@ Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3
 accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card), grid (lines), heat (2-6 colours of a heatmap, little to much), heatForm soft/tiles, mapTone original/soft/dark/grey/night/paper.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise. "size":{"w":1-24,"h":1-120} = grid cells it starts with.
-- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}; canvas: "p2" = 2nd item. Rule "do":[ACTION] once at start. "always":true = also off screen.
-- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"seconds":10}, {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]} (upper exclusive), {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.]=])
+- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, blink:true, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}; canvas: "p2" = 2nd item. Rule "do":[ACTION] once at start. "always":true = also off screen.
+- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"quality":4,"seconds":10} (epic up), {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]}, {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.]=])
     if full then add('- Rule "do": button actions run once when the rule starts while the element is shown, e.g. {"record":"Diary","text":"Level up"}; style may then be left out.') end
-    add("- Events: "..table.concat(ns.WorkspaceTriggers.EVENTS,", ")..'; "seconds" 1-'..ns.WorkspaceTriggers.MAX_SECONDS..' (default rest of session), "over" only for loot (copper). player-kill = outdoor kill or duel won. target seconds count from losing the target.')
-    add("- States: "..table.concat(ns.WorkspaceConditions.STATE_ORDER,", ").." (city = capital, world = outdoors). Game values: "..table.concat(ns.WorkspaceConditions.GAME_ORDER,", ").." (group: of the living members).")
-    add([=[- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; {"page":true} = a click filters the whole page; "toggle":"detail" adds a workspace switch. CONDITION {"variable":"detail"}.
-- "parts" (views except canvas): title, meta, value, chart, axis, caption, menu, each RECT {"x":0,"y":0,"w":1000,"h":1000,"align":"LEFT/CENTER/RIGHT","hide":false} per mille from top left; "color", "bg", "fontSize" 6..96; without x,y,w,h = default place. Every visible text and button is such a part: {"hide":true} removes it, "text" rewords it ("{}" = the live text: "Gold: {}"). "bgHidden":true in parts = no background. Leave out what my wish does not need; a 3D figure alone = hide title, period, viewType and all fig parts.]=])
+    add("- Events: "..table.concat(ns.WorkspaceTriggers.EVENTS,", ")..'; "seconds" 1-'..ns.WorkspaceTriggers.MAX_SECONDS..', over (copper).')
+    if full then add('- The event player-kill = an outdoor kill or a duel won.') end
+    add("- States: "..table.concat(ns.WorkspaceConditions.STATE_ORDER,", ")..". Game values: "..table.concat(ns.WorkspaceConditions.GAME_ORDER,", ").." (group: of the living members).")
+    add([=[- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; {"page":true} = a click filters the whole page.
+- "parts" (views except canvas): title, meta, value, chart, axis, caption, menu, each RECT {"x":0,"y":0,"w":1000,"h":1000,"align":"LEFT/CENTER/RIGHT","hide":false} per mille from top left; "color", "bg", "fontSize" 6..96; without x,y,w,h = default place. Every text and button is a part: {"hide":true} removes, "text" rewords it ("{}" = the live text: "Gold: {}"). "bgHidden":true in parts = no background.]=])
     do
         local Pt,list=ns.WorkspaceParts,{}
         for _,v in ipairs({{"model","model"},{"timer","timer"},{"map","map"},{"rows","list"},{"table","table"},{"pie","pie"}}) do
             list[#list+1]=v[2]..": "..table.concat(Pt.INNER[v[1]]," ")
         end
         list[#list+1]="bar, line: axisFirst axisTop axisLast axisTitle axisTicks, bar barValues, line plotNames"
-        add("  Also, by view (title, period, viewType, caption in all): "..table.concat(list,"; ")..".")
+        -- the short text names only the parts of the figure and of the map: they are what gets hidden or moved most
+        local short={}
+        for _,entry in ipairs(list) do if entry:find("^model:") or entry:find("^map:") then short[#short+1]=entry end end
+        if full then add("  Also (title, period, viewType, caption in all): "..table.concat(short,"; ")..".") end
+        if full then add("  Also, by view: "..table.concat(list,"; ")..".") end
     end
     add('- parts.labels: up to '..ns.WorkspaceParts.MAX_LABELS..' RECTs with "text" (max '..ns.WorkspaceParts.MAX_LABEL_TEXT..' bytes) or "icon" ('..table.concat(ns.WorkspaceLayout.ICONS,", ")..'). parts.values: up to '..ns.WorkspaceParts.MAX_VALUES..' RECTs with "formula", "unit". parts.arrows: up to '..ns.WorkspaceParts.MAX_ARROWS..' RECTs with "direction". "rot" 0..359 counterclockwise.')
-    add([=[- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool, for group)}; no query. latest = last inspected, last-kill = outdoor PvP or duel.
-- "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity/combat","zone":true}} (idle 60-7200 s). Its spans are source intervals.
-- scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60. boxplot: agg "median" with field or of, no group, limit, sort.
-- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n leads from column n to n+1; the same end in both stages joins them; ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+    add([=[- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool)}; no query. latest = last inspected.
+- "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity" (or "combat"),"zone":true}}.
+- scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60.
+- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n = column n to n+1 (the same end joins them); ends = fields or {"label":"Wallet"}, one unit. network: flows in stage 1.
 - map = uiMapID, x/y 0..1.]=])
-    add('## Package and workspace\npackage/1: omniview, name, components (up to '..S.MAX_PACKAGE..'), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..'..ns.WorkspaceLayout.MAX_PAGES..') with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of '..ns.WorkspaceLayout.COLS..' columns. Free placement: keep the geometry of my export.')
-    add('## QUERY\n{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key","limit":1-'..Q.MAX_LIMIT..',"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).')
+    add('## Package and workspace\npackage/1: omniview, name, components (up to '..S.MAX_PACKAGE..'), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..'..ns.WorkspaceLayout.MAX_PAGES..') with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of '..ns.WorkspaceLayout.COLS..' columns.')
+    add('## QUERY\n{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key/newest","limit":1-'..Q.MAX_LIMIT..',"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).')
     add([=[MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
-"clock": "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
+"clock": "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. In seconds; left and until drop what has run out. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.]=])
-    add('GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these (key "Zone · Name"). Empty minutes count 0.')
-    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all"} (reset = server day, today = local), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.]=])
+    add('GROUP: field, day/week/month/hour/minute/weekday/dayhour (0-23)/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max '..Q.MAX_BINS..'), or a list of up to '..Q.MAX_GROUP_PARTS..' of these.')
+    add([=[RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all/mon..sun"} (reset = server day, mon..sun = that day of this week), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N or {"var":NUMBER} = so many lengths earlier (the 7 days before: days 7, shift 1). States of now need {"last":"all"}.]=])
     add('Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max '..Q.MAX_JOINS..'; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.')
     add([=[Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s or {"var":NAME}, "asof" = last joined row up to it. linkN.offset = seconds between.]=])
-    if full then add([=[Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=]) end
-    add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":...,"where":[...]} (intervals, combat_intervals, dungeon_visits, activity, spans|...). Any source gives spans: "spans|next|SOURCE|BY" = until the next row, "spans|pair|SOURCE|BY|FIELD|A|B" = from A to B. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
+    if full then add([=[A 3D figure alone (view model) = hide title, period, viewType and all fig parts. Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.]=]) end
+    add('Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max '..Q.MAX_SPAN_SETS..' each), SET {"source":...,"where":[...]} (these, activity, spans|...). Any source gives spans: "spans|next|SOURCE|BY" = until the next row, "spans|pair|SOURCE|BY|FIELD|A|B" = from A to B. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.')
     if full then add([=[Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until the next row of the same BY), "spans^pair^SOURCE^BY^FIELD^START^STOP", "spans^gap^SOURCE^BY^N" (rows at most N s apart); fields of the first row plus start, seconds, count, open.]=]) end
     add([=[## FORMULA
-{"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
-    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number or that name: [\"map\",\"eq\",\"Orgrimmar\"]. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
+{"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round/floor/ceil","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run; per place or day: the time spent there. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
+    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: [\"map\",\"eq\",\"Orgrimmar\"]. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
     local ids,lists,raws={},{},{}
     if P.syncRaw then P.syncRaw() end
     for id,src in pairs(P.sources) do
@@ -1899,16 +2806,19 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
         local common=f.actor and f.seq and f.session and f.t
         add(id..(common and "*" or "")..": "..fieldList(f,common,nil,true))
     end
-    add([=[money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or a word (sale, outbid ...).
-rolls: rollChoice need/greed/pass/disenchant. item_use: confirmed uses. duels: count stage=result; result won/lost/fled (pvp_match: draw), none on stage finished.
-Words: loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
-loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
-dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
-gather: own collection, herb/ore/skin/open; node = name. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity).
+    add([=[quests: a row per change; current = in my log now (also quest_objectives), else state turned-in.
+money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or word (sale, outbid, purchase, deposit = fee, repair, flight ...); sold to a vendor: merchant, income gt 0.
+rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
+Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
+loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Gold from mobs (per hour, kill, npc) = sum money.income of cause loot + sum loot.marketValue.
+dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
+gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
-- Live or right after a fight: canvas piece "live", "show":"spells" (or done, taken, healing). No time filters or calculations on it.
-- Recorded meter fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (participants), attackers (who hit me). current=true selects the latest recorded fight.
-- Log history over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines).]=])
+- Live: canvas piece "live", "show":"spells" (or done, dps, taken, healing), no filters or math.
+- Recorded fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (own and others, me: own=true; group name, meterKind=damage/healing), attackers. current=true = the latest one, lastBoss=true = the latest boss fight.
+- Log history over a period (Companion): combat_damage (group ability, sum damage) and the other combat_ sources.]=])
+    if full then add([=[valuation (loot only): {default:MODE,quality:{"0".."7":MODE},items:{ID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none.
+xp.levelUp = new level. pvp_match: result also draw. dungeon_visits.fresh = new copy. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1.]=]) end
     if full then add([=[key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.]=]) end
     -- lists with the same fields share a line
     local at,shared={},{}
@@ -1922,7 +2832,7 @@ gather: own collection, herb/ore/skin/open; node = name. craft_materials: item =
         for _,line in ipairs(shared) do add(line.ids..": "..line.fields) end
     end
     add([=[## RAW SOURCES
-raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:ev.EVENT (client events); their lists: list:st., list:ev. All are * sources. Fields below and in the reference; of client queries and events in ]=]..S.AI_CLIENT..[=[.]=])
+raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:ev.EVENT (client events); their lists: list:st., list:ev. All are * sources. Fields below and in the reference; of client queries and events in AI_SPEC_CLIENT.md beside it.]=])
     -- R4-47: the free surface (notepad, checklists, tables with switches), then the controls on it
     add(Canvas.describe(full))
     if ns.WorkspaceControls then add(ns.WorkspaceControls.describe(full)) end
@@ -1937,10 +2847,10 @@ raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:e
     local units={}
     for u in pairs(S.UNITS) do units[#units+1]=u end
     table.sort(units)
-    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h, 4:59 min; time = 18:30; item, map, npc, quest, spell = name behind the number)")
-    add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH..".")
+    add("## UNIT\n"..table.concat(units," ").." (countdown = 2 d 5 h; time = 18:30; item, map, npc, quest, spell = name behind the number)")
+    if full then add("## LIMITS\nJSON "..ns.WorkspaceJson.MAX_BYTES.." bytes; formula nodes "..Q.MAX_NODES..", depth "..Q.MAX_DEPTH..".") end
     add("## EXAMPLES")
-    add('{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}')
+    add('{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}')
     add('{"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"map","title":"Kills","view":"heatmap","query":{"source":"kills"}}]}')
     if full then
         add('Canvas with a button that steps through the period, a value and a table:')
@@ -1948,7 +2858,7 @@ raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:e
     end
     add(full and "## Registered raw schemas" or "## Selected raw schemas")
     local ending=lang=="de" and "## Mein Wunsch:" or "## My wish:"
-    local reminder="## Remember\nFirst answer = only the visible draft, no JSON. After approval the valid import."
+    local reminder="## Remember\nFirst answer = only the visible draft, no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change (\"yes, but yellow\"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft."
     local bytes=#table.concat(out,"\n")+#reminder+1+#ending+2
     local shown={}
     local function raw(id)

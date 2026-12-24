@@ -31,7 +31,7 @@ end
 
 local function clean(v)
     v=tostring(v==nil and "" or v)
-    v=v:gsub("[%c]"," ")
+    v=v:gsub("[\1-\31]"," ")
     if #v>400 then v=v:sub(1,400).."…" end
     return v
 end

@@ -30,24 +30,27 @@ function Tr.fire(event,info)
         Tr.loot[#Tr.loot+1]=info
         if #Tr.loot>Tr.KEEP then table.remove(Tr.loot,1) end
         if not Tr.best or (info.value or 0)>=(Tr.best.value or 0) then Tr.best=info end
+        if not Tr.rarest or (info.quality or 0)>=(Tr.rarest.quality or 0) then Tr.rarest=info end
     else Tr.last[event]=info end
     local S=ns.UI and ns.UI.Standalone
     if S and S.WakeHUD then S.WakeHUD() end
     return info
 end
--- The newest event of a kind; loot only from this value (copper) on. A permanent condition also finds the best find.
-function Tr.latest(event,over)
+-- The newest event of a kind; loot only from this value (copper) and this rarity (0 poor … 5 legendary, R4-295) on.
+-- A permanent condition also finds the best and the rarest find.
+function Tr.latest(event,over,quality)
     if event~="loot" then return Tr.last[event] end
+    local function fits(e) return e and (e.value or 0)>=(over or 0) and (quality==nil or (e.quality or -1)>=quality) end
     for i=#Tr.loot,1,-1 do
-        if (Tr.loot[i].value or 0)>=(over or 0) then return Tr.loot[i] end
+        if fits(Tr.loot[i]) then return Tr.loot[i] end
     end
-    return Tr.best and (Tr.best.value or 0)>=(over or 0) and Tr.best or nil
+    return fits(Tr.best) and Tr.best or fits(Tr.rarest) and Tr.rarest or nil
 end
 -- c.seconds: how long it counts; without it for the rest of the session
 -- QA-146: "target" holds while a player is targeted; the seconds count from losing them
 function Tr.active(c)
     if c.event=="target" and Tr.targeting then return true end
-    local e=Tr.latest(c.event,c.over)
+    local e=Tr.latest(c.event,c.over,c.quality)
     if not e then return false end
     if c.event=="target" and c.seconds==nil then return false end
     return c.seconds==nil or Tr.now()-e.at<c.seconds
@@ -65,6 +68,15 @@ function Tr.worth(link,quantity)
         each=select(11,call(info,link))
     end
     return type(each)=="number" and each*(quantity or 1) or nil
+end
+
+-- The rarity of a looted item: the client's answer, otherwise the colour of its link.
+local LINK_QUALITY={["9d9d9d"]=0,ffffff=1,["1eff00"]=2,["0070dd"]=3,a335ee=4,ff8000=5}
+function Tr.rarity(link)
+    local info=(C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local quality=select(3,call(info,link))
+    if type(quality)=="number" then return quality end
+    return tonumber(link:match("|cnIQ(%d)")) or LINK_QUALITY[(link:match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
 end
 
 -- A system line "A has defeated B" names the winner first; the format comes from the client, so any language works.
@@ -135,10 +147,10 @@ on.CHAT_MSG_LOOT=function(message)
     local link,quantity=looted(message)
     if not link then return end
     local value=Tr.worth(link,quantity)
-    if value then return Tr.fire("loot",{link=link,quantity=quantity,value=value}) end
+    if value then return Tr.fire("loot",{link=link,quantity=quantity,value=value,quality=Tr.rarity(link)}) end
     -- the client did not know the item yet: ask once more a moment later
     if C_Timer and C_Timer.After then
-        C_Timer.After(1,function() Tr.fire("loot",{link=link,quantity=quantity,value=Tr.worth(link,quantity) or 0}) end)
+        C_Timer.After(1,function() Tr.fire("loot",{link=link,quantity=quantity,value=Tr.worth(link,quantity) or 0,quality=Tr.rarity(link)}) end)
     end
 end
 on.ENCOUNTER_END=function(_,name,_,_,success)

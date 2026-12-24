@@ -398,6 +398,23 @@ local function tipArea(view,x,y,w,h,words)
     f:Show()
     return f
 end
+-- R4-298: every value of a chart under the mouse. Columns fill their slot, the points of a line sit in the middle of
+-- theirs; words(i) = the text. At most 120 areas, a longer series tells every 2nd, 3rd … value.
+local function hoverPoints(view,n,x,y,w,h,columns,words)
+    if n<1 then return end
+    local slot=columns and w/n or w/math.max(1,n-1)
+    local step=math.ceil(n/120)
+    for i=1,n,step do
+        local tip=words(i)
+        if tip then
+            local from=columns and (i-1)*slot or (i-1)*slot-slot*step/2
+            local to=math.min(w,from+slot*step)
+            from=math.max(0,from)
+            if n==1 then from,to=0,w end
+            tipArea(view,x+from,y,to-from,h,tip)
+        end
+    end
+end
 -- picture of a row's item or ability
 local function pictureOf(group,key,itemID)
     if group=="spell" then
@@ -471,7 +488,7 @@ local function cellOf(ctx,p,c,n,row,units)
         local v=row.cells and row.cells[n]
         if v==nil then return nil,c.empty or "–" end
         if c.format=="start" and type(v)=="number" then return v,ctx.label("start",v) end
-        return v,ctx.format(ns.WorkspaceChange.unit(c.formula,c.unit or units[n]),v)
+        return v,ctx.format(ns.WorkspaceChange.unit(c.formula,Q.displayUnit(units[n],c.unit)),v)
     elseif c.show=="value" then
         return row.value,ctx.format(c.unit or ns.WorkspaceChange.unit(p,Q.checkQuery(p.query) or "number"),row.value)
     end
@@ -511,7 +528,7 @@ function V.tiles(self,v,p,rows,result,x,y,w,h,size,k,r,g,b,wheel,again,choose)
             local value,shown=cellOf(ctx,p,c,n,row,result.units)
             if shown then
                 if n==main then
-                    local warn=ns.WorkspaceCanvas.colorOf(c.colors,value)
+                    local warn=ns.WorkspaceCanvas.cellColor(c,n,row,value)
                     local cr,cg,cb=r,g,b
                     if warn then cr,cg,cb=rgb(warn) end
                     text(v,tx-gap/2,ty+side,side+gap,label,shown,size,cr,cg,cb,"CENTER",true)
@@ -637,6 +654,18 @@ function V.stack(v,p,res,x,y,w,h,size,r,g,b,format)
     end
 end
 
+-- A click that asks first where the control has a question ("confirm").
+function V.asked(p,run)
+    if not p.confirm then return run end
+    return function(...)
+        if type(StaticPopup_Show)~="function" or type(StaticPopupDialogs)~="table" then return end
+        local de=ns.Locale.lang()=="de"
+        local args={...}
+        StaticPopupDialogs.OMNIVIEW_CANVAS_BUTTON={text=p.confirm,button1=YES or (de and "Ja" or "Yes"),
+            button2=CANCEL or (de and "Abbrechen" or "Cancel"),timeout=0,whileDead=true,hideOnEscape=true,OnAccept=function() run(unpack(args)) end}
+        StaticPopup_Show("OMNIVIEW_CANVAS_BUTTON")
+    end
+end
 function V.styledButton(view,x,y,w,h,o)
     local K=ns.WorkspaceControls
     local style,fallback=o.style,o.fallback
@@ -919,10 +948,12 @@ function V.map(self,index,p,x,y,w,h,ctx)
     if not res then
         -- a surface with a running clock is drawn every second; the map behind it needs that only now and then
         local layers=MV.layers(card.def,item)
+        local off=ns.WorkspaceMapLayers.offNow(layers,item.mapOff,{defs=ctx.defs,range=ctx.range,scope=ctx.scope,
+            workspace=ns.WorkspaceControls.owner(ctx.ws),def=ctx.def})
         local now=type(GetTime)=="function" and GetTime() or 0
-        local sign=ns.WorkspaceQuery.serialize({layers,ctx.range or 0,ctx.scope and ctx.scope.actor or 0,item.mapOff or 0,D.wants(item)})
+        local sign=ns.WorkspaceQuery.serialize({layers,ctx.range or 0,ctx.scope and ctx.scope.actor or 0,off or 0,D.wants(item)})
         if not m.result or m.sign~=sign or now-(m.at or 0)>=5 or now<(m.at or 0) then
-            local maps,c=ns.WorkspaceMapLayers.evaluate(layers,ctx.range,ctx.scope,item.mapOff,D.wants(item))
+            local maps,c=ns.WorkspaceMapLayers.evaluate(layers,ctx.range,ctx.scope,off,D.wants(item))
             m.result,m.sign,m.at={maps=maps,status=c.status},sign,now
         end
         res=m.result
@@ -971,6 +1002,7 @@ function V.timeStep(self,dt)
     if moved then if ctx.changed then ctx.changed() elseif ctx.redraw then ctx.redraw() end end
 end
 V.TIME_STEP=0.25
+V.MAX_PICK=24 -- entries of a drop-down list before it is split into parts
 local function timeTicker(self)
     if not self.timeFrame then
         local f,acc=CreateFrame("Frame",nil,self.layer),0
@@ -1040,7 +1072,7 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         bt=box(x,y,w,h,label~="" and label..": "..name or name,press(),p.align,{icon=icon})
     elseif p.control=="now" then
         local at=value and (date or os.date)(de and "%d.%m. %H:%M" or "%m/%d %H:%M",value)
-        bt=box(x,y,w,h,at and label.." · "..at or label,press(),p.align)
+        bt=box(x,y,w,h,at and label.." · "..at or label,V.asked(p,press()),p.align)
     elseif p.control=="fold" then
         local folded=ns.WorkspaceCanvas.collapsed(ctx.item)
         local tip=label~="" and label or (de and (folded and "Aufklappen" or "Einklappen") or (folded and "Open" or "Fold up"))
@@ -1063,11 +1095,7 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         end
         bt=box(x,y,w,h,label,function()
             if disabled then return end
-            if not p.confirm then return run() end
-            if type(StaticPopup_Show)~="function" or type(StaticPopupDialogs)~="table" then return end
-            StaticPopupDialogs.OMNIVIEW_CANVAS_BUTTON={text=p.confirm,button1=YES or (de and "Ja" or "Yes"),
-                button2=CANCEL or (de and "Abbrechen" or "Cancel"),timeout=0,whileDead=true,hideOnEscape=true,OnAccept=run}
-            StaticPopup_Show("OMNIVIEW_CANVAS_BUTTON")
+            V.asked(p,run)()
         end,p.align,{active=active,disabled=disabled})
     elseif p.control=="select" and p.display=="slot" then
         -- R4-241: drag an item or an ability in; Shift-click takes it out again
@@ -1116,7 +1144,33 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         elseif p.unit and ctx.format then shown=ctx.format(p.unit,value)
         else shown=K.pickName(ctx.def,p,value,de and "de" or "en") end
         local side=value~=nil and math.min(h,w*0.25) or 0
-        bt=box(x,y,w-side-(side>0 and 4*k or 0),h,label~="" and label..": "..shown or shown,function() end,p.align or "LEFT",{active=value~=nil})
+        -- R4-270: with a query of its own the button opens its list
+        local function open()
+            if not (p.query and S and S.BoardPopup) then return end
+            local entries={{(value==nil and "» " or "   ")..(p.empty=="none" and (de and "keine Auswahl" or "nothing chosen") or (de and "alle" or "all")),
+                function() K.set(ctx.ws,p,nil); redraw() end}}
+            local list={}
+            for _,row in ipairs(K.pickRows(ctx.ws,p,ctx.def,{scope=ctx.scope})) do
+                local key=row.key
+                local name=p.unit and ctx.format and ctx.format(p.unit,key) or K.pickName(ctx.def,p,key,de and "de" or "en")
+                list[#list+1]={(key==value and "» " or "   ")..name,function() K.set(ctx.ws,p,key); redraw() end,name=name}
+            end
+            -- a long list goes by the alphabet, in parts that fit the screen
+            local n=V.MAX_PICK
+            if #list<=n then for _,e in ipairs(list) do entries[#entries+1]=e end
+            else
+                local word=ns.WorkspaceCanvas.sortWord
+                table.sort(list,function(a,b) return tostring(word(nil,a.name,a.name))<tostring(word(nil,b.name,b.name)) end)
+                n=math.max(n,math.ceil(#list/n))
+                for i=1,#list,n do
+                    local part={}
+                    for j=i,math.min(#list,i+n-1) do part[#part+1]=list[j] end
+                    entries[#entries+1]={part[1].name.." … "..part[#part].name,sub=part}
+                end
+            end
+            S.BoardPopup(bt,entries,true)
+        end
+        bt=box(x,y,w-side-(side>0 and 4*k or 0),h,label~="" and label..": "..shown or shown,open,p.align or "LEFT",{active=value~=nil,icon=p.query and "down" or nil})
         if value~=nil then
             plus=box(x+w-side,y,side,h,de and "Auswahl löschen" or "Clear selection",function()
                 K.set(ctx.ws,p,nil); redraw()
@@ -1160,7 +1214,16 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
         -- R4-148 i: running time, then Start or Pause/Resume, then Stop, all on the surface
         local I=ns.WorkspaceIntervals
         local run=K.watchRun(p)
+        if run and I and I.due(run) then run=nil end
         local secs=run and I and I.measure(run) or 0
+        -- R4-279: a countdown shows what is left
+        if p.countdown then
+            local whole=run and run.limit or p.countdown
+            if run and run.again then secs=secs%whole end
+            secs=math.max(0,whole-secs)
+            local warn=ns.WorkspaceCanvas.colorOf(p.colors,secs)
+            if warn then r,g,b=rgb(warn) end
+        end
         local clock=string.format("%d:%02d:%02d",math.floor(secs/3600),math.floor(secs/60)%60,math.floor(secs)%60)
         if run and run.state=="paused" then clock=clock..(de and " (Pause)" or " (paused)") end
         local function act(which) return function()
@@ -1182,7 +1245,7 @@ function V.control(self,v,p,index,x,y,w,h,size,k,r,g,b)
             local tx=x+side+6*k
             local look=K.look(p.style,fallback,{})
             local tr,tg,tb=r,g,b
-            if look.text then tr,tg,tb=rgb(look.text) end
+            if look.text and not (p.countdown and ns.WorkspaceCanvas.colorOf(p.colors,secs)) then tr,tg,tb=rgb(look.text) end
             text(v,tx,y,math.max(1,x+w-side-6*k-tx),h,label~="" and label.." "..clock or clock,size,tr,tg,tb,p.align or "LEFT",true,look.font,look.outline)
         else
             local tw=w*0.45
@@ -1383,10 +1446,12 @@ function V:layout(parts,W,H)
     if band then BX,BY,BW,BH=band.x*sx,band.y*sy,math.max(1,band.w*sx),math.max(1,band.h*sy) end
     self.paper,self.sub=true,-8
     if bg and bg.shape~="none" and not hideBackground then
-        local r,g,b=rgb(bg.color,"card")
+        -- R4-278: a rule (or a switch behind it) may paint the paper anew
+        local paper=ctx.paper or {}
+        local r,g,b=rgb(paper.background or bg.color,"card")
         if bg.shape=="round" then roundFill(self,BX,BY,BW,BH,(bg.radius or 16)*k,r,g,b) else tex(self,BX,BY,BW,BH,r,g,b) end
         if bg.border and (bg.borderWidth or 1)>0 then
-            local br,bgc,bb=rgb(bg.border)
+            local br,bgc,bb=rgb(paper.border or bg.border)
             local pts=bg.shape=="round" and roundOutline(BX,BY,BW,BH,(bg.radius or 16)*k) or {{BX,BY},{BX+BW,BY},{BX+BW,BY+BH},{BX,BY+BH}}
             polyline(self,pts,true,math.max(1,(bg.borderWidth or 1)*k),br,bgc,bb)
         end
@@ -1531,6 +1596,13 @@ function V:layout(parts,W,H)
             local lh=math.min(fsz(11)+4,h/(#res.lines+3))
             local top=y+lh*#res.lines
             local bottom=y+h-lh
+            -- R4-280: columns side by side start at zero; series of one unit share one scale
+            local bars=Cv.barsOf(item,index,p)
+            local low,high=0,0
+            for _,s in ipairs(res.lines) do low,high=math.min(low,s.lo or 0),math.max(high,s.hi or 0) end
+            for _,s in ipairs(res.lines) do if s.unit~=res.lines[1].unit then low=nil end end
+            local slot=#rows>0 and (w-6)/#rows or 0
+            local group=slot*(slot>6 and 0.8 or 1)
             for n,s in ipairs(res.lines) do
                 local cr,cg,cb=rgb(s.color,"accent")
                 local bounds=s.lo and (ctx.format(s.unit,s.lo).." – "..ctx.format(s.unit,s.hi)) or "–"
@@ -1538,7 +1610,13 @@ function V:layout(parts,W,H)
                 local px,py
                 for i=1,#rows do
                     local val=s.values[i]
-                    if val then
+                    if val and bars then
+                        local lo,hi=low or math.min(0,s.lo),low and high or math.max(0,s.hi)
+                        local zero=bottom-(bottom-top)*(hi>lo and -lo/(hi-lo) or 0)
+                        local height=hi>lo and (bottom-top)*math.abs(val)/(hi-lo) or 0
+                        local wide=group/#res.lines
+                        if height>0 then tex(v,x+3+(i-1)*slot+(slot-group)/2+(n-1)*wide,val<0 and zero or zero-height,math.max(1,wide-(wide>4 and 1 or 0)),math.max(1,height),cr,cg,cb,1) end
+                    elseif val then
                         local fraction=s.hi>s.lo and (val-s.lo)/(s.hi-s.lo) or 0.5
                         local dx=x+3+math.max(0,w-6)*(#rows==1 and 0.5 or (i-1)/(#rows-1))
                         local dy=bottom-(bottom-top)*fraction
@@ -1548,9 +1626,15 @@ function V:layout(parts,W,H)
                     else px,py=nil,nil end
                 end
             end
+            local function key(row) return ns.WorkspaceProvider.keyLabel(p.query.group,row.key,ns.Locale.lang(),p.query.source) end
+            hoverPoints(v,#rows,x+3,top,math.max(1,w-6),bottom-top,bars,function(i)
+                local tip={key(rows[i])}
+                for _,s in ipairs(res.lines) do if s.values[i] then tip[#tip+1]=s.title..": "..ctx.format(s.unit,s.values[i]) end end
+                return tip[2] and table.concat(tip,"\n")
+            end)
             if rows[1] then
-                text(v,x,bottom,w/2,lh,tostring(rows[1].key),fsz(10),r,g,b,"LEFT")
-                if #rows>1 then text(v,x+w/2,bottom,w/2,lh,tostring(rows[#rows].key),fsz(10),r,g,b,"RIGHT") end
+                text(v,x,bottom,w/2,lh,key(rows[1]),fsz(10),r,g,b,"LEFT")
+                if #rows>1 then text(v,x+w/2,bottom,w/2,lh,key(rows[#rows]),fsz(10),r,g,b,"RIGHT") end
             end
         elseif p.type=="chart" then
             local res=ctx.results[index] or Cv.chart(p,ctx.defs,ctx.range,ctx.scope)
@@ -1620,10 +1704,6 @@ function V:layout(parts,W,H)
                 local zero=y+4+(h-8)*top/span
                 for i,row in ipairs(rows) do
                     local height=(h-8)*math.abs(tonumber(row.value) or 0)/span
-                    if p.formula and row.value~=nil and slot>0 and ns.Theme and ns.Theme.SetTip then
-                        local tip=(row.label or ctx.label(p.query.group,row.key,p.query.source)).." · "..ctx.format(res.unit,row.value)
-                        ns.Theme.SetTip(button(v,x+4+(i-1)*slot,y,slot,h,function() end),tip)
-                    end
                     if height>0 then
                         local below=(tonumber(row.value) or 0)<0
                         tex(v,x+4+(i-1)*slot+gap/2,below and zero or zero-height,math.max(slot-gap,1),math.max(height,1),cr,cg,cb,1)
@@ -1637,6 +1717,12 @@ function V:layout(parts,W,H)
                     pts[i]={x+4+(w-8)*(i-1)/(#rows-1),y+h-4-(h-8)*(v-lo)/span}
                 end
                 polyline(v,pts,false,p.width or 2,cr,cg,cb)
+            end
+            if hi then
+                hoverPoints(v,#rows,x+4,y,math.max(1,w-8),h,bars,function(i)
+                    local row=rows[i]
+                    return row.value~=nil and (row.label or ns.WorkspaceProvider.keyLabel(p.query.group,row.key,ns.Locale.lang(),p.query.source)).." · "..ctx.format(res.unit,row.value) or nil
+                end)
             end
         elseif p.type=="model" then
             V.figure(self,index,p,x,y,w,h,ctx)
@@ -1709,14 +1795,19 @@ function V:layout(parts,W,H)
             -- R4-260: every table with headings sorts on a click, unless it says sortable:false. The choice is kept.
             local sortable=(p.sortable or p.header and p.sortable==nil) and true or false
             local state=type(item.canvasState)=="table" and item.canvasState[index]
-            local order=type(state)=="table" and type(state.sort)=="table" and cols[state.sort.n] and state.sort or {}
+            local order=type(state)=="table" and type(state.sort)=="table" and cols[state.sort.n] and state.sort or Cv.firstSort(cols)
             local function wordOf(n)
                 local c=cols[n]
                 if c.show=="key" then return function(key,row) return Cv.sortWord(p.query.group,key,row.label or ctx.label(p.query.group,key,p.query.source)) end end
-                local unit=Cv.COMPUTED[c.show] and (c.unit or result.units and result.units[n])
+                local unit=Cv.COMPUTED[c.show] and Q.displayUnit(result.units and result.units[n],c.unit)
                 if type(unit)=="string" and unit:sub(1,5)=="name|" then return function(value) return value~=nil and Cv.sortWord(nil,value,ctx.format(unit,value)) or nil end end
             end
-            if sortable and order.n then rows=Cv.sortedRows(rows,cols[order.n],order.n,order.desc,wordOf(order.n)) end
+            if order.n and (sortable or cols[order.n].sort) then rows=Cv.sortedRows(rows,cols[order.n],order.n,order.desc,wordOf(order.n)) end
+            if p.top and #rows>p.top then
+                local first={}
+                for i=1,p.top do first[i]=rows[i] end
+                rows=first
+            end
             local pick
             if p.select then
                 local K=ns.WorkspaceControls
@@ -1736,6 +1827,7 @@ function V:layout(parts,W,H)
             local full={}
             for n,c in ipairs(cols) do
                 if type(c.bar)=="number" then full[n]=c.bar
+                elseif type(c.bar)=="table" then full[n]=false -- each row has its own
                 elseif c.bar then
                     for _,row in ipairs(rows) do
                         local value=c.show=="value" and row.value or Cv.COMPUTED[c.show] and row.cells and row.cells[n] or nil
@@ -1751,12 +1843,25 @@ function V:layout(parts,W,H)
             local offset=scroller(v,wheel,x,y,w,h,#rows,fit,again,sideMax)
             self.windows[index]={first=offset+1,rowH=rowH,top=head*rowH,cx=cx,h=h,w=w}
             local shown=math.min(#rows-offset,fit)
+            -- R4-288: how strong the boxes are: all columns of a pivot share one scale, other columns have their own
+            local peak={}
+            if p.heat then
+                for n,c in ipairs(cols) do
+                    if (c.show=="value" or Cv.COMPUTED[c.show]) and not c.total then
+                        local at=p.pivot and "all" or n
+                        for _,row in ipairs(rows) do
+                            local value=c.show=="value" and row.value or c.show~="value" and row.cells and row.cells[n] or nil
+                            if type(value)=="number" and value>(peak[at] or 0) then peak[at]=value end
+                        end
+                    end
+                end
+            end
             -- R4-238: words stand on the left like the names in front, numbers on the right; the heading stands above them
             local wordy={}
             for n,c in ipairs(cols) do
                 if c.show=="key" or c.format=="start" then wordy[n]=true
                 elseif Cv.COMPUTED[c.show] then
-                    local unit=c.unit or result.units and result.units[n]
+                    local unit=Q.displayUnit(result.units and result.units[n],c.unit)
                     wordy[n]=WORDS[unit] or type(unit)=="string" and unit:sub(1,5)=="name|" or false
                     for i=1,math.min(#rows,20) do
                         local value=rows[i].cells and rows[i].cells[n]
@@ -1813,6 +1918,11 @@ function V:layout(parts,W,H)
                 local row=rows[i]
                 local itemID,variantRef=rowItem(p.query.group,row)
                 local ry=top+(i-1-offset)*rowH
+                local off=p.doneColor and row.checked
+                if p.doneColor and not off and p.query.source=="own_entries" and p.query.group=="id" then
+                    local rec=ns.WorkspaceOwnEntries and ns.WorkspaceOwnEntries.find(row.key)
+                    off=rec and rec.done
+                end
                 -- R4-230 Block 37: the row publishes its key; the chosen row is marked
                 local choose,lit
                 if pick then
@@ -1836,16 +1946,27 @@ function V:layout(parts,W,H)
                     -- warning colour and bar of this cell
                     local cr,cg,cb=r,g,b
                     if c.color then cr,cg,cb=rgb(c.color) end
-                    if cx[n] and (c.colors or full[n]) then
+                    if off then cr,cg,cb=rgb(p.doneColor) end
+                    local most=cx[n] and not c.total and (peak[n] or (c.show=="value" or Cv.COMPUTED[c.show]) and peak.all)
+                    if most then
+                        local value=c.show=="value" and row.value or c.show~="value" and row.cells and row.cells[n] or nil
+                        if type(value)=="number" and value>0 then
+                            local hr,hg,hb=rgb(p.heat)
+                            tex(v,cxn+1,ry+1,math.max(1,cw-2),math.max(1,rowH-2),hr,hg,hb,0.15+0.75*math.min(1,value/most))
+                        end
+                    end
+                    local most=full[n]
+                    if most==false then most=row.full and row.full[n] or nil end
+                    if cx[n] and (c.colors or most) then
                         local value=c.show=="value" and row.value or Cv.COMPUTED[c.show] and row.cells and row.cells[n] or nil
-                        local warn=Cv.colorOf(c.colors,value)
+                        local warn=Cv.cellColor(c,n,row,value)
                         if warn then cr,cg,cb=rgb(warn) end
-                        if full[n] and full[n]>0 and type(value)=="number" and value>0 then
+                        if type(most)=="number" and most>0 and type(value)=="number" and value>0 then
                             local br,bg2,bb,ba=cr,cg,cb,0.3
                             if c.barColor and not warn then br,bg2,bb=rgb(c.barColor) end
                             if c.barColor then ba=0.9 end
                             local bx,bwide=c.barWide and x or cxn,c.barWide and w or cw
-                            tex(v,bx+1,ry+1,math.max(1,(bwide-2)*math.min(1,value/full[n])),rowH-2,br,bg2,bb,ba)
+                            tex(v,bx+1,ry+1,math.max(1,(bwide-2)*math.min(1,value/most)),rowH-2,br,bg2,bb,ba)
                             if c.barColor and warn then cr,cg,cb=r,g,b end
                         end
                     end
@@ -1869,7 +1990,7 @@ function V:layout(parts,W,H)
                             text(v,cxn+3,ry,cw-6,rowH,(date or os.date)(de and "%d.%m. %H:%M" or "%m/%d %H:%M",value),fsz(12),r,g,b,"LEFT",true)
                             ns.Theme.SetTip(button(v,cxn,ry,cw,rowH,function() end),ctx.label("start",value))
                         else
-                            text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,c.unit or result.units[n]),value) or c.empty or "–",fsz(12),cr,cg,cb,side(n,c),true)
+                            text(v,cxn+3,ry,cw-6,rowH,value~=nil and ctx.format(ns.WorkspaceChange.unit(c.formula,Q.displayUnit(result.units[n],c.unit)),value) or c.empty or "–",fsz(12),cr,cg,cb,side(n,c),true)
                         end
                     elseif c.show=="delete_interval" then
                         local de=ns.Locale.lang()=="de"
@@ -1893,8 +2014,9 @@ function V:layout(parts,W,H)
                             local side=math.min(rowH-4,16)
                             local bt=button(v,cxn+(cw-side)/2,ry+(rowH-side)/2,side,side,function() O.update(row.key,{toggle=true}); everywhere() end)
                             polyline(v,{{cxn+(cw-side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH-side)/2},{cxn+(cw+side)/2,ry+(rowH+side)/2},{cxn+(cw-side)/2,ry+(rowH+side)/2}},true,1,r,g,b)
-                            if rec.done then bt.icon:SetTexture(V.SYMBOL_TEXTURES.check); bt.icon:Show() end
-                            bt.checked=rec.done
+                            local ticked=O.isDone(rec)
+                            if ticked then bt.icon:SetTexture(V.SYMBOL_TEXTURES.check); bt.icon:Show() end
+                            bt.checked=ticked or nil
                         elseif rec then
                             local de=ns.Locale.lang()=="de"
                             local label=de and "Eintrag löschen" or "Delete entry"

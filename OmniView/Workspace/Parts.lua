@@ -744,7 +744,7 @@ end
 local function plain(v)
     if type(v)~="string" then return nil end
     v=v:gsub("^%s+",""):gsub("%s+$","")
-    if v=="" or #v>P.MAX_LABEL_TEXT or v:find("|",1,true) or v:find("%c") then return nil end
+    if v=="" or #v>P.MAX_LABEL_TEXT or v:find("|",1,true) or v:find("[\1-\31]") then return nil end
     return v
 end
 P.plain=plain

@@ -102,6 +102,7 @@ Letzte N Stunden=Last N hours|Du gibst an, wie viele Stunden zurück gezählt wi
 Letzte N Tage=Last N days|Du gibst an, wie viele Tage zurück gezählt wird.|You choose how many days back to count.
 Letzte Minuten aus*=Last minutes from*|Wie weit zurück gezählt wird, stellt ein Bedienelement ein.|A control sets how far back to count.
 Letzte Stunden aus*=Last hours from*|Wie weit zurück gezählt wird, stellt ein Bedienelement ein.|A control sets how far back to count.
+Ein Tag, so weit zurück*=One day, this far back*|Zeigt einen einzelnen Tag. Die Zahl sagt, wie viele Tage er zurückliegt: 0 ist heute.|Shows a single day. The number says how many days ago it was: 0 is today.
 Letzte Tage aus*=Last days from*|Wie weit zurück gezählt wird, stellt ein Bedienelement ein.|A control sets how far back to count.
 Zeitraum aus*=Period from*|Den Zeitraum stellt ein Bedienelement ein.|A control sets the period.
 Zeitraum wählen|Legt fest, aus welcher Zeit die Daten stammen.|Sets which time the data comes from.
@@ -307,6 +308,12 @@ Meine Karte|Deine eigene Karte mit Pins und Linien.|Your own map with pins and l
 Gesamt anzeigen|Zeigt zusätzlich die Summe über alle Zeilen.|Also shows the sum of all rows.
 Pro Stunde*=Per hour*|Rechnet den Wert auf eine Stunde Spielzeit um.|Converts the value to one hour of play.
 Pro Stunde anzeigen|Rechnet den Wert auf eine Stunde Spielzeit um.|Converts the value to one hour of play.
+Auf ganze Zahl abrunden|Zeigt nur volle Einheiten, zum Beispiel wie viele Tränke du brauen kannst.|Shows whole units only, for example how many potions you can brew.
+Nicht mehr abrunden|Zeigt wieder den genauen Wert.|Shows the exact value again.
+Rahmen blinken lassen|Um die Anzeige pulsiert ein Rahmen, solange die Warnung gilt.|A frame pulses around the display while the warning holds.
+Wenigstes Leben zuerst|Wer am wenigsten Leben hat, steht oben. Im Kampf gibt das Spiel die Zahlen teils nicht her, dann bleibt die Reihenfolge der Gruppe.|Whoever has the least health stands on top. In a fight the game partly locks the numbers, then the order of the group stays.
+Reihenfolge der Gruppe|Die Mitglieder stehen wieder so, wie sie in der Gruppe sind.|The members stand as they are in the group again.
+nicht mehr blinken|Die Warnung gilt weiter, der Rahmen steht still.|The warning still holds, the frame stands still.
 HUD|Anzeigen direkt auf deinem Bildschirm, auch bei geschlossenem OmniView.|Displays right on your screen, even while OmniView is closed.
 Vom HUD entfernen|Nimmt die Anzeige vom Bildschirm. Die Karte im Workspace bleibt.|Takes the display off your screen. The card in the workspace stays.
 Nur Wert anzeigen (Mini-HUD)|Zeigt nur die Zahl, ohne Titel und Rahmen.|Shows only the number, without title and frame.
@@ -450,7 +457,10 @@ je Sitzung|Eine Zeile für jede Spielsitzung.|One row for every play session.
 je Minute|Ein Wert für jede Minute der Uhrzeit.|One value for every minute of the time of day.
 je Stunde|Ein Wert für jede Stunde des Tages.|One value for every hour of the day.
 je Tag|Ein Wert für jeden Kalendertag.|One value for every calendar day.
+je Woche|Ein Wert für jede Kalenderwoche, benannt nach dem Montag.|One value for every calendar week, named by its Monday.
+je Monat|Ein Wert für jeden Monat.|One value for every month.
 je Wochentag|Ein Wert für jeden Wochentag.|One value for every weekday.
+je Uhrzeit|Ein Wert für jede Stunde des Tages, alle Tage zusammen.|One value for every hour of the day, all days together.
 pro Stunde|Rechnet den Wert auf eine Stunde aktive Spielzeit um.|Converts the value to one hour of active play.
 pro Kill|Teilt den Wert durch die Zahl deiner Kills.|Divides the value by the number of your kills.
 jeden Eintrag|Eine Zeile für jeden einzelnen Eintrag.|One row for every single entry.

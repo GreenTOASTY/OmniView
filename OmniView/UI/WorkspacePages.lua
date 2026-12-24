@@ -29,7 +29,7 @@ local TEXT={
         C_JOIN_LIMIT="Zu viele Datensätze für diese Verknüpfung.",
         CREATE_JOINS="Verknüpfen (%d)",CREATE_JOIN_TIME="Zeitlich verknüpfen",CREATE_JOIN_KIND="Art der Zeitverknüpfung",CREATE_WITHIN="Zeitfenster: %s",CREATE_WITHIN_ANY="beliebig weit",JOIN_T_DURING="liegt in dieser Zeitspanne",JOIN_T_OVERLAP="überschneidet sich",JOIN_T_BEFORE="davor (Zeitfenster)",JOIN_T_AFTER="danach (Zeitfenster)",JOIN_T_ASOF="letzter Eintrag davor",CREATE_MORE="Mehr …",TIP_CREATE_MORE="Weitere Rechenarten: Perzentil, Abstand oder Änderung zum vorherigen Eintrag, erst je Gruppe rechnen, weitere Gruppen, Werteklassen und ein eigener Zeitraum für diesen Wert.",
         CALC_TITLE="Weitere Berechnung · Wert %d",CALC_P="Perzentil (1–99):",CALC_BASE="Gerechnet wird über:",CALC_EACH="jeden Eintrag",CALC_GAP="Abstand zum vorigen (s)",CALC_DIFF="Änderung zum vorigen",
-        CALC_OF="Erst je Gruppe rechnen, dann darüber:",COUNT_DAYS="%d T %d h",DATE_TIME="%d.%m. %H:%M",CALC_CLOCK_off="Uhr: aus",CALC_CLOCK_left="Restzeit (läuft weiter)",CALC_CLOCK_until="Zeit bis dahin",CALC_CLOCK_since="Zeit seitdem",CALC_OF_OFF="aus",CALC_OF_GROUP="je %s",CALC_GROUPS="Weitere Gruppen (Tabelle, Balken …):",CALC_NONE="keine",
+        CALC_OF="Erst je Gruppe rechnen, dann darüber:",COUNT_DAYS="%d T %d h",DATE_DAY="%d.%m.%Y",DATE_TIME="%d.%m. %H:%M",CALC_CLOCK_off="Uhr: aus",CALC_CLOCK_left="Restzeit (läuft weiter)",CALC_CLOCK_until="Zeit bis dahin",CALC_CLOCK_since="Zeit seitdem",CALC_OF_OFF="aus",CALC_OF_GROUP="je %s",CALC_GROUPS="Weitere Gruppen (Tabelle, Balken …):",CALC_NONE="keine",
         TIP_CALC_UNKNOWN="Zeigt Einträge mit fehlendem Gruppenwert in einer eigenen Zeile, etwa Beute ohne bekannten Boss.",CALC_UNKNOWN_LABEL="Unbekannt",CALC_UNKNOWN_ON="Unbekannte Gruppe einschließen",CALC_UNKNOWN_OFF="Unbekannte Gruppe ausblenden",CALC_CLASS="Werteklassen für Gruppe:",CALC_CLASS_HINT="Schritt (100) oder Grenzen (0,100,1000)",CALC_CLASS_SET="Setzen",CALC_CLASS_OFF="Entfernen",CALC_CLASS_BAD="Bitte eine Zahl oder steigende Grenzen mit Komma eingeben.",CALC_CLASS_FIELD="Werteklassen gehen nur bei einer Gruppe nach einem Zahlenfeld (z. B. Betrag, Stufe).",
         CALC_RANGE="Zeitraum nur dieses Werts:",SPAN_TITLE="Zeitspannen bilden",SPAN_HINT="Macht aus Einträgen einer Quelle Zeitspannen, z. B. Ausrüstungsstände, Gruppenmitgliedschaft oder Sichtungen. Eine Zeitspanne endet spätestens mit ihrer Sitzung.",SPAN_SOURCE="Aus Quelle:",SPAN_BY_LABEL="Getrennt je:",SPAN_BY_NONE="– (alle zusammen)",SPAN_BY="je %s",SPAN_R_NEXT="bis zum nächsten",SPAN_R_PAIR="von Wert bis Wert",SPAN_R_GAP="mit kleinem Abstand",SPAN_FIELD="Feld …",SPAN_ON="Beginn bei …",SPAN_OFF="Ende bei …",SPAN_GAP="Höchstens so viele Sekunden Abstand:",SPAN_USE="Übernehmen",SPAN_COUNT="%s: %d Zeitspannen",SPAN_MISSING="Bitte die Angaben vervollständigen.",SPAN_MAKE="Zeitspannen bilden …",SPAN_NAME_NEXT="%s bis zum nächsten",SPAN_NAME_PAIR="%s von %s bis %s",SPAN_NAME_GAP="%s (Abstand ≤ %d s)",CREATE_UNIQUE="Paare: %s",CREATE_UNIQUE_OFF="alle Treffer",CALC_SPAN="Nur Einträge innerhalb von:",CALC_SPAN_OFF="– (alle Einträge)",CALC_SET_OWN="Eigene Zeitspannen (alle)",CALC_SET_CAT="Eigene Zeitspannen: %s",CALC_SET_COMBAT="Kämpfe",CALC_SET_ACTIVE="Aktive Spielzeit",CALC_AND="und in",CALC_OR="oder in",CALC_MINUS="abzüglich (z. B. Kämpfe, Pausen):",CALC_R_MIN="Letzte %s Minuten",CALC_R_HOURS="Letzte %s Stunden",CALC_R_DAYS="Letzte %s Tage",CALC_RANGE_CARD="wie die Komponente",CALC_SHIFT="Zeiträume davor:",CALC_DONE="Fertig",CALC_BAD="So nicht berechenbar: %s",CALC_OK="Passt.",
         RANGE_YESTERDAY="Gestern",RANGE_CALWEEK="Diese Woche",RANGE_LASTWEEK="Letzte Woche",RANGE_MONTH="Dieser Monat",RANGE_LASTMONTH="Letzter Monat",RANGE_30="30 Tage",CREATE_JOIN_ADD="Quelle hinzufügen",
@@ -97,10 +97,10 @@ local TEXT={
         ORIGIN_builtin="eingebaut",ORIGIN_own="eigene",ORIGIN_import="importiert",
         V_METRIC="Kennzahl",V_LIST="Liste",V_BAR="Balken",V_LINE="Linie",V_TABLE="Tabelle",V_TIMELINE="Zeitleiste",V_MAP="Karte",V_MODEL="3D-Figur",STEP_1="Daten",STEP_2="Filter",STEP_3="Rechnen",STEP_4="Sortieren",STEP_5="Bedienung",
         STEP_HINT_1="Worum geht es? Wähle die Daten und verbinde bei Bedarf weitere.",STEP_HINT_2="Was soll zählen? Ohne Filter zählt alles.",STEP_HINT_3="Was wird ausgerechnet und wofür je eine Zeile?",STEP_HINT_4="Was steht oben und wie viele Zeilen?",STEP_HINT_5="Knöpfe und Felder, die Filter und Zeiträume steuern.",
-        STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
+        STEP_JOIN="Weitere Daten",STEP_READY="Fertige Werte",TIP_STEP_READY="Häufig gebrauchte Werte mit passender Rechnung und passendem Filter. Alles lässt sich danach ändern.",STEP_SORT="Reihenfolge",STEP_LIMIT="Höchstens Zeilen",SORT_auto="Automatisch",SORT_value="Größter Wert zuerst",SORT_asc="Kleinster Wert zuerst",SORT_key="Nach Zeit oder Name",SORT_newest="Neueste zuerst",STEP_NO_ORDER="Diese Darstellung hat keine Zeilen zum Sortieren.",
         STEP_CONTROL_NEW="Neues Bedienelement",STEP_PANEL="Bedienfeld",STEP_CONTROLS="In diesem Workspace vorhanden. Du findest sie beim Filterwert, beim Zeitraum und bei der Bewertung unter „Steuerwert“:",STEP_NO_CONTROLS="Noch keines vorhanden. Ein neues Bedienelement wird als eigene Karte in den Workspace gelegt. Danach kannst du es beim Filterwert, beim Zeitraum und bei der Bewertung auswählen.",
         CREATE_CONTROL="Steuerwert: %s",CREATE_ME="mein Charakter",RANGE_SINCE="seit „%s“",RANGE_CONTROL="Zeitraum aus „%s“",RANGE_BY_run="Folgt: %s",RANGE_BY_last="Gewählter Zeitraum: %s",RANGE_BY_since="Seit Knopfdruck: %s",RANGE_BY_minutes="Letzte Minuten aus: %s",RANGE_BY_hours="Letzte Stunden aus: %s",RANGE_BY_days="Letzte Tage aus: %s",
-        IMP_READY="bereit",IMP_LINKED="Der Knopf „%s“ war mit nichts verbunden. Er setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_IDLE="Der Knopf „%s“ steuert noch nichts. Anzeige bearbeiten, Rechtsklick auf den Knopf › „Zahlen hier ab Klick neu zählen“.",
+        IMP_READY="bereit",IMP_LEFT="Weggelassen, weil OmniView es hier nicht kennt: %s",IMP_LINKED="Der Knopf „%s“ war mit nichts verbunden. Er setzt jetzt die Zahlen dieser Anzeige zurück.",CTRL_IDLE="Der Knopf „%s“ steuert noch nichts. Anzeige bearbeiten, Rechtsklick auf den Knopf › „Zahlen hier ab Klick neu zählen“.",
         MODEL_AUTO="Automatisch",MODEL_TARGET="Aktuelles Ziel",MODEL_LAST_TARGET="Letztes Ziel behalten",MODEL_SHOW_CONTROLS="Drehen und Zoomen einblenden",MODEL_HIDE_CONTROLS="Drehen und Zoomen ausblenden",MODEL_ROTATE_LEFT="Nach links drehen",MODEL_ROTATE_RIGHT="Nach rechts drehen",MODEL_ZOOM_IN="Heranzoomen",MODEL_ZOOM_OUT="Herauszoomen",MODEL_UNKNOWN_RACE="Volk der dargestellten Figur unbekannt",MODEL_UNKNOWN="Unbekannter Spieler",MODEL_PICK="Spieler wählen",MODEL_PICK_TIP="Wähle die Quelle des Modells oder einen aufgezeichneten Spieler.",MODEL_NONE="3D-Figuren sind in diesem Client nicht verfügbar.",
         MODEL_GROUP="Gruppe",MODEL_GROUP_WITH_SELF="Eigene Figur mit anzeigen",MODEL_GROUP_WITHOUT_SELF="Eigene Figur ausblenden",MODEL_NO_GROUP="Du bist in keiner Gruppe.",MODEL_NO_KILL="Noch keinen Spieler besiegt.",HUD_WHEN="Wann anzeigen …",HUD_WHEN_ROW="Wann …",HUD_WHEN_STATE="erscheint: %s",
         MODEL_NO_TARGET="Wähle einen Spieler in deiner Nähe an. OmniView inspiziert ihn außerhalb des Kampfes.",MODEL_EMPTY="Noch keine inspizierten Spieler aufgezeichnet.",MODEL_NOW="jetzt",
@@ -196,7 +196,7 @@ local TEXT={
         C_JOIN_LIMIT="Too many records for this join.",
         CREATE_JOINS="Joins (%d)",CREATE_JOIN_TIME="Link by time",CREATE_JOIN_KIND="Kind of time link",CREATE_WITHIN="Window: %s",CREATE_WITHIN_ANY="any distance",JOIN_T_DURING="lies in this time span",JOIN_T_OVERLAP="overlaps",JOIN_T_BEFORE="before (window)",JOIN_T_AFTER="after (window)",JOIN_T_ASOF="last record before",CREATE_MORE="More …",TIP_CREATE_MORE="More calculations: percentile, gap or change to the previous record, calculate per group first, more groups, value classes and an own period for this value.",
         CALC_TITLE="More calculation · value %d",CALC_P="Percentile (1–99):",CALC_BASE="Calculated over:",CALC_EACH="every record",CALC_GAP="gap to previous (s)",CALC_DIFF="change to previous",
-        CALC_OF="Calculate per group first, then over that:",COUNT_DAYS="%d d %d h",DATE_TIME="%d %b %H:%M",CALC_CLOCK_off="Clock: off",CALC_CLOCK_left="Time left (keeps running)",CALC_CLOCK_until="Time until then",CALC_CLOCK_since="Time since then",CALC_OF_OFF="off",CALC_OF_GROUP="per %s",CALC_GROUPS="More groups (table, bars …):",CALC_NONE="none",
+        CALC_OF="Calculate per group first, then over that:",COUNT_DAYS="%d d %d h",DATE_DAY="%d %b %Y",DATE_TIME="%d %b %H:%M",CALC_CLOCK_off="Clock: off",CALC_CLOCK_left="Time left (keeps running)",CALC_CLOCK_until="Time until then",CALC_CLOCK_since="Time since then",CALC_OF_OFF="off",CALC_OF_GROUP="per %s",CALC_GROUPS="More groups (table, bars …):",CALC_NONE="none",
         TIP_CALC_UNKNOWN="Keep records with a missing group value in a separate row, for example loot with no known boss.",CALC_UNKNOWN_LABEL="Unknown",CALC_UNKNOWN_ON="Include unknown group",CALC_UNKNOWN_OFF="Hide unknown group",CALC_CLASS="Value classes for group:",CALC_CLASS_HINT="Step (100) or limits (0,100,1000)",CALC_CLASS_SET="Set",CALC_CLASS_OFF="Remove",CALC_CLASS_BAD="Please enter a number or rising limits separated by commas.",CALC_CLASS_FIELD="Value classes only work for a group by a number field (e.g. amount, level).",
         CALC_RANGE="Period of this value only:",SPAN_TITLE="Form time spans",SPAN_HINT="Turns records of a source into time spans, e.g. equipment states, group membership or sightings. A span ends with its session at the latest.",SPAN_SOURCE="From source:",SPAN_BY_LABEL="Separately per:",SPAN_BY_NONE="– (all together)",SPAN_BY="per %s",SPAN_R_NEXT="until the next",SPAN_R_PAIR="from value to value",SPAN_R_GAP="with small gaps",SPAN_FIELD="Field …",SPAN_ON="Start at …",SPAN_OFF="End at …",SPAN_GAP="At most this many seconds apart:",SPAN_USE="Use",SPAN_COUNT="%s: %d time spans",SPAN_MISSING="Please complete the details.",SPAN_MAKE="Form time spans …",SPAN_NAME_NEXT="%s until the next",SPAN_NAME_PAIR="%s from %s to %s",SPAN_NAME_GAP="%s (gap ≤ %d s)",CREATE_UNIQUE="Pairs: %s",CREATE_UNIQUE_OFF="all matches",CALC_SPAN="Only records inside:",CALC_SPAN_OFF="– (all records)",CALC_SET_OWN="Own time spans (all)",CALC_SET_CAT="Own time spans: %s",CALC_SET_COMBAT="Fights",CALC_SET_ACTIVE="Active play time",CALC_AND="and in",CALC_OR="or in",CALC_MINUS="minus (e.g. fights, breaks):",CALC_R_MIN="Last %s minutes",CALC_R_HOURS="Last %s hours",CALC_R_DAYS="Last %s days",CALC_RANGE_CARD="like the component",CALC_SHIFT="Periods before:",CALC_DONE="Done",CALC_BAD="Cannot be calculated like this: %s",CALC_OK="Fits.",
         RANGE_YESTERDAY="Yesterday",RANGE_CALWEEK="This week",RANGE_LASTWEEK="Last week",RANGE_MONTH="This month",RANGE_LASTMONTH="Last month",RANGE_30="30 days",CREATE_JOIN_ADD="Add source",
@@ -262,10 +262,10 @@ local TEXT={
         ORIGIN_builtin="built-in",ORIGIN_own="own",ORIGIN_import="imported",
         V_METRIC="Figure",V_LIST="List",V_BAR="Bars",V_LINE="Line",V_TABLE="Table",V_TIMELINE="Timeline",V_MAP="Map",V_MODEL="3D figure",STEP_1="Data",STEP_2="Filter",STEP_3="Calculate",STEP_4="Order",STEP_5="Controls",
         STEP_HINT_1="What is it about? Choose the data and link more if needed.",STEP_HINT_2="What should count? Without a filter everything counts.",STEP_HINT_3="What is calculated, and one row for each what?",STEP_HINT_4="What comes first and how many rows?",STEP_HINT_5="Buttons and fields that steer filters and periods.",
-        STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",STEP_NO_ORDER="This display has no rows to sort.",
+        STEP_JOIN="More data",STEP_READY="Ready values",TIP_STEP_READY="Often used values with the fitting calculation and filter. Everything can be changed afterwards.",STEP_SORT="Order",STEP_LIMIT="Rows at most",SORT_auto="Automatic",SORT_value="Largest value first",SORT_asc="Lowest value first",SORT_key="By time or name",SORT_newest="Newest first",STEP_NO_ORDER="This display has no rows to sort.",
         STEP_CONTROL_NEW="New control",STEP_PANEL="Controls",STEP_CONTROLS="Available in this workspace. You find them as \"Control\" when choosing a filter value, the period or the valuation:",STEP_NO_CONTROLS="None yet. A new control is placed in the workspace as its own card. Afterwards you can choose it for a filter value, the period and the valuation.",
         CREATE_CONTROL="Control: %s",CREATE_ME="my character",RANGE_SINCE="since \"%s\"",RANGE_CONTROL="Period from \"%s\"",RANGE_BY_run="Follows: %s",RANGE_BY_last="Chosen period: %s",RANGE_BY_since="Since click: %s",RANGE_BY_minutes="Last minutes from: %s",RANGE_BY_hours="Last hours from: %s",RANGE_BY_days="Last days from: %s",
-        IMP_READY="ready",IMP_LINKED="The button \"%s\" was not connected to anything. It now resets the numbers of this display.",CTRL_IDLE="The button \"%s\" does not control anything yet. Edit the display, right click on the button › \"Count numbers here from the click\".",
+        IMP_READY="ready",IMP_LEFT="Left out, because OmniView does not know it here: %s",IMP_LINKED="The button \"%s\" was not connected to anything. It now resets the numbers of this display.",CTRL_IDLE="The button \"%s\" does not control anything yet. Edit the display, right click on the button › \"Count numbers here from the click\".",
         MODEL_AUTO="Automatic",MODEL_TARGET="Current target",MODEL_LAST_TARGET="Keep last target",MODEL_SHOW_CONTROLS="Show rotation and zoom controls",MODEL_HIDE_CONTROLS="Hide rotation and zoom controls",MODEL_ROTATE_LEFT="Rotate left",MODEL_ROTATE_RIGHT="Rotate right",MODEL_ZOOM_IN="Zoom in",MODEL_ZOOM_OUT="Zoom out",MODEL_UNKNOWN_RACE="Displayed figure's race unknown",MODEL_UNKNOWN="Unknown player",MODEL_PICK="Choose a player",MODEL_PICK_TIP="Choose the model source or a recorded player.",MODEL_NONE="3D figures are not available in this client.",
         MODEL_GROUP="Group",MODEL_GROUP_WITH_SELF="Show own figure too",MODEL_GROUP_WITHOUT_SELF="Hide own figure",MODEL_NO_GROUP="You are not in a group.",MODEL_NO_KILL="No player defeated yet.",HUD_WHEN="When to show …",HUD_WHEN_ROW="When …",HUD_WHEN_STATE="appears: %s",
         MODEL_NO_TARGET="Target a player near you. OmniView inspects them out of combat.",MODEL_EMPTY="No inspected players recorded yet.",MODEL_NOW="now",
@@ -374,6 +374,7 @@ local FORMAT={
         return string.format("%d:%02d min",m,v%60)
     end,
     time=function(v) return type(v)=="number" and v>0 and v<2^40 and date("%H:%M",v) or "–" end,
+    date=function(v) return type(v)=="number" and v>0 and v<2^40 and date(T("DATE_DAY"),v) or "–" end,
     datetime=function(v) return type(v)=="number" and v>0 and v<2^40 and date(T("DATE_TIME"),v) or "–" end,
     number=function(v) return v and L.number(math.floor(v*100+0.5)/100) or "–" end,
     xp=function(v) return v and L.number(v).." "..T("XP_UNIT") or "–" end,
@@ -512,7 +513,7 @@ function S.RangeLabel(id)
         if type(id.since)=="string" then return T("RANGE_SINCE",id.since) end
         if type(id.run)=="string" then return T("RANGE_CONTROL",id.run) end
         if type(id.last)=="table" then return T("RANGE_CONTROL",tostring(id.last.var)) end
-        for _,k in ipairs({"minutes","hours","days"}) do if type(id[k])=="table" then return T("RANGE_CONTROL",tostring(id[k].var)) end end
+        for _,k in ipairs({"shift","minutes","hours","days"}) do if type(id[k])=="table" then return T("RANGE_CONTROL",tostring(id[k].var)) end end
         -- R4-07: fixed periods of a component (hours, days, session …)
         if type(id.minutes)=="number" then return T("RANGE_MINUTES",id.minutes) end
         if type(id.hours)=="number" then return id.hours==1 and T("RANGE_HOUR") or T("RANGE_HOURS",id.hours) end
@@ -570,8 +571,10 @@ end
 local function workspaceActor(ws,item,def)
     local journal=ns.ReloadedJournal
     local scope=item.scope or def.scope
+    if type(scope)=="table" then scope=ns.WorkspaceControls.scope(ns.WorkspaceControls.get(ws,scope.var,def)) end
     if not scope and type(ws.scopeActor)=="number" then return ns.WorkspaceProvider.character(ws.scopeActor),true end
-    if (scope or ws.scope)=="character" then return journal and journal.actor,true end
+    -- third result (R4-315): only the default of the workspace, nobody chose this character for the element
+    if (scope or ws.scope)=="character" then return journal and journal.actor,true,not scope end
     return nil,false
 end
 
@@ -638,9 +641,9 @@ function S.evaluateItem(item,ws,definition,previous)
     def=ns.WorkspaceControls.resolve(def,ws)
     local range=Spec.itemRange(item) or def.range or rangeOf(ws)
     local J=ns.ReloadedJournal
-    local actor=workspaceActor(ws,item,def)
+    local actor,_,loose=workspaceActor(ws,item,def)
     local scope=S.filterScope(ws,item,def)
-    if actor then scope=scope or {}; scope.actor=actor end
+    if actor then scope=scope or {}; scope.actor,scope.loose=actor,loose or nil end
     if def.canvas then scope=ns.WorkspaceCanvas.priceScope(def.canvas,item,scope) end
     local values,historyMissing={}
     for i,part in ipairs(def.parts and def.parts.values or {}) do
@@ -671,7 +674,8 @@ function S.evaluateItem(item,ws,definition,previous)
         local maps,c={},{}
         local here,liveMap
         if def.mapLayers or def.mapViews then
-            maps,c=ns.WorkspaceMapLayers.evaluate(ns.WorkspaceMapViews.layers(def,item),range,scope,item and item.mapOff,ns.WorkspaceMapDeck.wants(item))
+            maps,c=ns.WorkspaceMapLayers.evaluate(ns.WorkspaceMapViews.layers(def,item),range,scope,
+                ns.WorkspaceMapLayers.offNow(ns.WorkspaceMapViews.layers(def,item),item and item.mapOff,{defs=def.defs,range=range,scope=scope,workspace=ns.WorkspaceControls.owner(ws),def=def}),ns.WorkspaceMapDeck.wants(item))
         elseif def.liveMap then
             -- R4-30 (13.12.2026): a cut shows the trail of its own map, wherever the player is now
             here=ns.WorkspaceMapView.playerMap()
@@ -2667,7 +2671,7 @@ function S.AdaptCard(card,w,h,previewItem)
     if ns.WorkspaceParts and rawget(card,"box") then drawn(card,adaptCard,w,h,previewItem) end
 end
 
-local SELECT_SKIP={day=true,hour=true,minute=true,weekday=true,session=true}
+local SELECT_SKIP={day=true,week=true,month=true,hour=true,minute=true,weekday=true,session=true,dayhour=true}
 local fillCardBody
 -- Paket 6 (E23, E24, U08): after the values, the rules (colours, transparency, symbol, caption) and the
 -- visibility condition. In the HUD a hidden component disappears; on a workspace it stays faint so it can be edited.
@@ -2707,9 +2711,9 @@ function S.ruleContext(item,ws,def,needsSelf)
         local r=S.evaluateItem(item,ws,def)
         return {self=selfValue(r,{}),range=r.range,scope=r.scope}
     end
-    local actor=workspaceActor(ws,item,def)
+    local actor,_,loose=workspaceActor(ws,item,def)
     local scope=S.filterScope(ws,item,def)
-    if actor then scope=scope or {}; scope.actor=actor end
+    if actor then scope=scope or {}; scope.actor,scope.loose=actor,loose or nil end
     return {range=ns.WorkspaceSpec.itemRange(item) or def.range or rangeOf(ws),scope=scope}
 end
 local function applyConditions(card,ws,r)
@@ -2771,6 +2775,11 @@ local function applyConditions(card,ws,r)
         if hidden or (type(ws)=="table" and ws.hidden) then card:Hide() else card:Show() end
     elseif hidden then alpha=math.min(alpha,0.25) end
     card:SetAlpha(alpha)
+    -- R4-296: a warning that blinks: a pulsing frame in the colour of the warning
+    if style.blink or rawget(card,"pulse") then
+        local hex=style.border or style.background or "#e0453a"
+        ns.Theme.SetPulse(card,style.blink and not hidden or false,{tonumber(hex:sub(2,3),16)/255,tonumber(hex:sub(4,5),16)/255,tonumber(hex:sub(6,7),16)/255})
+    end
     local icon=rawget(card,"ruleIcon")
     if style.icon then
         if not icon then
@@ -2964,7 +2973,7 @@ function fillCardBody(card,ws)
         local keep=ns.WorkspaceCanvas.band(r.def.canvas)
         local full=rawget(card,"canvasFullHeight")
         if keep and full then S.FoldSize(card,card.item,keep,rawget(card,"canvasFullWidth") or card:GetWidth(),full) end
-        card.canvasView:draw(r.def.canvas,{item=card.item,range=r.range,scope=r.scope,defs=r.def.defs,format=function(unit,value) return format(unit,value,style) end,
+        card.canvasView:draw(r.def.canvas,{item=card.item,paper=ruleStyles[card.item],range=r.range,scope=r.scope,defs=r.def.defs,format=function(unit,value) return format(unit,value,style) end,
             editText=interactive and function(index,anchor,row) S.EditPieceInline(card,index,anchor,row) end or nil,
             pieceMenu=interactive and function(index,anchor,row) S.OpenTextMenu(card,index,anchor,row) end or nil,
             locked=rawget(card,"projection") and ws.locked==true,
@@ -4106,7 +4115,7 @@ function S.AddFilter(field,op,raw)
         raw=raw:gsub("^%s+",""):gsub("%s+$","")
         value=filterValue(raw,kind,(op or "eq")=="eq" or op=="ne" and true or nil)
         if type(value)=="string" and (kind=="int" or kind=="number") and not ns.WorkspaceProvider.nameUnit(field) then value=nil end
-        if raw=="" or raw:find("%c") or raw:find("|",1,true) then value=nil end
+        if raw=="" or raw:find("[\1-\31]") or raw:find("|",1,true) then value=nil end
     elseif type(raw)=="number" or type(raw)=="boolean" then value=raw end
     local allowed=false
     for _,o in ipairs(opsFor(kind)) do if o==(op or "eq") then allowed=true end end
@@ -5147,7 +5156,7 @@ function S.SourceTree(entries)
 end
 local OPERATORS={{"add","+"},{"sub","−"},{"mul","×"},{"div","÷"}}
 local FILTER_OPS={{"eq","="},{"ne","≠"},{"lt","<"},{"le","≤"},{"gt",">"},{"ge","≥"},{"contains","enthält / contains"},{"in","einer von / one of"}}
-local TIME_GROUPS={"day","hour","minute","weekday","session"}
+local TIME_GROUPS={"day","week","month","hour","minute","weekday","dayhour","session"}
 -- sources for menus: derived spans are offered by "Form time spans", not in the long lists
 local function plainSources()
     local out={}
@@ -5389,7 +5398,7 @@ local CALC_RANGES={{false,"CALC_RANGE_CARD"},{{last="session"},"RANGE_SESSION"},
     {{last="yesterday"},"RANGE_YESTERDAY"},{{last="week"},"RANGE_CALWEEK"},{{last="lastweek"},"RANGE_LASTWEEK"},
     {{last="month"},"RANGE_MONTH"},{{last="lastmonth"},"RANGE_LASTMONTH"},{{last="reset"},"RANGE_RESET"},{{last="weekreset"},"RANGE_WEEKRESET"},{{minutes=60},"CALC_R_MIN",unit="minutes"},
     {{hours=24},"CALC_R_HOURS",unit="hours"},{{days=7},"CALC_R_DAYS",unit="days"},{{last="all"},"RANGE_ALL"}}
-local TIME_KEYS={"day","hour","minute","weekday","session"}
+local TIME_KEYS={"day","week","month","hour","minute","weekday","dayhour","session"}
 -- "100" → {step=100}; "0,100,1000" → {bins={0,100,1000}}; nil when it is no rising list of numbers
 function S.ParseClasses(text)
     text=tostring(text or ""):gsub("%s","")
@@ -6490,7 +6499,7 @@ function S.OpenComponentBuilder(mode)
             if rawget(b,"filterPicked")~=nil and (not free or raw==rawget(b,"filterPickedText")) then value=b.filterPicked; raw=tostring(value)
             elseif free then value=filterValue(raw,field[1],(b.filterOp=="eq" or b.filterOp=="ne" or b.filterOp=="contains") and Provider.nameUnit(b.filterField,t.source)) end
             if value==nil and not free then b.message:SetText(T("CREATE_FILTER_PICK")); return end
-            if value==nil or raw=="" or raw:find("%c") or raw:find("|",1,true) then
+            if value==nil or raw=="" or raw:find("[\1-\31]") or raw:find("|",1,true) then
                 b.message:SetText(T("CREATE_FILTER_BAD")); return
             end
             t.filters[#t.filters+1]={b.filterField,b.filterOp,value}
@@ -6735,7 +6744,7 @@ function S.OpenComponentBuilder(mode)
         label(step[4],"STEP_SORT",0,0)
         b.sortPick=dropdown(step[4],0,-15,196,function()
             local entries={}
-            for _,how in ipairs({false,"value","asc","key"}) do
+            for _,how in ipairs({false,"value","asc","key","newest"}) do
                 entries[#entries+1]={T("SORT_"..tostring(how or "auto")),function() b.sort=how; b:update() end}
             end
             return entries
@@ -7407,6 +7416,11 @@ local function errorText(e)
     return text
 end
 S.errorText=errorText
+-- R4-293: looks the import did not know; the element works without them
+function S.leftOut(list)
+    if not list or #list==0 then return "" end
+    return "\n"..T("IMP_LEFT",table.concat(list,", ",1,math.min(#list,8))..(#list>8 and " …" or ""))
+end
 function S.CheckImport(text)
     local Spec,Q=ns.WorkspaceSpec,ns.WorkspaceQuery
     local result,errs=Spec.parse(text)
@@ -7461,7 +7475,7 @@ function S.CheckImport(text)
         -- R4-41: what the AI actually built, literally, so a nonsensical component shows before it is saved
         if #result.components<=2 then lines[#lines+1]="   "..T("CREATE_SENTENCE",Spec.sentence(def,lang())) end
     end
-    return result,table.concat(lines,"\n")
+    return result,table.concat(lines,"\n")..S.leftOut(result.left)
 end
 function S.SaveImport(result,target)
     local Spec=ns.WorkspaceSpec

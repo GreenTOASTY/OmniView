@@ -377,7 +377,7 @@ local function noteText(v)
     if type(v)~="string" then return nil end
     v=v:gsub("\r\n","\n"):gsub("^%s+",""):gsub("%s+$","")
     -- multi-line text is allowed; no escape codes and no other control characters
-    if v=="" or #v>L.MAX_NOTE_TEXT or v:find("|",1,true) or v:gsub("\n",""):find("%c") then return nil end
+    if v=="" or #v>L.MAX_NOTE_TEXT or v:find("|",1,true) or v:gsub("\n",""):find("[\1-\31]") then return nil end
     return v
 end
 L.noteText=noteText

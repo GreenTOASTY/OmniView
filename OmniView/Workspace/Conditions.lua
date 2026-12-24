@@ -21,8 +21,8 @@ ns.WorkspaceConditions = Cn
 
 local function call(fn, ...)
     if type(fn) ~= "function" then return nil end
-    local ok, a, b, c = pcall(fn, ...)
-    if ok then return a, b, c end
+    local ok, a, b, c, d = pcall(fn, ...)
+    if ok then return a, b, c, d end
 end
 local function shown(name)
     local f = _G[name]
@@ -146,6 +146,16 @@ Cn.GAME = {
         local v = open((select(3, call(UnitDetailedThreatSituation, "player", "target"))))
         return type(v) == "number" and v or nil
     end, "percent"},
+    -- R4-290: pictures per second and the delay to the game server
+    fps = {function()
+        local v = open(call(GetFramerate))
+        return type(v) == "number" and math.floor(v + 0.5) or nil
+    end, "count"},
+    ping = {function()
+        local home, world = select(3, call(GetNetStats))
+        home, world = open(home), open(world)
+        return type(world) == "number" and world > 0 and world or type(home) == "number" and home or nil
+    end, "count"},
     dailyReset = {function()
         local v = open(call(C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset))
         return type(v) == "number" and v or nil
@@ -172,12 +182,13 @@ Cn.GAME = {
     end) end, "count"},
 }
 Cn.GAME_ORDER = {"healthPct", "powerPct", "targetHealthPct", "level", "money", "freeBagSlots",
-    "petHealthPct", "petPowerPct", "petHappiness", "speedPct", "threatPct", "dailyReset", "weeklyReset",
+    "petHealthPct", "petPowerPct", "petHappiness", "speedPct", "threatPct", "fps", "ping", "dailyReset", "weeklyReset",
     "groupSize", "groupLowestHealthPct", "groupLowestManaPct", "groupDead", "groupOffline"}
 Cn.GAME_LABELS = {healthPct = {"Leben (%)", "Health (%)"}, powerPct = {"Ressource (%)", "Power (%)"}, targetHealthPct = {"Zielleben (%)", "Target health (%)"},
     level = {"Stufe", "Level"}, money = {"Geld (Kupfer)", "Money (copper)"}, freeBagSlots = {"Freie Plätze", "Free slots"},
     petHealthPct = {"Leben des Begleiters (%)", "Pet health (%)"}, petPowerPct = {"Ressource des Begleiters (%)", "Pet power (%)"},
     petHappiness = {"Zufriedenheit des Begleiters (1–3)", "Pet happiness (1–3)"}, speedPct = {"Tempo (%)", "Speed (%)"}, threatPct = {"Eigene Bedrohung (%)", "Own threat (%)"},
+    fps = {"Bilder pro Sekunde (FPS)", "Frames per second (FPS)"}, ping = {"Ping (Millisekunden)", "Ping (milliseconds)"},
     dailyReset = {"Zeit bis zum Tageswechsel des Servers", "Time to the daily reset"}, weeklyReset = {"Zeit bis zum Wochenwechsel des Servers", "Time to the weekly reset"},
     groupSize = {"Gruppengröße", "Group size"}, groupLowestHealthPct = {"Niedrigstes Leben (%)", "Lowest health (%)"},
     groupLowestManaPct = {"Niedrigstes Mana (%)", "Lowest mana (%)"}, groupDead = {"Tote der Gruppe", "Group: dead"},
@@ -237,7 +248,7 @@ function Cn.binding(b,def)
     if b.send or b.page then
         local group=type(def.query)=="table" and def.query.group
         if type(group)~="string" or ns.WorkspaceQuery.linkField(group) or
-            ({day=true,hour=true,minute=true,weekday=true,session=true})[group] then return nil,"group" end
+            ({day=true,week=true,month=true,hour=true,minute=true,weekday=true,session=true,dayhour=true})[group] then return nil,"group" end
     end
     if b.listen and not Cn.fields(def)[b.field] then return nil,"field" end
     return true
@@ -286,12 +297,13 @@ function Cn.check(c, defs, depth)
         return true
     end
     if c.event ~= nil then
-        local ok, why = only("event", "over", "seconds")
+        local ok, why = only("event", "over", "quality", "seconds")
         if not ok then return nil, why end
         local Tr = ns.WorkspaceTriggers
         if not Tr.KNOWN[c.event] then return nil, "condition event " .. tostring(c.event) end
         if c.seconds ~= nil and not (isNumber(c.seconds) and c.seconds >= 1 and c.seconds <= Tr.MAX_SECONDS) then return nil, "condition seconds" end
         if c.over ~= nil and not (c.event == "loot" and isNumber(c.over) and c.over >= 0) then return nil, "condition over" end
+        if c.quality ~= nil and not (c.event == "loot" and isNumber(c.quality) and c.quality >= 0 and c.quality <= 5 and c.quality % 1 == 0) then return nil, "condition quality 0-5" end
         return true
     end
     if c.target ~= nil then
@@ -303,7 +315,7 @@ function Cn.check(c, defs, depth)
     if c.timer ~= nil then
         local ok, why = only("timer")
         if not ok then return nil, why end
-        if c.timer ~= true and not (type(c.timer) == "string" and c.timer:find("^[a-z0-9][a-z0-9_%-]*$") and #c.timer <= 40) then
+        if c.timer ~= true and not (type(c.timer) == "string" and c.timer:find("^[%a%d_][%w_%-]*$") and #c.timer <= 40) then
             return nil, "condition timer"
         end
         return true
@@ -389,6 +401,10 @@ function Cn.eval(c, ctx)
         if not I then return false end
         if c.timer == true then return I.anyRunning() end
         local cur = I.current(c.timer)
+        -- R4-290: also the name of a stopwatch on a surface
+        local K = ns.WorkspaceControls
+        local p = not cur and K and K.find(ctx and ctx.workspace, c.timer, ctx and ctx.def)
+        if p and p.control == "stopwatch" then cur = K.watchRun(p) end
         return cur ~= nil and cur.state == "running"
     end
     if c.value ~= nil then
@@ -432,13 +448,15 @@ Cn.WHEN_LABELS = {
     ["boss-kill"] = {"Boss besiegt", "boss defeated"}, ["level-up"] = {"Stufenaufstieg", "level up"},
     ["quest-done"] = {"Quest abgegeben", "quest turned in"}, death = {"eigener Tod", "own death"},
 }
+-- R4-295: the names of the game's rarities
+Cn.RARITY = {{"Schlecht", "Poor"}, {"Gewöhnlich", "Common"}, {"Selten", "Uncommon"}, {"Rar", "Rare"}, {"Episch", "Epic"}, {"Legendär", "Legendary"}}
 function Cn.build(w)
     local states, events = {}, {}
     for _, id in ipairs(Cn.WHEN_STATES) do
         if w.states[id] then states[#states + 1] = id == "nocombat" and {state = "combat", is = false} or {state = id} end
     end
     for _, id in ipairs(ns.WorkspaceTriggers.EVENTS) do
-        if w.events[id] then events[#events + 1] = {event = id, seconds = w.seconds, over = id == "loot" and (w.over or 0) or nil} end
+        if w.events[id] then events[#events + 1] = {event = id, seconds = w.seconds, over = id == "loot" and (w.over or 0) or nil, quality = id == "loot" and w.quality or nil} end
     end
     local every = w.all and #states > 0
     if every and #events > 1 then states[#states + 1] = {any = events}
@@ -463,7 +481,7 @@ function Cn.simple(c)
         if not x.event or (not first and w.seconds ~= x.seconds) then return false end
         first, w.seconds = false, x.seconds
         w.events[x.event] = true
-        if x.event == "loot" then w.over = x.over or 0 end
+        if x.event == "loot" then w.over, w.quality = x.over or 0, x.quality end
         return true
     end
     if c.all then
@@ -495,6 +513,7 @@ function Cn.describe(c, lang, money)
         elseif w.events[id] then
             local text = Cn.WHEN_LABELS[id][i]
             if id == "loot" and (w.over or 0) > 0 and money then text = text .. ({" ab ", " from "})[i] .. money(w.over) end
+            if id == "loot" and w.quality then text = text .. ({", mindestens ", ", at least "})[i] .. Cn.RARITY[w.quality + 1][i] end
             events[#events + 1] = text
         end
     end
@@ -588,6 +607,9 @@ function Cn.checkRules(rules, defs)
             elseif k == "hide" then
                 if v ~= true then return nil, "rule style hide" end
                 clean.hide = true
+            elseif k == "blink" then
+                if type(v) ~= "boolean" then return nil, "rule style blink" end
+                clean.blink = v or nil
             elseif k == "icon" then
                 local L = ns.WorkspaceLayout
                 local known = false
@@ -598,7 +620,7 @@ function Cn.checkRules(rules, defs)
                 if not Cn.SOUNDS[v] then return nil, "rule style sound: warning/alarm/ping" end
                 clean.sound = v
             elseif k == "caption" then
-                if type(v) ~= "string" or #v > Cn.MAX_CAPTION or v:find("[%c|]") then return nil, "rule style caption" end
+                if type(v) ~= "string" or #v > Cn.MAX_CAPTION or v:find("[\1-\31|]") then return nil, "rule style caption" end
                 clean.caption = v
             else
                 return nil, "rule style " .. tostring(k)

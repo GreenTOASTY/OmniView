@@ -154,7 +154,7 @@ function H.inspect(text)
     local Js,Spec,Layout=ns.WorkspaceJson,ns.WorkspaceSpec,ns.WorkspaceLayout
     local v=Js.decode(text)
     if type(v)~="table" then return nil,{{code="json"}} end
-    Spec.mend(v)
+    Spec.ready(v)
     if Layout and Layout.FORMATS[v.omniview] then
         local ws,components=Layout.validate(v)
         if not ws then return nil,components end

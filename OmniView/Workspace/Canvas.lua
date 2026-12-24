@@ -25,13 +25,13 @@ local _,ns=...
 -- item.canvasState[piece index] = {rows={[row]=state}} or {keys={[key]={check=bool, toggle=n}}}.
 -- R4-64 (owner 14.12.2026): "1 or 10 tasks, 1 or 100 columns, 1 or 1000 entries". What does not fit the box
 -- scrolls (WorkspaceChrome.scroll)
-local M={MAX_MAPS=2,MAX_ITEMS=48,MAX_ROWS=1000,ROWS=50,MAX_POINTS=64,MAX_TEXT=200,MAX_COLUMNS=100,MAX_CELLS=10000}
+local M={MAX_MAPS=2,ALL_MAPS=6,MAX_ITEMS=48,MAX_ROWS=1000,ROWS=50,MAX_POINTS=64,MAX_TEXT=200,MAX_COLUMNS=100,MAX_CELLS=10000}
 ns.WorkspaceCanvas=M
 
 M.SHAPES={rect=true,round=true,circle=true,line=true,path=true}
 M.BACKGROUNDS={rect=true,round=true,none=true}
 M.ALIGN={LEFT=true,CENTER=true,RIGHT=true}
-M.TIME_GROUP_NAMES="day/hour/minute/weekday/session"
+M.TIME_GROUP_NAMES="day/week/month/hour/minute/weekday/session"
 M.TIME_GROUPS={}
 for group in M.TIME_GROUP_NAMES:gmatch("%a+") do M.TIME_GROUPS[group]=true end
 -- symbol sets of a checklist, in click order
@@ -58,7 +58,7 @@ end
 local function text(v,max)
     if type(v)~="string" then return nil end
     v=v:gsub("\r\n","\n")
-    if #v>(max or M.MAX_TEXT) or v:find("|",1,true) or v:gsub("\n",""):find("%c") then return nil end
+    if #v>(max or M.MAX_TEXT) or v:find("|",1,true) or v:gsub("\n",""):find("[\1-\31]") then return nil end
     return v
 end
 
@@ -98,7 +98,7 @@ end
 
 -- R4-238: warning colours of a number: {{"op":"lt","to":5,"color":"#ff6b5e"},...}, the first that holds counts. "to" is a
 -- number, a control {"var":NAME}, with eq/ne a word, and beside one single value also a formula of the same unit.
-M.MAX_COLORS=4
+M.MAX_COLORS=8
 local COLOR_OPS={lt=true,le=true,gt=true,ge=true,eq=true,ne=true}
 function M.checkColors(list,formulas,defs)
     if not isList(list) or #list<1 or #list>M.MAX_COLORS then return nil,"colors 1-"..M.MAX_COLORS end
@@ -135,6 +135,10 @@ function M.colorOf(list,value,number)
         end
         if hit then return c.color end
     end
+end
+-- the same for a cell: a threshold that belongs to the row was worked out with it
+function M.cellColor(col,n,row,value)
+    return M.colorOf(col.colors,value,function(_,at) return row.limits and row.limits[n] and row.limits[n][at] end)
 end
 M.LOOKS={bar=true,column=true,ring=true,arc=true,cells=true}
 -- parts of a stacked bar: {{title,color,value},...}, their sum, and the unit
@@ -191,7 +195,26 @@ function M.validate(canvas,defs)
         local st,why=ns.WorkspaceControls.checkStyle(canvas.buttons)
         if st then out.buttons=st else err("canvas","buttons "..tostring(why)) end
     end
-    local figures,mapsHere=0,0
+    local figures,mapsHere,mapsAll=0,0,0
+    -- R4-310: maps that take turns (each visible for another value of one menu) count as one place
+    do
+        local menus={}
+        for _,p in ipairs(type(canvas.items)=="table" and canvas.items or {}) do
+            if type(p)=="table" and p.type=="map" then
+                local v=p.visible
+                mapsAll=mapsAll+1
+                if type(v)=="table" and type(v.variable)=="string" and v.equals~=nil and type(v.equals)~="table" then
+                    local menu=menus[v.variable] or {}
+                    menus[v.variable]=menu; menu[v.equals]=(menu[v.equals] or 0)+1
+                else mapsHere=mapsHere+1 end
+            end
+        end
+        for _,menu in pairs(menus) do
+            local most=0
+            for _,n in pairs(menu) do most=math.max(most,n) end
+            mapsHere=mapsHere+most
+        end
+    end
     local bg=canvas.background
     if bg~=nil then
         if type(bg)~="table" then err("background") else
@@ -217,9 +240,9 @@ function M.validate(canvas,defs)
         points=true,closed=true,text=true,editable=true,size=true,color=true,align=true,formula=true,unit=true,barMax=true,query=true,symbols=true,rows=true,
         columns=true,toggle=true,header=true,series=true,bars=true,axis=true,title=true,pivot=true,
         visible=true,reset=true,control=true,var=true,label=true,value=true,options=true,min=true,max=true,step=true,
-        category=true,auto=true,model=true,show=true,style=true,display=true,empty=true,sortable=true,
-        colors=true,tiles=true,tip=true,parts=true,legend=true,font=true,outline=true,even=true,fit=true,lines=true,line=true,symbol=true,item=true,spell=true,round=true,look=true,thick=true,track=true,number=true,cells=true,
-        actions=true,confirm=true,active=true,enabled=true,span=true,select=true,folded=true,onStop=true,onDrop=true,range=true,window=true,speed=true,
+        category=true,auto=true,model=true,show=true,style=true,display=true,empty=true,sortable=true,top=true,heat=true,
+        colors=true,tiles=true,lowest=true,tip=true,parts=true,legend=true,font=true,outline=true,even=true,fit=true,lines=true,line=true,symbol=true,item=true,spell=true,round=true,look=true,thick=true,track=true,number=true,cells=true,
+        actions=true,confirm=true,active=true,enabled=true,span=true,select=true,folded=true,onStop=true,onDrop=true,countdown=true,["repeat"]=true,doneColor=true,range=true,window=true,speed=true,
         mapLayers=true,mapViews=true,mapPlay=true,mapArea=true,mapTone=true,heatForm=true}
     local names={}
     for i,p in ipairs(items) do
@@ -236,6 +259,8 @@ function M.validate(canvas,defs)
             end
             if p.title~=nil and p.type~="chart" then err(where,"title") end
             if p.empty~=nil and p.type~="value" and p.type~="control" and p.type~="table" then err(where,"empty") end
+            if p.heat~=nil and p.type~="table" then err(where,"heat") end
+            if p.top~=nil and p.type~="table" then err(where,"top") end
             if p.sortable~=nil and (p.type~="table" or type(p.sortable)~="boolean") then err(where,"sortable") end
             if p.select~=nil and p.type~="table" then err(where,"select (tables)") end
             -- R4-239: a circle that stays round in every size, a table without lines, a picture of an item, a spell or a symbol
@@ -263,7 +288,11 @@ function M.validate(canvas,defs)
             if p.number~=nil then if type(p.number)~="boolean" or not (p.barMax~=nil or c.look) then err(where,"number (look)") else c.number=p.number end end
             if p.cells~=nil then c.cells=c.look=="cells" and within(p.cells,2,200) or nil; if not c.cells then err(where,"cells 2-200 (look cells)") end end
             if p.colors~=nil then
-                if p.type=="live" and ns.WorkspaceLive.GAME[p.show] then
+                if p.type=="live" and (p.show=="group" or ns.WorkspaceLive.GAME[p.show]) then
+                    local list,why=M.checkColors(p.colors,false,defs)
+                    if list then c.colors=list else err(where,why) end
+                elseif p.control=="stopwatch" and p.countdown~=nil then
+                    -- R4-279: the time left of a countdown changes its colour
                     local list,why=M.checkColors(p.colors,false,defs)
                     if list then c.colors=list else err(where,why) end
                 elseif p.type~="value" then err(where,"colors (values, live game values and table columns)")
@@ -271,6 +300,9 @@ function M.validate(canvas,defs)
                     local list,why=M.checkColors(p.colors,true,defs)
                     if list then c.colors=list else err(where,why) end
                 end
+            end
+            if p.lowest~=nil then
+                if p.type~="live" or p.show~="group" or type(p.lowest)~="boolean" then err(where,"lowest: true (live group)") else c.lowest=p.lowest or nil end
             end
             if p.tiles~=nil then
                 if p.type~="table" or p.pivot~=nil or not within(p.tiles,1,12) then err(where,"tiles 1-12 (tables without pivot)") else c.tiles=p.tiles end
@@ -400,9 +432,9 @@ function M.validate(canvas,defs)
                         c.formula=ns.WorkspaceSpec.copy(p.formula)
                     end
                 end
-                -- R4-83: the same values as columns instead of a line (one query only)
+                -- R4-83, R4-280: the same values as columns instead of a line; several series stand side by side
                 if p.bars~=nil then
-                    if type(p.bars)~="boolean" or (p.bars and p.series~=nil) then err(where,"bars") else c.bars=p.bars or nil end
+                    if type(p.bars)~="boolean" then err(where,"bars") else c.bars=p.bars or nil end
                 end
                 if p.title~=nil then if p.title=="" or text(p.title,40) then c.title=p.title=="" and "" or text(p.title,40) else err(where,"title") end end
                 if p.axis~=nil then if type(p.axis)~="boolean" then err(where,"axis") else c.axis=p.axis end end
@@ -432,8 +464,8 @@ function M.validate(canvas,defs)
                 c.model=ns.WorkspaceSpec.copy(p.model)
             elseif p.type=="map" then
                 -- R4-253: a map inside another element, with the same layers, switch menu and time line as an element of its own
-                mapsHere=mapsHere+1
-                if mapsHere>M.MAX_MAPS then err(where,"at most "..M.MAX_MAPS.." maps") end
+                if mapsHere>M.MAX_MAPS then err(where,"at most "..M.MAX_MAPS.." maps at once")
+                elseif mapsAll>M.ALL_MAPS then err(where,"at most "..M.ALL_MAPS.." maps") end
                 local ok,why
                 if (p.mapViews~=nil)==(p.mapLayers~=nil) then ok,why=false,"map needs mapLayers or mapViews"
                 elseif p.mapViews~=nil then ok,why=ns.WorkspaceMapViews.validate(p.mapViews)
@@ -501,14 +533,20 @@ function M.validate(canvas,defs)
                 if not u then err(where,"query "..tostring(why))
                 elseif p.query.group==nil then err(where,"group") end
                 c.query=ns.WorkspaceSpec.copy(p.query)
-                if type(c.query)=="table" then c.query.limit=math.min(tonumber(c.query.limit) or M.ROWS,M.MAX_ROWS) end
+                -- an order or a filter by a column needs all rows before the first ones are chosen
+                local whole=p.top~=nil
+                for _,col in ipairs(type(p.columns)=="table" and p.columns or {}) do whole=whole or type(col)=="table" and (col.sort~=nil or col.keep~=nil) end
+                if type(c.query)=="table" then c.query.limit=math.min(tonumber(c.query.limit) or whole and M.MAX_ROWS or M.ROWS,M.MAX_ROWS) end
                 if p.pivot~=nil then
                     if not u or type(p.pivot)~="string" or p.pivot==p.query.group
-                        or not Q.checkGroup(p.pivot,Q.fields(p.query)) or p.query.source=="activity"
-                        or p.query.source=="span_time" or p.toggle then err(where,"pivot")
+                        or not Q.checkGroup(p.pivot,Q.fields(p.query)) or p.toggle then err(where,"pivot")
                     else c.pivot=p.pivot end
                 end
                 c.sortable=p.sortable
+                -- R4-288: numbers as coloured boxes, the higher the stronger
+                if p.heat~=nil then c.heat=hex(p.heat); if not c.heat then err(where,"heat #rrggbb") end end
+                -- R4-284: so many rows, counted after the order and the kept rows of the columns
+                if p.top~=nil then c.top=within(p.top,1,1000); if not c.top or p.top%1~=0 then err(where,"top 1-1000") end end
                 -- R4-238: what stands there while the table has no row
                 if p.empty~=nil then
                     c.empty=text(p.empty,120)
@@ -525,7 +563,7 @@ function M.validate(canvas,defs)
                     for n,col in ipairs(p.columns) do
                         local show=type(col)=="table" and col.show
                         if not M.COLUMNS[show] then err(where,"column "..n) else
-                            local title=col.title~=nil and text(col.title,24) or nil
+                            local title=col.title~=nil and text(col.title,40) or nil
                             if col.title~=nil and not title then err(where,"column "..n.." title") end
                             local width=col.width~=nil and within(col.width,1,1000) or nil
                             if col.width~=nil and not width then err(where,"column "..n.." width") end
@@ -538,15 +576,35 @@ function M.validate(canvas,defs)
                             -- R4-238: warning colours, a bar behind the number, an explanation at the heading
                             if col.colors~=nil then
                                 local list,why=nil,"colors (formula and value columns)"
-                                if M.COMPUTED[show] or show=="value" then list,why=M.checkColors(col.colors) end
+                                if M.COMPUTED[show] or show=="value" then list,why=M.checkColors(col.colors,true,defs) end
+                                -- R4-309: a threshold may be a value of the row itself (full = its own maximum)
+                                for _,o in ipairs(list or {}) do
+                                    if type(o.to)=="table" and not ns.WorkspaceControls.isVar(o.to) then
+                                        local plan,reason=Q.groupPlan(o.to,defs,type(p.query)=="table" and p.query.group)
+                                        if not plan then list,why=nil,"colors to: "..tostring(reason); break end
+                                    end
+                                end
                                 if list then c.columns[n].colors=list else err(where,"column "..n.." "..tostring(why)) end
+                            end
+                            -- R4-284: the order a table starts with, and rows whose number does not fit stay away
+                            if col.sort~=nil then
+                                if (col.sort~="desc" and col.sort~="asc") or not (M.COMPUTED[show] or show=="value" or show=="key") then err(where,"column "..n.." sort: desc/asc") else c.columns[n].sort=col.sort end
+                            end
+                            if col.keep~=nil then
+                                local list=type(col.keep)=="table" and (M.COMPUTED[show] or show=="value") and M.checkColors({{op=col.keep.op,to=col.keep.to,color="#ffffff"}})
+                                for k in pairs(type(col.keep)=="table" and col.keep or {}) do if k~="op" and k~="to" then list=nil end end
+                                if not list then err(where,"column "..n.." keep: op, to") else c.columns[n].keep={op=list[1].op,to=list[1].to} end
                             end
                             if col.empty~=nil then
                                 c.columns[n].empty=show=="formula" and text(col.empty,24) or nil
                                 if not c.columns[n].empty then err(where,"column "..n.." empty") end
                             end
                             if col.bar~=nil then
-                                if not (M.COMPUTED[show] or show=="value") or not (type(col.bar)=="boolean" or type(col.bar)=="number" and col.bar>0 and col.bar<=1e15) then err(where,"column "..n.." bar: true or its full value")
+                                -- R4-306: full at a value of the row itself (the maximum of this profession)
+                                if type(col.bar)=="table" and (M.COMPUTED[show] or show=="value") then
+                                    local plan,reason=Q.groupPlan(col.bar,defs,type(p.query)=="table" and p.query.group)
+                                    if not plan or plan.unit=="text" then err(where,"column "..n.." bar formula "..tostring(reason or "text")) else c.columns[n].bar=ns.WorkspaceSpec.copy(col.bar) end
+                                elseif not (M.COMPUTED[show] or show=="value") or not (type(col.bar)=="boolean" or type(col.bar)=="number" and col.bar>0 and col.bar<=1e15) then err(where,"column "..n.." bar: true, its full value or a formula")
                                 else c.columns[n].bar=col.bar or nil end
                             end
                             -- R4-239: the bar in a colour of its own, as wide as its column or behind the whole row
@@ -601,6 +659,13 @@ function M.validate(canvas,defs)
                     if ok and type(p.query)=="table" and p.query.source~="loot" then ok=false end
                     if not ok or toggles~=1 then err(where,"toggle") end
                     c.toggle={states=ns.WorkspaceSpec.copy(t and t.states),labels=t and ns.WorkspaceSpec.copy(t.labels)}
+                end
+                -- R4-277: rows that are ticked off step back into this colour
+                if p.doneColor~=nil then
+                    local ticks=false
+                    for _,col in ipairs(c.columns) do ticks=ticks or col.show=="entry_done" or col.show=="check" end
+                    c.doneColor=ticks and hex(p.doneColor) or nil
+                    if not c.doneColor then err(where,"doneColor (with a column entry_done or check)") end
                 end
                 if p.header~=nil and type(p.header)~="boolean" then err(where,"header") end
                 c.header=p.header~=false
@@ -850,6 +915,18 @@ function M.tableRows(piece,item,index,range,scope,defs)
     end
     local cache,units={},{}
     for n,col in ipairs(piece.columns) do
+        local whole=type(col.bar)=="table" and Q.groupPlan(col.bar,defs,piece.query.group)
+        if whole then
+            local values=Q.groupValues(whole,rows,range,scope,cache)
+            for i,row in ipairs(rows) do row.full=row.full or {}; row.full[n]=values[i] end
+        end
+        for at,o in ipairs(col.colors or {}) do
+            local plan=type(o.to)=="table" and type(o.to.const)~="number" and Q.groupPlan(o.to,defs,piece.query.group)
+            if plan then
+                local values=Q.groupValues(plan,rows,range,scope,cache)
+                for i,row in ipairs(rows) do row.limits=row.limits or {}; row.limits[n]=row.limits[n] or {}; row.limits[n][at]=values[i] end
+            end
+        end
         if col.show=="formula" then
             local plan=Q.groupPlan(col.formula,defs,piece.query.group)
             if plan then
@@ -871,12 +948,28 @@ function M.tableRows(piece,item,index,range,scope,defs)
             end
         end
     end
+    -- R4-284: only rows whose number fits; a number that is not known does not fit
+    for n,col in ipairs(piece.columns) do
+        if col.keep then
+            local rule,left={{op=col.keep.op,to=col.keep.to,color=true}},{}
+            for _,row in ipairs(rows) do
+                local value=col.show=="value" and row.value or col.show~="value" and row.cells and row.cells[n] or nil
+                if type(col.keep.to)=="table" and type(col.keep.to.const)~="number" or M.colorOf(rule,value) then left[#left+1]=row end
+            end
+            rows=left
+        end
+    end
     return rows,base,units
+end
+-- the column a table is ordered by before anybody clicks a heading
+function M.firstSort(columns)
+    for n,col in ipairs(columns or {}) do if col.sort then return {n=n,desc=col.sort=="desc" or nil} end end
+    return {}
 end
 
 -- R4-260 (owner 22.12.2026: "Wieso kann man bei einer Liste … nicht mit Klick auf die Spalten sortieren?"): what a word is
 -- sorted by. Days, hours and the like keep the order of their keys, everything else goes by the name that is shown.
-local TIMES={day=true,hour=true,week=true,weekday=true,month=true,year=true,minute=true,t=true,start=true}
+local TIMES={dayhour=true,day=true,hour=true,week=true,weekday=true,month=true,year=true,minute=true,t=true,start=true}
 local FOLD={["ä"]="a",["ö"]="o",["ü"]="u",["Ä"]="a",["Ö"]="o",["Ü"]="u",["ß"]="ss",["é"]="e",["è"]="e",["á"]="a",["à"]="a"}
 function M.sortWord(group,key,shown)
     if type(group)=="string" and TIMES[group:match("([%w_]+)$") or ""] or shown==nil then return key end
@@ -948,7 +1041,7 @@ function M.chartSeries(piece,defs,range,scope)
     local Q=ns.WorkspaceQuery
     local source=ns.WorkspaceProvider.sources[piece.query.source]
     local title=source and source.label and source.label[ns.Locale and ns.Locale.lang and ns.Locale.lang()=="en" and 2 or 1]
-    local series={{title=title or piece.query.source,
+    local series={{title=piece.title and piece.title~="" and piece.title or title or piece.query.source,
         color=piece.color,formula={query=piece.query}}}
     for _,s in ipairs(piece.series) do series[#series+1]=s end
     local keys,cache,rows,lines={},{},{},{}
@@ -995,8 +1088,8 @@ end
 -- R4-230: the compact AI text gets short lines for the longest pieces, so the raw schemas most questions need fit
 -- too; the full reference keeps the short line and the details right below it.
 M.SHORT={
-    ['- {type:"chart"']='- {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more lines (cumulative:true sums)}.',
-    ['- {type:"table"']='- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/formula/toggle/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true/FULL, colors, tip}], header (click sorts), sortable:false, tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD, toggle:{states:["vendor","auction","auction-only","farm","none"],labels} (loot by item: valuation per row)}. Formula columns inherit the row group. delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.',
+    ['- {type:"chart"']='- {type:"chart", x,y,w,h, query grouped by a time, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more (cumulative:true sums; with bars side by side; title, color name the first)}; the mouse shows each value.',
+    ['- {type:"table"']='- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/formula/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true, full value or formula, sort:"desc"/"asc" (starting order), keep:{"op":"ge","to":5} (only such rows), colors (to: formula too), tip}], header (click sorts), top:N (rows after sorting), doneColor (ticked rows), sortable:false, heat:"#rrggbb" = numbers as coloured boxes (when do I play: group "dayhour", pivot "weekday"), tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD}. Formula columns inherit the row group; agg latest of a source without that field = one number for every row (kills to the level: XP missing / avg XP). delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.',
 }
 function M.describe(full)
     local out={}
@@ -1012,25 +1105,25 @@ function M.describe(full)
 end
 function M.describeFull()
     return [=[## Free surface ("view":"canvas", component/2)
-Freely placed pieces, no top-level query or formula: "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
-Base colour and border go in canvas.background, only the paper itself as shapes with role "background"; every other shape gets role "shape" (movable). Every text, value, list and control is a piece with its own box.
+Placed pieces, no top-level query or formula: "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
+Base: canvas.background; role "background" = only the paper, every other shape "shape" (movable).
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
 - {type:"shape", role: background/shape/decoration, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
-- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive number or formula; empty:"—", colors:[{"op":"lt","to":5,"color":"#ff6b5e"}] 1-4, first hit counts, "to" number, {"var":NAME} or formula; tip (tooltip; also text, live, stack)}
-- {type:"stack", x,y,w,h, parts:[{title,color,formula}] 1-8 of one unit, legend:false, unit} = one bar divided into parts.
-- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (not with series), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
+- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive number or formula; empty:"—", colors:[{"op":"lt","to":5,"color":"#ff6b5e"}] 1-8, first hit, "to" number, {"var":NAME} or formula; tip (tooltip; also text, live, stack)}
+- {type:"stack", x,y,w,h, parts:[{title,color,formula}] 1-8 of one unit, legend:false, unit} = one divided bar.
+- {type:"chart", x,y,w,h, query grouped by ]=]..M.TIME_GROUP_NAMES..[=[, color, width 1-6, bars:true (with series: columns side by side), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance; the mouse shows each value.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; status = empty/check/cross/warn.
-- {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100; "colors" as for value ("to": number, word or {"var":NAME}); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
-- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts".
-- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers/spells/group/threat or a game value (see conditions; level = target), size, color, align} = now, display only. group = members with health and power; spells = my damage by ability; attackers = who hit me; threat = group on my target.
+- {type:"sheet", x,y,w,h, columns:[{title,width}], rows:[["cell",...]], header, size, color} = fixed texts to fill in (recorded data: table).
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100, "bar":FORMULA at a value of the row itself (its maximum); "colors" as for value ("to": number, word, {"var":NAME} or a formula of the row: green once the maximum is reached); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
+- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface. Its fig parts: component's "parts".
+- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/dps/hps/time/attackers/spells/group/threat or a game value (see conditions; level = target), size, color, align} = now, display only. group = members with health and power, "lowest":true = least health first, colors = each by its health %; spells = my damage by ability; attackers = who hit me; threat = group on my target.
 - {type:"map", x,y,w,h, mapLayers or mapViews, mapPlay, mapArea, mapTone, heatForm} as in view map.
 - {type:"icon", x,y,w,h, symbol (names as parts.labels icon) or item or spell: number or {"var":NAME}, round:true}
-- Form of a number: value with barMax or live percentage: look bar/column/ring/arc/cells, thick, track (colour behind), number:false, cells:N; stack look:"ring". Circle even:true = stays round; fit:true on all parts of a drawn picture = keeps its form. "font" text/head/quest/fight (normal, heading, handwriting, poster) and "outline":true on any text. Table lines:false; table/chart line = colour of the lines; column color, barColor, barWide (behind the row).
+- Form of a number: value with barMax or live percentage: look bar/column/ring/arc/cells, thick, track (colour behind), number:false, cells:N; stack look:"ring". Circle even:true = stays round; fit:true = a drawn picture keeps its form. "font" text/head/quest/fight and "outline":true on any text. Table lines:false; table/chart line = colour of the lines; column color, barColor, barWide (behind the row).
 - "collapse" beside "items": true = an arrow folds the element to itself; {"keep":120} = to the band y+h<=120 (stays usable); {x,y,w,h,"edge":"right"} = to any window. "folded":true in it = starts folded. Piece "folded":{x,y,w,h} = its place while folded.
 - "buttons":{STYLE} beside "items" = look of every button on the surface; a piece's "style" goes on top. STYLE: shape round/rect/pill/circle/none, fill, border, text (colours), borderWidth 0-6, radius 0-24, size 6-48, font as above, outline, icon ]=]..table.concat(ns.WorkspaceControls and ns.WorkspaceControls.ICONS or {},"/")..[=[ or SIGN, show text/icon/both (icon alone: label = tooltip), and states "active" (on, chosen tab, running), "hover", "pressed", "disabled": {fill,border,text,icon}.
-Build ONE element: stopwatch, figure and fold arrow go on the same surface. Give it a form that suits its use (round, slim, no background), not always a box with a list.]=]
+Build ONE element: stopwatch, figure, fold arrow on one surface.]=]
 end
 
 -- Example close to the owner's sketch (a notepad on a clipboard).
@@ -1061,6 +1154,9 @@ function M.newPiece(kind,lang)
             p.x,p.y,p.w,p.h=400,400,200,200
             return p
         elseif control=="select" then p.label=en and "Chosen" or "Auswahl"
+        elseif control=="list" then
+            p.control,p.label="select",en and "Zone" or "Gebiet"
+            p.query={source="zones",range={last="all"},group="zone",measure={agg="count"},sort="value",limit=200}
         elseif control=="button" then p.label=en and "Switch details" or "Details umschalten"; p.actions={{toggle="switch1"}}
         else return nil end
         p.x,p.y,p.w,p.h=300,450,400,90
@@ -1084,7 +1180,7 @@ function M.newPiece(kind,lang)
     return p
 end
 M.NEW_KINDS={"text","checklist","value","live","stack","chart","table","icon","map","model","sheet"}
-M.NEW_CONTROLS={"control_switch","control_cycle","control_number","control_text","control_now","control_stopwatch","control_button","control_select","control_slot","control_time","control_period"}
+M.NEW_CONTROLS={"control_switch","control_cycle","control_number","control_text","control_now","control_stopwatch","control_button","control_select","control_list","control_slot","control_time","control_period"}
 M.NEW_SHAPES={"rect","round","circle","triangle","hexagon","star","line"}
 -- A drawn or ready-made outline (0..1 of the surface, flat list) as a filled piece of its own.
 function M.outlineShape(points,x,y,w,h)

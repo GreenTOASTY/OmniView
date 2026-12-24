@@ -1,43 +1,67 @@
 # OmniView component specification
 Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Component library > Import, where it draws from my data.
 ## ALWAYS a visible draft first, JSON only after my yes
-1. Show a draft with sample values. Without images sketch it in plain text. No sign-in or plan talk.
-2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows.
+1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows: every tab, button, list and number of my wish is there and filled, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.
 Answer me in the language of my wish, in simple words, titles too.
-Add-on version 0.2.84. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
+Add-on version 0.2.85. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
+## On this page
+Up to "Free surface" this page repeats the text of the game. New is what stands below; search the page for a name:
+- "raw:TYPE" or "list:TYPE" = the fields of a recorded kind of data ("Registered raw schemas").
+- "FIELD:" with the colon = what a field means ("Field meanings"; KIND.FIELD where one kind of data differs).
+- a field with fixed numbers, such as class, quality or reaction = its values ("Fixed choices of the client").
+Words to start from: trade, whisper, cooldown, group, profession, durability, mail, auction, talent, death.
 ## How it works
-A SOURCE has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries. A VIEW draws.
-Never ask for my data. Elements never cast, buy, move or send.
+A SOURCE has rows with time t. A QUERY filters, groups and computes a MEASURE. A FORMULA combines ungrouped queries.
+Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 ## Method
-1. Find the source in DATA by meaning. State of now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range.
-2. Build the query, then the smallest view that answers it. One number asked = metric, unless I name a view. The agg follows the word: total sum, average avg, highest/lowest single value max/min (never the largest of sums). Several numbers or buttons = canvas.
-Missing evidence is not zero. Infer nothing.
+1. Find the source in DATA by meaning. Now = rows with ["current","eq",true] in list: sources, or agg "latest". Events = count/sum over a range; no "range" = this session only; ever, last ones, past lists: "range":{"last":"all"}.
+2. Build the query, then the smallest view. One number asked = metric, unless I name a view. The agg follows the word: total sum, average avg, highest/lowest single value max/min. Several numbers, buttons = canvas. Missing is not zero.
 ## Patterns
-- Locked instances, time left: {"source":"list:instance.lockouts","range":{"last":"all"},"group":["name","difficulty","progress"],"where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
-- What runs out when (auras, other sources with endsAt): {"source":"auras","range":{"last":"all"},"group":"spell","measure":{"agg":"latest","field":"endsAt","clock":"until"},"sort":"asc"}.
-- Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range).
-- Played time (always recorded): source activity, not intervals (my own stopwatch). What I did: span_time, "intersect" of activity with combat_intervals (fight), "spans/next/raw:player.status/actor" where ["resting","eq",true] (inn, city) or "spans/pair/raw:movement.edge/actor/state/start/stop" (moving).
-- XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max (xp.amount = one gain).
-- How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: {"agg":"max","field":"t"} with unit time or datetime.
-- Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown.
-- Per dungeon run: join dungeon_visits with "time":"during", group ["link1.instanceName","link1.start"].
+- Locked instances: {"source":"list:instance.lockouts","range":{"last":"all"},"group":"name","where":[["current","eq",true],["locked","eq",true]],"measure":{"agg":"latest","field":"remaining","clock":"left"},"sort":"asc"}, unit countdown.
+- What runs out: the same with auras, group spell, field endsAt, "clock":"until", no where.
+- Now: reputation {"source":"standings","range":{"last":"all"},"group":"name","where":[["list","eq","faction"],["current","eq",true]],"measure":{"agg":"latest","field":"value"}} (list: faction, skill, currency, durability; sum of gain = progress in a range). percent = value of maximum; reaction = reputation rank, 4 neutral .. 8 exalted (not yet: lt 8). Gear condition: list durability, group "item", percent, sort asc.
+- Played time: activity (group actor; max of t = last played), not intervals (my stopwatch); of the game itself: raw:player.played total, level = time on this level (my level: xp.level). Time per place: "spans/next/zones/actor" group zone, sum seconds; per level: "spans/next/raw:player.xp/actor". What I did: span_time, "intersect" of activity with combat_intervals (fight), "spans/next/raw:player.status/actor" where ["resting","eq",true] (in town).
+- XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max.
+- How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: no clock, unit time, date or datetime. The day N back: {"now":true} less N*86400, unit date.
+- Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown ("time":"elapsed" = calendar days, else play time).
+- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot; bosses = raw:encounter.state), group ["link1.instanceName","link1.start"].
+- My notes (to-do): button {"record":LIST,"text":{"var":TEXTFIELD},"value":F}; table on own_entries, where list, group "id" (key = the text), columns key, value, entry_done, delete_entry or a field name ("item", "t": newest value).
+- One of my characters: select over {"source":"wallet","group":"actor"}, filter ["actor","eq",{"var":NAME}]. All together: {"agg":"sum","of":{"agg":"latest","field":"balance","group":"actor"}}.
+- List left, details right: table grouped by ONE field with "select":NAME; details filter [FIELD,"eq",{"var":NAME}]; hint "visible":{"not":{"variable":NAME}}. Runs: dungeon_visits group "start", select with span, details "range":{"run":NAME}.
+- Shopping list: button {"record":LIST,"item":{"var":SLOT},"goal":{"var":NUMBER},"replace":true}; goal wanted, progress = how many I have now, entry_done ticks itself.
+- Submenu: second cycle, visible {"variable":MAIN,"equals":V}; its content {"all":[that,{"variable":SUB,"equals":W}]}.
+- Per hour of fishing: per_hour with "span":{"of":[{"source":"spans/gap/fishing/actor/180"}]} (herbs: gather/gatherKind/300 where gatherKind=herb).
+- One of several (menu, tabs, tiles): one cycle, or buttons {"set":NAME,"value":V}, never a switch each. Bigger by a click: both drawn, each with its visible.
+- Calendar: table, group "week", pivot "weekday", heat.
+- Last ones: group "seq" or "t", sort newest, limit. Ranking: group + sort value + limit; by a computed column: sort and keep of that column, top. Course, also "how much per week": group day/week/month/hour + sort key, line or bar.
+- Gold at each level-up: {"source":"xp","range":{"last":"all"},"where":[["levelUp","eq",true]],"joins":[{"source":"wallet","time":"asof"}],"group":"level","measure":{"agg":"latest","field":"link1.balance"},"sort":"key"}, unit copper.
+- "missingGroup" is a key of the query and names the loot without a confirmed kill. The "seconds" of the event target count from losing the target.
+- boxplot: agg "median" with field or of, no group, limit, sort.
+- Look of a network: network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+- combat_events keep the latest 25,000 lines. Model with who "group" = the party side by side.
+- Where I died: table of combat_deaths grouped by t with select, beside it a map layer where ["t","eq",{"var":NAME}].
+- Empty minutes count 0. item_use: confirmed uses.
+- "interaction":{"toggle":"detail"} adds a workspace switch, CONDITION {"variable":"detail"}. A table column show "toggle" with toggle:{states,labels} = the valuation of loot per row.
+- A workspace with free placement: keep the geometry of my export. duels: no result on stage finished.
+- Time spent moving: span_time with "spans/pair/raw:movement.edge/actor/state/start/stop".
 - My replies to emotes within 9 s (raw:chat.message): where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
-- Ranking: group + sort value + limit. Course: group day/hour/minute + sort key, view line or bar. Compare periods: two queries with "shift".
 - New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".
 ## Output
-One JSON object in one code block: component, package or workspace. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.
+One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.
 ## Daily loot tracker
-Bosses I killed: raw:encounter.state where state=end, success=true, group name (kills = every creature; known boss IDs: distinct kills.npc). Bosses that gave an item = distinct loot.npc. Per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss" (key of the query: loot without a kill). Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.
+Bosses I killed: raw:encounter.state where state=end, success=true, group name. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.
+Loot per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss".
 ## Views
 metric, list, bar, line, table, timeline, map, heatmap, histogram, scatter, boxplot, sankey, network, pie, canvas, timer, model
 ## Component
-Required: omniview:"component/2", id (a-z0-9-_, starts with letter or digit, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all". metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
+Required: omniview:"component/2", id (a-z0-9-_, max 40, unique), title (max 40), view. Optional: range (else the workspace's), unit, caption and description (max 200), style, labels:"cause" (money by cause), scope:"character"/"all"/{"var":CYCLE} (values character, all). metric uses formula (defs: name -> FORMULA for refs); list/bar/line/table/pie need a grouped query.
 pie = 6 largest plus "other". table = key, value, count, share (own columns: canvas table). timeline = single events, group names them, limit 1..500.
-map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = plays back what happened, a way as hero's path.
+map = places of kills (query source kills; where, range), or "mapLayers":[LAYER,...] (1..6, with legend), or "mapViews":[VIEW,...] (1..48) = one map with a menu to switch what it shows. mapArea zone/world (world = all of Azeroth, movable), mapPlay:true = plays back what happened.
 VIEW: a ready one "hero/diary/stay/speed/xp/loot/items/rare/gold/goldway/farm/kills/swords/damage/taken/fights/deaths/elite/gather/fishing/quests/players/names" or {title,group,icon,layers:[LAYER]}.
-LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (its picture) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
-Map cut: mapCut={map (uiMapID),box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...] 3..160 points 0..1}; keep both when editing.
+LAYER: kind path/points/cells, label, color, alpha 0.1..1, hidden, visible:CONDITION, range. path: size 1..24, value speed/combat or {source,field,mode:"last"/"rate",within,where} = coloured by it. points = signs: positional query, display each/cluster, size, icon SIGN, show (tooltip field), icons:{VALUE of show:SIGN}, badge:false = no disc behind. SIGN = a name as in parts.labels, "own" (its picture) or {"item"/"spell":ID}. cells = heat map: query (or value:"time" = where I spent my time), colors [2-6, little to much], form soft/tiles, cells 5..60, numbers:true.
+Map cut: mapCut={map,box:[x1,y1,x2,y2] 0..100 OR outline:[x1,y1,...]}.
 Marks on a map: "layer":{"version":1,"map":UIMAPID,"pins":[{x,y (0..100000),shape square/diamond/cross,color amber/cyan/rose/white,label}] max 60,"edges":[{from,to,arrow}] max 100}.
 Ready views of mapViews, each with its layers (copy and change them for a view of your own):
 hero = Hero's path: [{"color":"#5dffb0","kind":"path"},{"icon":"xmark","kind":"points","query":{"source":"life","where":[["state","eq","dead"]]}}]
@@ -68,62 +92,64 @@ Static route instead of a query: "route" (route.version=1, ordered segments with
 accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3..16 [x,y] per mille; no cornerRadius), barWidth 2..48, barGap 0..20, lineWidth 1..6, valueLabels (bool), durationClock (seconds as H:MM:SS), numbers (write in gold/silver/copper, seconds/minutes/hours/days, yards/meters/km/miles), shortNumbers (bool, 12.5k), text (title), background (card), grid (lines), heat (2-6 colours of a heatmap, little to much), heatForm soft/tiles, mapTone original/soft/dark/grey/night/paper.
 ## component/2
 - "shape": rect, round, diamond, triangle, hexagon, octagon, pentagon, star, shield, none, free ("contour":[x1,y1,...] 3..160 points 0..1). "turn":0..359 clockwise. "size":{"w":1-24,"h":1-120} = grid cells it starts with.
-- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}; canvas: "p2" = 2nd item. Rule "do":[ACTION] once at start. "always":true = also off screen.
-- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"seconds":10}, {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]} (upper exclusive), {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.
+- "visible":CONDITION. "rules":[{"when":CONDITION,"style":{...}}] up to 8, later wins; style: background, border, text, accent, alpha 0..100, caption, icon, blink:true, hide:true, sound warning/alarm/ping (once at start), "parts":{"value":{"color":"#ff8800"},"label1":{"hide":true}}; canvas: "p2" = 2nd item. Rule "do":[ACTION] once at start. "always":true = also off screen.
+- CONDITION: {"state":"combat","is":true}, {"event":"loot","over":5000,"quality":4,"seconds":10} (epic up), {"target":"Name"}, {"timer":true} or a timer ID, {"value":"self","between":[10,20]}, {"value":FORMULA or {"game":"powerPct"},"op":"lt","to":25} (lt le gt ge eq ne, raw units; "to":{"var":NAME} = goal from a number control), {"variable":NAME,"equals":V}; {"all":[...]}, {"any":[...]}, {"not":C}; depth 6, 16 children.
 - Rule "do": button actions run once when the rule starts while the element is shown, e.g. {"record":"Diary","text":"Level up"}; style may then be left out.
-- Events: target, player-kill, loot, boss-kill, level-up, quest-done, death; "seconds" 1-600 (default rest of session), "over" only for loot (copper). player-kill = outdoor kill or duel won. target seconds count from losing the target.
-- States: combat, resting, mounted, flying, swimming, stealth, dead, afk, group, raid, instance, city, world, battleground, arena, dungeon, raidinstance, pvp, target, enemy, auction, merchant, mail, bank, trade (city = capital, world = outdoors). Game values: healthPct, powerPct, targetHealthPct, level, money, freeBagSlots, petHealthPct, petPowerPct, petHappiness, speedPct, threatPct, dailyReset, weeklyReset, groupSize, groupLowestHealthPct, groupLowestManaPct, groupDead, groupOffline (group: of the living members).
-- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; {"page":true} = a click filters the whole page; "toggle":"detail" adds a workspace switch. CONDITION {"variable":"detail"}.
-- "parts" (views except canvas): title, meta, value, chart, axis, caption, menu, each RECT {"x":0,"y":0,"w":1000,"h":1000,"align":"LEFT/CENTER/RIGHT","hide":false} per mille from top left; "color", "bg", "fontSize" 6..96; without x,y,w,h = default place. Every visible text and button is such a part: {"hide":true} removes it, "text" rewords it ("{}" = the live text: "Gold: {}"). "bgHidden":true in parts = no background. Leave out what my wish does not need; a 3D figure alone = hide title, period, viewType and all fig parts.
-  Also, by view (title, period, viewType, caption in all): model: figName figPrev figNext figNames figTime figRace figLook figLeft figRight figOut figIn; timer: clock clockState clockLast btnStart btnPause btnResume btnStop; map: mapName mapReset mapLegend mapTexts; list: rowNames rowValues; table: headKey headValue headCount headShare colKey colValue colCount colShare; pie: pieRing pieNames pieValues; bar, line: axisFirst axisTop axisLast axisTitle axisTicks, bar barValues, line plotNames.
+- Events: target, player-kill, loot, boss-kill, level-up, quest-done, death; "seconds" 1-600, over (copper).
+- The event player-kill = an outdoor kill or a duel won.
+- States: combat, resting, mounted, flying, swimming, stealth, dead, afk, group, raid, instance, city, world, battleground, arena, dungeon, raidinstance, pvp, target, enemy, auction, merchant, mail, bank, trade. Game values: healthPct, powerPct, targetHealthPct, level, money, freeBagSlots, petHealthPct, petPowerPct, petHappiness, speedPct, threatPct, fps, ping, dailyReset, weeklyReset, groupSize, groupLowestHealthPct, groupLowestManaPct, groupDead, groupOffline (group: of the living members).
+- "interaction":{"send":"mob"} on a chart or table grouped by one field publishes the clicked key; receivers "interaction":{"listen":"mob","field":"npc"}; {"page":true} = a click filters the whole page.
+- "parts" (views except canvas): title, meta, value, chart, axis, caption, menu, each RECT {"x":0,"y":0,"w":1000,"h":1000,"align":"LEFT/CENTER/RIGHT","hide":false} per mille from top left; "color", "bg", "fontSize" 6..96; without x,y,w,h = default place. Every text and button is a part: {"hide":true} removes, "text" rewords it ("{}" = the live text: "Gold: {}"). "bgHidden":true in parts = no background.
+  Also (title, period, viewType, caption in all): model: figName figPrev figNext figNames figTime figRace figLook figLeft figRight figOut figIn; map: mapName mapReset mapLegend mapTexts.
+  Also, by view: model: figName figPrev figNext figNames figTime figRace figLook figLeft figRight figOut figIn; timer: clock clockState clockLast btnStart btnPause btnResume btnStop; map: mapName mapReset mapLegend mapTexts; list: rowNames rowValues; table: headKey headValue headCount headShare colKey colValue colCount colShare; pie: pieRing pieNames pieValues; bar, line: axisFirst axisTop axisLast axisTitle axisTicks, bar barValues, line plotNames.
 - parts.labels: up to 8 RECTs with "text" (max 120 bytes) or "icon" (star, circle, diamond, triangle, moon, square, cross, skull, coin, quest, flag, info, swords, sword, bow, shield, xmark, check, exclaim, target, goldcoin, coins, bag, chest, gem, flower, leaf, ore, pick, fish, hook, paw, grave, flame, drop, bolt, heart, person, group, steps, house, scroll, pin, crown). parts.values: up to 6 RECTs with "formula", "unit". parts.arrows: up to 6 RECTs with "direction". "rot" 0..359 counterclockwise.
-- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool, for group)}; no query. latest = last inspected, last-kill = outdoor PvP or duel.
-- "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity/combat","zone":true}} (idle 60-7200 s). Its spans are source intervals.
-- scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60. boxplot: agg "median" with field or of, no group, limit, sort.
-- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n leads from column n to n+1; the same end in both stages joins them; ends = fields or {"label":"Wallet"}, one unit, count/sum/latest. network: flows in stage 1; network={size:"weight/degree/uniform",strength:"weight/uniform",color:"weight/uniform",labels:"auto/always/hover"}.
+- model: model={who:"target/last-target/latest/self/last-kill/group/name",name (or {"var":SELECT} = clicked players.guid/name),self (bool)}; no query. latest = last inspected.
+- "view":"timer" (stopwatch): "timer":{"category":"Farm","auto":{"idle":300,"resume":"activity" (or "combat"),"zone":true}}.
+- scatter: "axes":{"x":"t","y":"amount"}, numeric fields. histogram: query.group={field,bins} or {field,step}, measure count, no limit, sort, joins, span. heatmap: query on a source with map, x, y; count or an aggregate; "cells":5..60.
+- sankey: "flows": up to 6 {"stage":1-5,"from","to","query"}, stage n = column n to n+1 (the same end joins them); ends = fields or {"label":"Wallet"}, one unit. network: flows in stage 1.
 - map = uiMapID, x/y 0..1.
 ## Package and workspace
-package/1: omniview, name, components (up to 24), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..8) with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of 24 columns. Free placement: keep the geometry of my export.
+package/1: omniview, name, components (up to 24), imports into the open workspace. workspace/2 = a new dashboard: name (max 24), range session/today/week/all or {from,to}, scope, pages (1..8) with name, layout grid/canvas, items, notes; item ref = component id, grid pos={x,y,w,h} in cells of 24 columns.
 ## QUERY
-{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key","limit":1-1000,"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).
+{"source":SOURCE,"where":[[FIELD,OP,VALUE],...] (max 16, all must hold),"group":GROUP,"measure":MEASURE,"sort":"value (largest first)/asc (smallest first)/key/newest","limit":1-1000,"range":RANGE}. OP: eq ne lt le gt ge in contains ("in": up to 64 values).
 MEASURE {"agg":"count/sum/avg/min/max/distinct/latest/median/percentile/stddev/variance/spread","field":FIELD}; default count (activity, combat_time: sum). latest = newest value, also of a text field (metric, value piece, list, table). percentile "p":1-99.
-"clock": "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. Result in seconds; left and until drop what has run out, with agg count they count what still runs. Not with distinct, derive, of.
+"clock": "left" = FIELD is a remaining time in seconds as recorded, counted on from its row; "until" = FIELD is a point in time, time until then; "since" = time passed since it. In seconds; left and until drop what has run out. Not with distinct, derive, of.
 "derive":"gap" = seconds since the previous matching row, "diff" = change of FIELD since it, agg runs over these: {"agg":"median","derive":"gap"}. "of":{"agg":INNER,"field":F,"group":GROUP} = first per group, then agg: gold per day on average {"agg":"avg","of":{"agg":"sum","field":"amount","group":"day"}}.
-GROUP: field, day/hour/minute/weekday/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max 24), or a list of up to 3 of these (key "Zone · Name"). Empty minutes count 0.
-RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all"} (reset = server day, today = local), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N = N own lengths earlier. Each query may have its own; states of now need {"last":"all"}.
+GROUP: field, day/week/month/hour/minute/weekday/dayhour (0-23)/session, {"field":F,"step":N}, {"field":F,"bins":[0,100]} (max 24), or a list of up to 3 of these.
+RANGE: {"last":"session/today/yesterday/week/lastweek/month/lastmonth/reset/weekreset/all/mon..sun"} (reset = server day, mon..sun = that day of this week), {"seconds":N}, {"minutes":N}, {"hours":N}, {"days":N}, {"from":EPOCH,"to":EPOCH}; "last":{"var":NAME} = value of a cycle; "shift":N or {"var":NUMBER} = so many lengths earlier (the 7 days before: days 7, shift 1). States of now need {"last":"all"}.
 Joins: "joins":[{"source":"kills","left":"killSeq","right":"seq"}] or "on":[[left,right],...] (max 3), fields then linkN.FIELD, max 12; "mode":"left" keeps unmatched rows (link1.matched). Each match counts; distinct(seq) counts rows once.
 Time joins, keys optional: "time":"during" (inside a span of intervals, combat_intervals, dungeon_visits), "overlap" (two span sources), "before"/"after" + "within":1-86400 s or {"var":NAME}, "asof" = last joined row up to it. linkN.offset = seconds between.
-Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.
-Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max 4 each), SET {"source":...,"where":[...]} (intervals, combat_intervals, dungeon_visits, activity, spans/...). Any source gives spans: "spans/next/SOURCE/BY" = until the next row, "spans/pair/SOURCE/BY/FIELD/A/B" = from A to B. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.
+A 3D figure alone (view model) = hide title, period, viewType and all fig parts. Casts 5 s before each death {"source":"life","where":[["state","eq","dead"]],"joins":[{"source":"raw:player.cast","time":"before","within":5}],"group":"link1.spell"}.
+Time sets: "span":{"of":[SET,...],"mode":"union/intersect","minus":[SET,...]} (max 4 each), SET {"source":...,"where":[...]} (these, activity, spans/...). Any source gives spans: "spans/next/SOURCE/BY" = until the next row, "spans/pair/SOURCE/BY/FIELD/A/B" = from A to B. Source "span_time" = seconds in the set: {"source":"span_time","span":{"of":[{"source":"intervals","where":[["category","eq","Farm"]]}],"minus":[{"source":"combat_intervals"}]}}.
 Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until the next row of the same BY), "spans^pair^SOURCE^BY^FIELD^START^STOP", "spans^gap^SOURCE^BY^N" (rows at most N s apart); fields of the first row plus start, seconds, count, open.
 ## FORMULA
-{"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.
+{"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round/floor/ceil","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run; per place or day: the time spent there. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.
 ## DATA
-id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers that stand for something (item, spell, map, class, kinds and states) show their name; filter with the number or that name: ["map","eq","Orgrimmar"]. ITEM = num item itemClass itemSubclass quality quantity text className subclassName. PRICE = copper auctionValue marketValue vendorValue text priceSource.
+id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: ["map","eq","Orgrimmar"]. ITEM = num item itemClass itemSubclass quality quantity text className subclassName. PRICE = copper auctionValue marketValue vendorValue text priceSource.
 achievements*: num id points; text name; bool again
 action_slots*: num actionID slot spell; text actionKind trigger
-activity: 
+activity: num actor
 ammo*: num item moved quantity refill spent; bool inCombat
-attackers*: num class damage fight level spell; sec seconds; text name; bool current isPet isPlayer
+attackers*: num class damage fight level spell; sec seconds; text boss name; bool current isPet isPlayer lastBoss
 auras*: num endsAt spell stacks; sec duration; text harmful state
 bag_items*: ITEM PRICE; num usedSlots; text bagPlace name; bool bound
 bag_value*: num pieces unpriced usedSlots; copper auctionValue marketValue vendorValue; text bagPlace
 collection*: num id item; text kind name state
 combat_damage: num abilityID actor criticalHits damage hits map t; text ability instanceName zone; bool pet
-combat_deaths: num actor amount map overkill t; text instanceName killer killerType spell zone; bool melee
+combat_deaths: num actor amount map overkill t x y; text instanceName killer killerType spell zone; bool melee
 combat_events*: num amount logFile logLine subsecond; sec elapsed; text ability environmentCause eventKey eventType sourceName sourceRole stamp targetName targetRole
 combat_group: num actor damage healing map petDamage t; text instanceName player zone; bool own
 combat_intervals*: num map start; sec seconds
 combat_minutes: num actor deaths done healed kills map t taken; text instanceName zone
 combat_sessions: num actor deaths done healed kills t taken; sec seconds
-combat_time: 
+combat_time: num actor
 craft_materials*: num actionSeq capturedSlots craftSeq item itemID optionCount quantity recipe slot slotCount; bool required
 crafts*: PRICE; num count itemID; text item name
 duels*: sec seconds; text opponent result stage
 dungeon_visits*: num copy difficulty freeAt instanceId map start; sec seconds; text instance instanceName; bool fresh inside
 farm_values: num actor assumedReturnQuantity item map openSaleQuantity pricedSaleQuantity quantity soldQuantity t x y; copper historicalMarket observedNet
-fight_spells*: num amount fight spell; sec seconds; text meterKind; bool current
-fight_stats*: num amount class fight npc; sec seconds; text meterKind name; bool current own
+fight_spells*: num amount fight spell; sec seconds; text boss meterKind; bool current lastBoss
+fight_stats*: num amount class fight npc; sec seconds; text boss meterKind name; bool current lastBoss own
 fishing*: num map x y
 gather*: num map objectId spell x y; sec seconds; text gatherKind node nodeId
 gear*: num item slot; text trigger
@@ -137,8 +163,8 @@ life*: num map x y; text state
 looks*: num class items sex; text name race; bool transmog
 loot*: ITEM PRICE; num killSeq levelDiff lootQuest map npc objectId targetLevel variantRef x y; copper value; text fishing lootQuestName name sourceKind target; bool bound trackedQuest
 money*: num itemID killSeq levelDiff lootQuest map npc quest targetLevel x y; copper amount expense income; text cause item lootQuestName questName target trigger what; bool crafted trackedQuest
-movement*: num jumps longFalls map samples yards; sec airSeconds glideSeconds; text zone
-own_entries*: num changed goal id item percent progress reached spell value; text list text; bool done
+movement*: num jumps longFalls map mountedYards samples yards; sec airSeconds glideSeconds; text zone
+own_entries*: num changed goal id item map percent progress reached spell stock value x y; text list text; bool done
 pets*: num happiness level; text family name trigger
 players*: num class level map sex x y; text faction guid guild name race
 pvp_match*: num damage deaths healing honor honorableKills killingBlows map winner; sec seconds; text name result
@@ -146,25 +172,28 @@ pvp_objective*: num left map max right value; text text
 pvp_queue*: num slot; sec estimate expires waited; text name status
 pvp_week*: num lastDK lastHK lastHonor lastStanding progress rank thisHK thisHonor
 quest_items*: ITEM PRICE; num quest; text name questName; bool bound
-quest_objectives*: num gain have index need quest; text kill questName text; bool done
-quests*: num id level; copper money; xp xp; text name state; bool complete
+quest_objectives*: num gain have index need quest; text kill questName text; bool current done
+quests*: num id level; copper money; xp xp; text name state; bool complete current
 rolls*: num item quality rollID rolled; text player rollChoice; bool own won
-span_time: 
-standings*: num gain maximum value; text key list name; bool current
+span_time: num actor
+standings*: num gain item maximum percent reaction value; text key list name; bool current
 wallet*: copper balance
-xp*: num level map; xp amount max rested; text trigger zone
+xp*: num level map; xp amount max rested; text trigger zone; bool levelUp
 xp_kills*: num levelDiff targetLevel; xp amount; text target
 zones*: num difficulty map; text instance instanceName subzone zone
-money: cause merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or a word (sale, outbid ...).
-rolls: rollChoice need/greed/pass/disenchant. item_use: confirmed uses. duels: count stage=result; result won/lost/fled (pvp_match: draw), none on stage finished.
-Words: loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
-loot: a row per stack; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" (loot only): {default:MODE,quality:{"0".. "7":MODE},items:{ITEMID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Loot value per hour: per_hour(add(sum money.income filtered to loot, sum loot.marketValue)).
-dungeon_visits: a row per stay; instance party/raid, fresh = new copy, freeAt = when it stops counting towards 5 per hour, inside = still there.
-gather: own collection, herb/ore/skin/open; node = name. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity).
+quests: a row per change; current = in my log now (also quest_objectives), else state turned-in.
+money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or word (sale, outbid, purchase, deposit = fee, repair, flight ...); sold to a vendor: merchant, income gt 0.
+rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
+Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
+loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Gold from mobs (per hour, kill, npc) = sum money.income of cause loot + sum loot.marketValue.
+dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
+gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
-- Live or right after a fight: canvas piece "live", "show":"spells" (or done, taken, healing). No time filters or calculations on it.
-- Recorded meter fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (participants), attackers (who hit me). current=true selects the latest recorded fight.
-- Log history over a period: Companion sources combat_damage (group ability, sum damage), combat_minutes, combat_sessions, combat_group, combat_deaths, combat_events (latest 25,000 lines).
+- Live: canvas piece "live", "show":"spells" (or done, dps, taken, healing), no filters or math.
+- Recorded fights: fight_spells (group spell, sum amount, meterKind=damage), fight_stats (own and others, me: own=true; group name, meterKind=damage/healing), attackers. current=true = the latest one, lastBoss=true = the latest boss fight.
+- Log history over a period (Companion): combat_damage (group ability, sum damage) and the other combat_ sources.
+valuation (loot only): {default:MODE,quality:{"0".."7":MODE},items:{ID:MODE},auctionCut:0..20,boundVendor:true}; MODE vendor/auction/auction-only/max/none.
+xp.levelUp = new level. pvp_match: result also draw. dungeon_visits.fresh = new copy. craft_materials: item = ingredient of the output itemID; use required=true, optionCount=1.
 key_use: keys per own cast, keyState one/several/none. ["trackedQuest","eq",true] on money/loot follows the focused quest.
 ## Lists (all *+)
 list:achievement.criteria: num achievement quantity required; text name; bool completed
@@ -210,7 +239,7 @@ list:item.reagent: num action itemID quantity slot; bool required
 list:item.sample: num container previous quantity size slot variantRef; text guid mode scope; bool bound
 list:item.tooltip: num item slot; text line link
 list:journal.recording: text reason type; bool all
-list:loot.rollresult: num itemID roll state; text item key kind player source winner; bool done
+list:loot.rollresult: num itemID roll; text item key kind player source state winner; bool done
 list:mail.pending: text sender; bool new
 list:merchant.offer: num available itemID npc stack; copper price; text merchant; bool extended
 list:minimap.tracking: text icon name
@@ -230,78 +259,80 @@ list:who.result: num level total; text className guild name race zone
 list:world.explored: num area map overlays
 list:world.poi: num id map x y; text atlas name
 ## RAW SOURCES
-raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:ev.EVENT (client events); their lists: list:st., list:ev. All are * sources. Fields below and in the reference; of client queries and events in https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC_CLIENT.md.
+raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:ev.EVENT (client events); their lists: list:st., list:ev. All are * sources. Fields below and in the reference; of client queries and events in AI_SPEC_CLIENT.md beside it.
 ## Free surface ("view":"canvas", component/2)
-Freely placed pieces, no top-level query or formula: "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
-Base colour and border go in canvas.background, only the paper itself as shapes with role "background"; every other shape gets role "shape" (movable). Every text, value, list and control is a piece with its own box.
+Placed pieces, no top-level query or formula: "canvas":{"background":{...},"items":[...]} (max 48 items). x,y,w,h per mille of the element, colours "#rrggbb".
+Base: canvas.background; role "background" = only the paper, every other shape "shape" (movable).
 - background: {shape: rect/round/none, color, border, borderWidth 0-8, radius 0-48}
 - {type:"shape", role: background/shape/decoration, shape: rect/round/circle, x,y,w,h, fill, stroke, width 1-12, radius 0-48}; shape "line": x,y,x2,y2, stroke, width; shape "path": points [[x,y],...] 2-64, closed, stroke, fill, width
 - {type:"text", x,y,w,h, text, size 6-96, color, align LEFT/CENTER/RIGHT}
-- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive number or formula; empty:"—", colors:[{"op":"lt","to":5,"color":"#ff6b5e"}] 1-4, first hit counts, "to" number, {"var":NAME} or formula; tip (tooltip; also text, live, stack)}
-- {type:"stack", x,y,w,h, parts:[{title,color,formula}] 1-8 of one unit, legend:false, unit} = one bar divided into parts.
-- {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more lines (cumulative:true sums)}.
-  Details: {type:"chart", x,y,w,h, query grouped by day/hour/minute/weekday/session, color, width 1-6, bars:true (not with series), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance.
+- {type:"value", x,y,w,h, formula, unit, size, color, align, barMax:positive number or formula; empty:"—", colors:[{"op":"lt","to":5,"color":"#ff6b5e"}] 1-8, first hit, "to" number, {"var":NAME} or formula; tip (tooltip; also text, live, stack)}
+- {type:"stack", x,y,w,h, parts:[{title,color,formula}] 1-8 of one unit, legend:false, unit} = one divided bar.
+- {type:"chart", x,y,w,h, query grouped by a time, color, width 1-6, bars:true, title (max 40, "" = none), axis:false, formula (one series from queries with the same time key), "series":[{title,color,formula}] up to 5 more (cumulative:true sums; with bars side by side; title, color name the first)}; the mouse shows each value.
+  Details: {type:"chart", x,y,w,h, query grouped by day/week/month/hour/minute/weekday/session, color, width 1-6, bars:true (with series: columns side by side), title (own heading max 40 bytes, "" = none), axis:false (hides heading, value lines, first/last entry)}. Optional formula combines queries grouped by the same time key into one series, also for bars. It keeps newest query.limit keys, sums available parts, and includes covered zero-minute buckets. cumulative only inside series. "series":[{"title":"Kills","color":"#55bbff","formula":{"query":{"source":"kills"}}}] = up to 5 more formulas on the same time groups, each line scaled from its own min to max; newest 64 keys; cumulative:true sums from the left. Character balance = wallet, latest balance; the mouse shows each value.
 - {type:"checklist", x,y,w,h, symbols: check/status, rows:[{text,state}] 1-1000, size, color, reset: daily/session}; status = empty/check/cross/warn.
-- {type:"sheet", x,y,w,h, columns:[{title,width}] 1-100, rows:[["cell",...]] 1-1000, header, size, color} = fixed texts the player fills in (recorded data: table).
-- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/formula/toggle/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true/FULL, colors, tip}], header (click sorts), sortable:false, tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD, toggle:{states:["vendor","auction","auction-only","farm","none"],labels} (loot by item: valuation per row)}. Formula columns inherit the row group. delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.
-  Details: {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100; "colors" as for value ("to": number, word or {"var":NAME}); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
-- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface; who "group" = party side by side. Its fig parts stand in the component's "parts".
-- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/time/attackers/spells/group/threat or a game value (see conditions; level = target), size, color, align} = now, display only. group = members with health and power; spells = my damage by ability; attackers = who hit me; threat = group on my target.
+- {type:"sheet", x,y,w,h, columns:[{title,width}], rows:[["cell",...]], header, size, color} = fixed texts to fill in (recorded data: table).
+- {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/formula/delete_interval/entry_done/delete_entry, formula, unit (formula/value), title, width per mille, format:"start", bar:true, full value or formula, sort:"desc"/"asc" (starting order), keep:{"op":"ge","to":5} (only such rows), colors (to: formula too), tip}], header (click sorts), top:N (rows after sorting), doneColor (ticked rows), sortable:false, heat:"#rrggbb" = numbers as coloured boxes (when do I play: group "dayhour", pivot "weekday"), tiles:1-12 = grid of item/spell icons with their first number, "select":NAME (row click chooses its key), "pivot":FIELD}. Formula columns inherit the row group; agg latest of a source without that field = one number for every row (kills to the level: XP missing / avg XP). delete_interval: intervals by id; entry_done/delete_entry: own_entries by id.
+  Details: {type:"table", x,y,w,h, query (grouped, 50 rows unless limit, max 1000), columns:[{show: key/icon/value/count/share/check/toggle/formula, formula, unit (formula/value), title, width (per mille of the table, all 1000, the rest is shared)}], toggle:{states:["vendor","auction","farm"],labels:["","AH"]}, header}. check = tick box per row. toggle (loot only, one table grouped by item) = switch per row for its valuation, drives all loot values of the canvas; states vendor, auction (vendor fallback), auction-only (unknown remains missing), farm, none (ignore). Formula column {"show":"formula","title":"Kills","formula":{"query":{"source":"kills"}}}: the table query gives row keys and order, each formula query inherits its group unless it sets an own matching one, with own where, range, measure; missing keys show a dash. Max 100 columns; long lists scroll, never shrink text for them. "pivot":"map" = measure by row group with a second field as columns (up to 10 values plus total; no toggle). Item names and icons show the game item tooltip on hover. "style" (see buttons) styles its buttons. With header, a click on a heading sorts ("sortable":false = not). "select":NAME = a row click chooses its key for the control "select" NAME (see controls). Formula column "format":"start" formats a Unix timestamp with a full date tooltip. Column "show":"delete_interval" only with source intervals grouped by id asks to remove a finished span of the current character; journal events stay. "tiles":1-12 shows the rows as that many pictures side by side (group item or spell), below each the first formula or value column in its colour, the other columns in the tooltip. Column "bar":true draws a bar behind the number (largest = full), "bar":100 is full at 100, "bar":FORMULA at a value of the row itself (its maximum); "colors" as for value ("to": number, word, {"var":NAME} or a formula of the row: green once the maximum is reached); "tip" explains the heading; "empty":"ready" stands in a formula cell without a value, "empty" of the table while it has no row. With own_entries grouped by id: "entry_done" (tick = done) and "delete_entry" (asks, then removes the entry).
+- {type:"model", x,y,w,h, model as view "model"} = one 3D figure per surface. Its fig parts: component's "parts".
+- {type:"live", x,y,w,h, show: target/class/level/taken/done/healing/dps/hps/time/attackers/spells/group/threat or a game value (see conditions; level = target), size, color, align} = now, display only. group = members with health and power, "lowest":true = least health first, colors = each by its health %; spells = my damage by ability; attackers = who hit me; threat = group on my target.
 - {type:"map", x,y,w,h, mapLayers or mapViews, mapPlay, mapArea, mapTone, heatForm} as in view map.
 - {type:"icon", x,y,w,h, symbol (names as parts.labels icon) or item or spell: number or {"var":NAME}, round:true}
-- Form of a number: value with barMax or live percentage: look bar/column/ring/arc/cells, thick, track (colour behind), number:false, cells:N; stack look:"ring". Circle even:true = stays round; fit:true on all parts of a drawn picture = keeps its form. "font" text/head/quest/fight (normal, heading, handwriting, poster) and "outline":true on any text. Table lines:false; table/chart line = colour of the lines; column color, barColor, barWide (behind the row).
+- Form of a number: value with barMax or live percentage: look bar/column/ring/arc/cells, thick, track (colour behind), number:false, cells:N; stack look:"ring". Circle even:true = stays round; fit:true = a drawn picture keeps its form. "font" text/head/quest/fight and "outline":true on any text. Table lines:false; table/chart line = colour of the lines; column color, barColor, barWide (behind the row).
 - "collapse" beside "items": true = an arrow folds the element to itself; {"keep":120} = to the band y+h<=120 (stays usable); {x,y,w,h,"edge":"right"} = to any window. "folded":true in it = starts folded. Piece "folded":{x,y,w,h} = its place while folded.
 - "buttons":{STYLE} beside "items" = look of every button on the surface; a piece's "style" goes on top. STYLE: shape round/rect/pill/circle/none, fill, border, text (colours), borderWidth 0-6, radius 0-24, size 6-48, font as above, outline, icon play/pause/stop/record/menu/plus/minus/check/cross/up/down/left/right/reset/trash/dot/star or SIGN, show text/icon/both (icon alone: label = tooltip), and states "active" (on, chosen tab, running), "hover", "pressed", "disabled": {fill,border,text,icon}.
-Build ONE element: stopwatch, figure and fold arrow go on the same surface. Give it a form that suits its use (round, slim, no background), not always a box with a list.
+Build ONE element: stopwatch, figure, fold arrow on one surface.
 ## Controls (canvas pieces)
-{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Values drive filters, formulas, periods, valuation and visibility of every component in the workspace using the same NAME (letter or _, then letters, digits, _ -, max 32; one control per name).
+{type:"control", control:KIND, var:NAME, x,y,w,h, label, ...}. Values drive filters, formulas, periods, valuation and visibility in every component using the same NAME (letters, digits, _ -, max 32; one control per name).
 - switch: value:false (tick box, true/false)
-- cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-12, value (a click steps; no value = no restriction)
-- number: value:10, min, max, step (minus, value, plus; click to type)
-- text: value (note, search word)
-- now: label:"Reset" (a click starts a new count of every query with "range":{"since":NAME}, ONLY of those)
-- stopwatch: label, category, auto, display "icons", onStop:[ACTION]. Runs = spans of source "intervals" with that category. {"run":NAME} = its current run. EVERY query of a run gets both: "range":{"run":NAME},"span":{"of":[{"run":NAME}]} (span leaves pauses out); pace: {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}.
-  Details stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. Runs are spans of source "intervals" with that category (default label, else NAME; same character and category = same run). {"run":NAME} = its current run, after Stop the last one (frozen), before the first start nothing: "range":{"run":NAME} (start to now, pause or stop), "span":{"of":[{"run":NAME}]} (running parts only, pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]} (per pace seconds of running time). Use run for session trackers.
+- cycle: options:[{label:"All"},{label:"Vendor",value:"vendor"}] 2-16, value (a click steps; no value = no restriction)
+- number: value:10, min, max, step
+- text: value
+- now: label:"Reset", confirm, value:"session"/"today" = period before the first click (default all). A click starts a new count of queries with "range":{"since":NAME}, only those; old rounds too = stopwatch, button restart, table of its intervals
+- stopwatch: label, category, auto, display "icons", onStop:[ACTION], countdown:SECONDS (rings and stops at 0, "repeat":true = starts over). Runs = spans of source "intervals" with that category. {"run":NAME} = its current run. EVERY query of a run gets both: "range":{"run":NAME},"span":{"of":[{"run":NAME}]} (span leaves pauses out); pace: {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]}.
+  Details stopwatch: label, category, auto (as "timer") = running time with Start, Pause/Resume, Stop on the surface, no extra "timer" component. countdown:SECONDS (5-86400) = it shows the time left instead, rings and stops at 0 (onStop runs only after a click on Stop), with "repeat":true it rings and starts over until Stop; colors:[{"op":"lt","to":300,"color":"#ff3b30"}] by the seconds left. Runs are spans of source "intervals" with that category (default label, else NAME; same character and category = same run). {"run":NAME} = its current run, after Stop the last one (frozen), before the first start nothing: "range":{"run":NAME} (start to now, pause or stop), "span":{"of":[{"run":NAME}]} (running parts only, pauses out), {"op":"rate","run":NAME,"args":[F,{"var":"pace"}]} (per pace seconds of running time). Use run for session trackers.
 - fold: folds its own surface (needs canvas "collapse").
-- select: label, unit, empty "all"/"none", span:{"source":SRC,"field":F}; a table "select":NAME fills it on a row click. display "slot" (unit item/spell; square) = drag an item or spell in; onDrop:[ACTION]. With span: {"run":NAME}.
-  Details select: label, unit (shows the key: item/map/npc/quest/spell/datetime …), empty "all" (default, no choice = no filter) or "none" (no choice = nothing), span:{"source":SRC,"field":F} (SRC with start and seconds: intervals/id, dungeon_visits/start, combat_intervals/start). A table "select":NAME puts a clicked row's key in it (again = clear, row marked; × clears). display:"slot" with unit item or spell = a square the player drags an item (bags, bank, gear, merchant) or an ability (spellbook) into, Shift-click empties it, empty is "none" there; wide pieces show the name beside it. Everything with {"var":NAME} follows the thing: stock, price, week, course. Several slots with own names = a packed bag. onDrop:[ACTION] runs after dropping, e.g. [{"record":"Shopping","item":{"var":NAME},"value":{"const":1},"replace":true},{"reset":NAME}] = a list that grows with every item. Use {"var":NAME} in where, {"variable":NAME,"equals":KEY}, with span {"run":NAME} as period/span (chosen run, stay, fight).
+- select: label, unit, empty "all"/"none". Filled by "query":{grouped by one field} = a drop-down list of its keys ({"next":NAME} pages through them) or by a table "select":NAME (row click). span:{"source":SRC,"field":F} = {"run":NAME} is the chosen span. display "slot" (unit item/spell; square) = drag an item or spell in, filter field item/spell; onDrop:[ACTION].
+  Details select: label, unit (shows the key: item/map/npc/quest/spell/datetime …), empty "all" (default, no choice = no filter) or "none" (no choice = nothing), span:{"source":SRC,"field":F} (SRC with start and seconds: intervals/id, dungeon_visits/start, combat_intervals/start). A table "select":NAME puts a clicked row's key in it (again = clear, row marked; × clears). display:"slot" with unit item or spell = a square the player drags an item (bags, bank, gear, merchant) or an ability (spellbook) into, Shift-click empties it, empty is "none" there; wide pieces show the name beside it. Everything with {"var":NAME} follows the thing: stock, price, week, course. Several slots with own names = a packed bag. onDrop:[ACTION] runs after dropping, e.g. [{"record":"Shopping","item":{"var":NAME},"value":{"const":1},"replace":true},{"reset":NAME}] = a list that grows with every item. Use {"var":NAME} in where, {"variable":NAME,"equals":KEY}, with span {"run":NAME} as period/span (chosen run, stay, fight). "query":{"source":"zones","range":{"last":"all"},"group":"zone","measure":{"agg":"count"}} = a drop-down list: a click opens the groups of this query (one group field, sort and limit as usual, filters may use other controls, so a second list can depend on the first); {"next":NAME,"by":1} and -1 page through it.
 - time: time slider with play. range (whole period, default session), window:SECONDS (default from its start), speed 5-600 s, value 0-1000. Pieces follow with "range":{"run":NAME}; {"var":NAME} = its moment.
   Details time: label, range:RANGE (the whole period, default {"last":"session"}, without a control inside), window:SECONDS (only that long before the place; default everything from the start of the period), speed:5-600 (seconds to play the whole period, default 30), value:0-1000 (start place per mille, default 1000 = end, stays live). Dragged by hand or played with its button. Every query with "range":{"run":NAME} shows the time up to that place, also maps and "latest" (what was true then); {"var":NAME} = the moment itself (unit datetime). Actions: {"set":NAME,"value":0}, {"reset":NAME}.
-- button: label, actions:[ACTION] 1-8 in order, confirm, active/enabled:CONDITION. ACTION {"set":NAME,"value":V} {"add":NAME,"by":N} {"toggle":NAME} {"next":NAME (cycle, select),"by":-1 or 1} {"reset":NAME} {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"} {"fold":"toggle/open/close"} {"record":LIST,"text":T,"value":FORMULA,"goal":N,"count":FORMULA,"item"/"spell":{"var":SELECT},"replace":true} (goal: counts from the click, own_entries.progress/percent, done by itself; replace: one entry per thing) {"forget":LIST,"item":{"var":SELECT}} {"entry":SELECT,"do":"done/undone/toggle/delete/update"}. Never anything in the game.
-  Details button: label, actions:[ACTION] 1-8 in order, confirm:"Question?", active:CONDITION (marked), enabled:CONDITION (greyed out while false). ACTION {"set":NAME,"value":V} (no value = all/clear), {"add":NAME,"by":N}, {"toggle":NAME}, {"next":NAME (cycle, select),"by":-1 or 1}, {"reset":NAME} (now: new count; else start value), {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"}, {"fold":"toggle/open/close"} (needs collapse), {"record":LIST,"text":"…" or {"var":NAME},"value":FORMULA,"done":false,"goal":N or {"var":NAME},"count":FORMULA} (new own entry in source own_entries; value is worked out at the click and kept: a snapshot. With goal and count the entry counts by itself from the click on: fields goal, progress, percent, reached; done at the goal. Queries in count need no range. "item" or "spell": number or {"var":SELECT} = what the entry stands for: group own_entries by item or spell and add formula columns from bag_items, auras or cooldowns for an own watch list; "replace":true keeps one entry per thing), {"forget":LIST,"item"/"spell"/"text":…,"range":RANGE} (takes that entry out; range = only entries made in it), {"entry":SELECT,"do":"done/undone/toggle/delete/update","text":…,"value":FORMULA} (the entry chosen in that select control). A stopwatch's "onStop":[ACTION] runs right after Stop, before a restart starts the next run: {"record":"Runs","value":earnings with "range":{"run":NAME}} keeps the run value with the prices of that moment. Changes only this workspace and own entries, never anything in the game. Tab: {"actions":[{"set":"tab","value":"loot"}],"active":{"variable":"tab","equals":"loot"}}.
+- button: label, actions:[ACTION] 1-8 in order, confirm, active/enabled:CONDITION. ACTION {"set":NAME,"value":V} {"add":NAME,"by":N} {"toggle":NAME} {"next":NAME (cycle, select),"by":-1 or 1} {"reset":NAME} {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"} {"fold":"toggle/open/close"} {"record":LIST or {"var":NAME} (chosen list),"text":T,"value":FORMULA,"goal":N,"count":FORMULA,"item"/"spell":{"var":SELECT},"replace":true} (goal: counts from the click, own_entries.progress/percent, done by itself; replace: one entry per thing) {"forget":LIST,"item":{"var":SELECT}} ({"forget":LIST} = empty the list, "done":true = only finished) {"entry":SELECT,"do":"done/undone/toggle/delete/update"}.
+  Details button: label, actions:[ACTION] 1-8 in order, confirm:"Question?", active:CONDITION (marked), enabled:CONDITION (greyed out while false). ACTION {"set":NAME,"value":V} (no value = all/clear), {"add":NAME,"by":N}, {"toggle":NAME}, {"next":NAME (cycle, select),"by":-1 or 1}, {"reset":NAME} (now: new count; else start value), {"watch":NAME,"do":"start/pause/resume/stop/toggle/restart"}, {"fold":"toggle/open/close"} (needs collapse), {"record":LIST or {"var":NAME} (the list a control stands at; at "all" one named like the control),"text":"…" or {"var":NAME},"value":FORMULA,"done":false,"goal":N or {"var":NAME},"count":FORMULA} (new own entry in source own_entries; value is worked out at the click and kept: a snapshot. With goal and count the entry counts by itself from the click on: fields goal, progress, percent, reached; done at the goal. Queries in count need no range. "item" or "spell": number or {"var":SELECT} = what the entry stands for: group own_entries by item or spell and add formula columns from bag_items, auras or cooldowns for an own watch list; "replace":true keeps one entry per thing), {"forget":LIST,"item"/"spell"/"text":…,"range":RANGE} (takes that entry out; range = only entries made in it; without item, spell and text the whole list, asks first; "done":true = only its finished entries), {"entry":SELECT,"do":"done/undone/toggle/delete/update","text":…,"value":FORMULA} (the entry chosen in that select control). A stopwatch's "onStop":[ACTION] runs right after Stop, before a restart starts the next run: {"record":"Runs","value":earnings with "range":{"run":NAME}} keeps the run value with the prices of that moment. Changes only this workspace and own entries, never anything in the game. Tab: {"actions":[{"set":"tab","value":"loot"}],"active":{"variable":"tab","equals":"loot"}}.
 "display": switch "button" (active when on), cycle "tabs" (options side by side; option "icon"), stopwatch "icons" ([play/pause] clock [stop]). "style":{STYLE} on any control.
-Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped); {"var":"me"} = my character's name, no control needed. Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} (from the stored time; all before the first click) or {"seconds":{"var":NAME}}. Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece: a switch plus pieces with it = a collapsible section.
+Use: filter ["zone","eq",{"var":NAME}] (any op but in; empty = condition dropped); {"var":"me"} = my character's name, no control needed. Formula {"var":NAME} (number, switch 1/0) or {"switch":NAME,"cases":{"vendor":F,"auction":F},"default":F} (one unit; switch cases "true"/"false"). Period of a query, rate or component {"since":NAME} or {"seconds":{"var":NAME}}. Loot "valuation":{"var":NAME} with vendor/auction/farm/none. "visible":{"variable":NAME} or {"variable":NAME,"equals":V} on a component or any piece.
 Session dashboard: scope "character"; bind earnings to range.run and span.of.run, one loot valuation everywhere; past runs: join intervals "during", group link1.id. Bag slots now: raw:item.bagspace, latest free and total, range last all.
 ## Worked example: an editable session dashboard
 {"canvas":{"background":{"border":"#5c5036","borderWidth":2,"color":"#15191f","radius":14,"shape":"round"},"buttons":{"active":{"fill":"#514329"},"border":"#514d42","borderWidth":1,"disabled":{"text":"#74777c"},"fill":"#242830","hover":{"border":"#e5c478"},"pressed":{"fill":"#3a3020"},"radius":5,"shape":"round","size":13,"text":"#e5c478"},"collapse":{"keep":109},"items":[{"category":"Farm","color":"#f0f3f6","control":"stopwatch","display":"icons","h":78,"onStop":[{"record":"Farmrunden","text":{"var":"farm_name"},"value":{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"}}],"size":19,"type":"control","var":"farm_run","w":430,"x":24,"y":19},{"align":"CENTER","color":"#e5c478","empty":"—","formula":{"args":[{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"}],"op":"per_hour","run":"farm_run"},"h":78,"size":20,"type":"value","w":341,"x":548,"y":19},{"control":"fold","h":78,"style":{"shape":"rect"},"type":"control","var":"farm_fold","w":74,"x":902,"y":19},{"control":"cycle","display":"tabs","h":65,"options":[{"label":"Loot","value":"loot"},{"label":"History","value":"chart"},{"label":"Statistics","value":"stats"},{"label":"Runs","value":"runs"},{"label":"Goals","value":"goals"}],"type":"control","value":"loot","var":"farm_view","w":952,"x":24,"y":379},{"fill":"#20252d","h":140,"radius":8,"role":"decoration","shape":"round","type":"shape","w":308,"x":24,"y":117},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Total value","type":"text","w":292,"x":32,"y":124},{"align":"CENTER","color":"#e5c478","empty":"—","formula":{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"},"h":87,"size":23,"type":"value","w":292,"x":32,"y":165},{"fill":"#20252d","h":140,"radius":8,"role":"decoration","shape":"round","type":"shape","w":308,"x":346,"y":117},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"XP per hour","type":"text","w":292,"x":354,"y":124},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"args":[{"query":{"measure":{"agg":"sum","field":"amount"},"range":{"run":"farm_run"},"source":"xp","span":{"of":[{"run":"farm_run"}]}}}],"op":"per_hour","run":"farm_run"},"h":87,"size":23,"type":"value","w":292,"x":354,"y":165},{"fill":"#20252d","h":140,"radius":8,"role":"decoration","shape":"round","type":"shape","w":308,"x":668,"y":117},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Bag slots free / total","type":"text","w":292,"x":676,"y":124},{"align":"RIGHT","color":"#9bcba8","empty":"—","formula":{"query":{"measure":{"agg":"latest","field":"free"},"range":{"last":"all"},"source":"raw:item.bagspace"}},"h":87,"size":23,"type":"value","w":102,"x":697,"y":165},{"align":"CENTER","color":"#aeb8c6","h":87,"size":19,"text":"/","type":"text","w":35,"x":799,"y":165},{"align":"LEFT","color":"#9bcba8","empty":"—","formula":{"query":{"measure":{"agg":"latest","field":"total"},"range":{"last":"all"},"source":"raw:item.bagspace"}},"h":87,"size":23,"type":"value","w":113,"x":835,"y":165},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"query":{"measure":{"agg":"count"},"range":{"run":"farm_run"},"source":"kills","span":{"of":[{"run":"farm_run"}]}}},"h":52,"size":18,"type":"value","w":306,"x":24,"y":268},{"align":"CENTER","color":"#aeb8c6","h":42,"size":12,"text":"Kills","type":"text","w":306,"x":24,"y":319},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"query":{"measure":{"agg":"sum","field":"quantity"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}},"h":52,"size":18,"type":"value","w":306,"x":346,"y":268},{"align":"CENTER","color":"#aeb8c6","h":42,"size":12,"text":"Items looted","type":"text","w":306,"x":346,"y":319},{"align":"CENTER","color":"#e5c478","empty":"—","formula":{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},"h":52,"size":18,"type":"value","w":306,"x":668,"y":268},{"align":"CENTER","color":"#aeb8c6","h":42,"size":12,"text":"Loot coins","type":"text","w":306,"x":668,"y":319},{"color":"#f0f3f6","columns":[{"show":"icon","width":58},{"show":"key","title":"Item","width":360},{"formula":{"query":{"measure":{"agg":"sum","field":"quantity"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}},"show":"formula","title":"Qty","width":110},{"formula":{"args":[{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}},{"query":{"measure":{"agg":"sum","field":"quantity"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"div"},"show":"formula","title":"Each","width":155},{"show":"value","title":"Value","width":180},{"show":"toggle","title":"Mode","width":137}],"h":500,"header":true,"query":{"group":"item","limit":500,"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"sort":"value","source":"loot","span":{"of":[{"run":"farm_run"}]}},"size":12,"toggle":{"labels":["NPC","AH","—"],"states":["vendor","auction-only","none"]},"type":"table","visible":{"equals":"loot","variable":"farm_view"},"w":952,"x":24,"y":474},{"bars":true,"color":"#e5c478","formula":{"args":[{"query":{"group":"minute","limit":30,"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"sort":"key","source":"loot","span":{"of":[{"run":"farm_run"}]}}},{"query":{"group":"minute","limit":30,"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"sort":"key","source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}}],"op":"add"},"h":500,"query":{"group":"minute","limit":30,"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"sort":"key","source":"loot","span":{"of":[{"run":"farm_run"}]}},"title":"Value per minute · last 30","type":"chart","visible":{"equals":"chart","variable":"farm_view"},"w":952,"x":24,"y":474},{"fill":"#20252d","h":170,"radius":8,"role":"decoration","shape":"round","type":"shape","visible":{"equals":"stats","variable":"farm_view"},"w":465,"x":24,"y":474},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Kills per minute","type":"text","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":32,"y":481},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"args":[{"query":{"measure":{"agg":"count"},"range":{"run":"farm_run"},"source":"kills","span":{"of":[{"run":"farm_run"}]}}}],"op":"per_minute","run":"farm_run"},"h":117,"size":23,"type":"value","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":32,"y":522},{"fill":"#20252d","h":170,"radius":8,"role":"decoration","shape":"round","type":"shape","visible":{"equals":"stats","variable":"farm_view"},"w":465,"x":511,"y":474},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Value per kill","type":"text","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":519,"y":481},{"align":"CENTER","color":"#e5c478","empty":"—","formula":{"args":[{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"},{"query":{"measure":{"agg":"count"},"range":{"run":"farm_run"},"source":"kills","span":{"of":[{"run":"farm_run"}]}}}],"op":"div"},"h":117,"size":23,"type":"value","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":519,"y":522},{"fill":"#20252d","h":170,"radius":8,"role":"decoration","shape":"round","type":"shape","visible":{"equals":"stats","variable":"farm_view"},"w":465,"x":24,"y":662},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Items per minute","type":"text","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":32,"y":669},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"args":[{"query":{"measure":{"agg":"sum","field":"quantity"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"per_minute","run":"farm_run"},"h":117,"size":23,"type":"value","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":32,"y":710},{"fill":"#20252d","h":170,"radius":8,"role":"decoration","shape":"round","type":"shape","visible":{"equals":"stats","variable":"farm_view"},"w":465,"x":511,"y":662},{"align":"CENTER","color":"#aeb8c6","h":38,"size":12,"text":"Total XP","type":"text","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":519,"y":669},{"align":"CENTER","color":"#f0f3f6","empty":"—","formula":{"query":{"measure":{"agg":"sum","field":"amount"},"range":{"run":"farm_run"},"source":"xp","span":{"of":[{"run":"farm_run"}]}}},"h":117,"size":23,"type":"value","visible":{"equals":"stats","variable":"farm_view"},"w":449,"x":519,"y":710},{"align":"LEFT","color":"#aeb8c6","h":50,"size":12,"text":"No auction price: value is missing.","type":"text","visible":{"equals":"stats","variable":"farm_view"},"w":952,"x":24,"y":854},{"color":"#f0f3f6","control":"text","h":60,"label":"Name of the run","size":12,"type":"control","value":"Run","var":"farm_name","visible":{"equals":"runs","variable":"farm_view"},"w":470,"x":24,"y":474},{"color":"#f0f3f6","control":"number","h":60,"label":"From seconds","max":36000,"min":0,"size":12,"step":60,"type":"control","value":0,"var":"farm_least","visible":{"equals":"runs","variable":"farm_view"},"w":470,"x":506,"y":474},{"color":"#f0f3f6","columns":[{"format":"start","formula":{"query":{"group":"id","measure":{"agg":"max","field":"start"},"range":{"last":"all"},"source":"intervals","where":[["category","eq","Farm"],["state","eq","stopped"]]}},"show":"formula","title":"Date","width":224},{"formula":{"query":{"group":"id","measure":{"agg":"latest","field":"zone"},"range":{"last":"all"},"source":"intervals","where":[["category","eq","Farm"],["state","eq","stopped"]]}},"show":"formula","title":"Start zone","width":208},{"formula":{"query":{"group":"id","measure":{"agg":"max","field":"seconds"},"range":{"last":"all"},"source":"intervals","where":[["category","eq","Farm"],["state","eq","stopped"]]}},"show":"formula","title":"Duration","width":145},{"formula":{"args":[{"query":{"group":"link1.id","joins":[{"source":"intervals","time":"during"}],"measure":{"agg":"sum","field":"income"},"range":{"last":"all"},"source":"money","where":[["cause","in",["loot","loot-model"]]]}},{"query":{"group":"link1.id","joins":[{"source":"intervals","time":"during"}],"measure":{"agg":"sum","field":"value"},"range":{"last":"all"},"source":"loot"}}],"op":"add_available"},"show":"formula","title":"Value","width":175},{"formula":{"args":[{"args":[{"args":[{"query":{"group":"link1.id","joins":[{"source":"intervals","time":"during"}],"measure":{"agg":"sum","field":"income"},"range":{"last":"all"},"source":"money","where":[["cause","in",["loot","loot-model"]]]}},{"query":{"group":"link1.id","joins":[{"source":"intervals","time":"during"}],"measure":{"agg":"sum","field":"value"},"range":{"last":"all"},"source":"loot"}}],"op":"add_available"},{"const":3600}],"op":"mul"},{"query":{"group":"id","measure":{"agg":"max","field":"seconds"},"range":{"last":"all"},"source":"intervals","where":[["category","eq","Farm"],["state","eq","stopped"]]}}],"op":"div"},"show":"formula","title":"Gold/h","unit":"copper/h","width":175},{"show":"delete_interval","width":73}],"h":430,"query":{"group":"id","limit":500,"measure":{"agg":"max","field":"start"},"range":{"last":"all"},"sort":"value","source":"intervals","where":[["category","eq","Farm"],["state","eq","stopped"],["seconds","ge",{"var":"farm_least"}]]},"size":12,"sortable":true,"type":"table","visible":{"equals":"runs","variable":"farm_view"},"w":952,"x":24,"y":544},{"actions":[{"do":"restart","watch":"farm_run"}],"confirm":"Start a new run? The current one ends and keeps its value.","control":"button","h":78,"label":"New run","style":{"icon":"reset","show":"icon"},"type":"control","var":"farm_new","w":67,"x":462,"y":19},{"color":"#f0f3f6","control":"number","h":66,"label":"Gold per hour goal (0 = off)","min":0,"size":13,"step":100000,"type":"control","unit":"copper","value":0,"var":"farm_goal","visible":{"equals":"goals","variable":"farm_view"},"w":952,"x":24,"y":474},{"color":"#f0f3f6","control":"number","h":66,"label":"Warn below free bag slots","max":100,"min":0,"size":13,"type":"control","value":4,"var":"farm_bags","visible":{"equals":"goals","variable":"farm_view"},"w":952,"x":24,"y":546},{"color":"#f0f3f6","control":"text","h":66,"label":"Note","size":13,"type":"control","var":"farm_note","visible":{"equals":"goals","variable":"farm_view"},"w":600,"x":24,"y":618},{"actions":[{"record":"Farmrunden","text":{"var":"farm_note"},"value":{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"}},{"reset":"farm_note"}],"control":"button","h":66,"label":"Keep current value","type":"control","var":"farm_keep","visible":{"equals":"goals","variable":"farm_view"},"w":340,"x":636,"y":618},{"color":"#f0f3f6","columns":[{"show":"key","title":"Kept","width":330},{"format":"start","formula":{"query":{"measure":{"agg":"max","field":"t"},"source":"own_entries"}},"show":"formula","title":"When","width":290},{"show":"value","title":"Value","unit":"copper","width":300},{"show":"delete_entry","width":80}],"h":278,"header":true,"query":{"group":"id","limit":200,"measure":{"agg":"sum","field":"value"},"range":{"last":"all"},"sort":"key","source":"own_entries","where":[["list","eq","Farmrunden"]]},"size":12,"type":"table","visible":{"equals":"goals","variable":"farm_view"},"w":952,"x":24,"y":696}]},"id":"show-farmer","omniview":"component/2","rules":[{"style":{"border":"#e5a03a","caption":"Below the gold goal","icon":"coin"},"when":{"all":[{"timer":true},{"op":"lt","to":{"var":"farm_goal"},"value":{"args":[{"args":[{"query":{"measure":{"agg":"sum","field":"income"},"range":{"run":"farm_run"},"source":"money","span":{"of":[{"run":"farm_run"}]},"where":[["cause","in",["loot","loot-model"]]]}},{"query":{"measure":{"agg":"sum","field":"value"},"range":{"run":"farm_run"},"source":"loot","span":{"of":[{"run":"farm_run"}]}}}],"op":"add"}],"op":"per_hour","run":"farm_run"}}]}},{"style":{"border":"#e0453a","caption":"Bags almost full","icon":"triangle","sound":"warning"},"when":{"op":"lt","to":{"var":"farm_bags"},"value":{"game":"freeBagSlots"}}}],"scope":"character","title":"Farm tracker","view":"canvas"}
 ## UNIT
-class copper copper/count copper/h copper/min count count/h count/min countdown datetime item map npc number number/min quest race ratio seconds sex spell text time xp xp/count xp/h xp/min (countdown = 2 d 5 h, 4:59 min; time = 18:30; item, map, npc, quest, spell = name behind the number)
+class copper copper/count copper/h copper/min count count/h count/min countdown date datetime item map npc number number/min quest race ratio seconds sex spell text time xp xp/count xp/h xp/min (countdown = 2 d 5 h; time = 18:30; item, map, npc, quest, spell = name behind the number)
 ## LIMITS
 JSON 262144 bytes; formula nodes 200, depth 12.
 ## EXAMPLES
-{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","shape":"none","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}
+{"omniview":"component/2","id":"goal","title":"Kill goal","view":"canvas","canvas":{"items":[{"type":"value","x":0,"y":0,"w":1000,"h":300,"formula":{"query":{"source":"kills"}},"barMax":20,"look":"ring"}]}}
 {"omniview":"workspace/2","name":"Farm","range":"today","pages":[{"name":"Today","layout":"grid","items":[{"ref":"map","pos":{"x":0,"y":0,"w":8,"h":5}}]}],"components":[{"omniview":"component/2","id":"map","title":"Kills","view":"heatmap","query":{"source":"kills"}}]}
 Canvas with a button that steps through the period, a value and a table:
 {"omniview":"component/2","id":"gold-canvas","title":"Gold","view":"canvas","canvas":{"items":[{"type":"control","control":"cycle","var":"days","label":"Days","options":[{"label":"1","value":1},{"label":"7","value":7}],"value":7,"x":0,"y":0,"w":400,"h":120},{"type":"value","x":420,"y":0,"w":580,"h":120,"unit":"copper","formula":{"query":{"source":"money","range":{"days":{"var":"days"}},"measure":{"agg":"sum","field":"income"}}}},{"type":"table","x":0,"y":140,"w":1000,"h":860,"query":{"source":"money","range":{"days":{"var":"days"}},"group":"cause","measure":{"agg":"sum","field":"income"}},"columns":[{"show":"key"},{"show":"value"}]}]}}
 ## Registered raw schemas
 raw:group.member*: num class level; text guid name realm role state unit; bool current online
-raw:player.bind*: text location trigger
 raw:player.played*: num level total
 raw:player.status*: bool afk combat dead dnd ffa ghost mounted pvp resting
-raw:player.title*: num title; text name
-raw:cooldown.start*: num duration endsAt id itemID remaining slot spell; text kind
-raw:chat.message*: num channelNumber line; text channel channelName chatName flags guid language message sender target
-raw:economy.mail*: num attachment attachments basis context counterparty days endsAt postage slot; copper amount cod; text state; bool itemsComplete returned
-raw:economy.auction*: num auctionID band context duration endsAt itemID quantity status; copper bid buyout depositQuote unitPrice; sec seconds; text link state
 raw:item.bagspace*: num bags free specialFree specialTotal total
 raw:player.cast*: num anchor ms spell; text bar by cast state
-raw:loot.roll*: num count endsAt itemID quality roll; sec seconds; text item; bool bop greed need
-raw:guild.member*: num level rankIndex; text class guid name rank state zone; bool current online
-raw:world.holiday*: num endsAt event startsAt; text ends kind starts title
+raw:chat.message*: num channelNumber line; text channel channelName chatName flags guid language message sender target
 raw:encounter.state*: num anchor difficulty ms size; text id name source state; bool success
-raw:raid.marker*: num marker; text guid name unit
-raw:pvp.stats*: num dk hk rank sessionHK sessionHonor yesterdayHK yesterdayHonor; text trigger
+raw:guild.member*: num level rankIndex; text class guid name rank state zone; bool current online
 raw:friend.member*: num level; text area class guid name note state; bool current online
+raw:cooldown.start*: num duration endsAt id itemID remaining slot spell; text kind
+raw:player.title*: num title; text name
+raw:player.bind*: text location trigger
+raw:mail.pending*: bool new
+raw:world.explored*: num map overlays
+raw:raid.marker*: num marker; text guid name unit
+raw:world.holiday*: num endsAt event startsAt; text ends kind starts title
+raw:pvp.stats*: num dk hk rank sessionHK sessionHonor yesterdayHK yesterdayHonor; text trigger
+raw:economy.mail*: num attachment attachments basis context counterparty days endsAt postage slot; copper amount cod; text state; bool itemsComplete returned
+raw:economy.auction*: num auctionID band context duration endsAt itemID quantity status; copper bid buyout depositQuote unitPrice; sec seconds; text link state
+raw:loot.roll*: num count endsAt itemID quality roll; sec seconds; text item; bool bop greed need
 raw:achievement.criteria*: num achievement
 raw:achievement.earned*: num id points; text name; bool again
 raw:achievement.list*: num part
@@ -407,7 +438,6 @@ raw:item.wealth*: num stat; text label trigger value
 raw:item.weaponenchant*: num mainCharges mainId mainMs offCharges offId offMs; bool main off
 raw:loot.message*: num count itemID line roll rollID; text guid item kind player rest text; bool itemFirst
 raw:loot.rollresult*: num itemID; text item key source winner; bool done
-raw:mail.pending*: bool new
 raw:merchant.offer*: num npc; text merchant
 raw:meter.event*: num anchor count epoch n skipped start; text data event reason
 raw:minimap.tracking*: 
@@ -458,7 +488,6 @@ raw:quest.removal*: num anchor map ms quest x y
 raw:quest.state*: num level ms quest xp; copper money; text state title; bool complete
 raw:quest.text*: num npc quest xp; copper money; text objective stage text title
 raw:rare.seen*: num map npc x y; text source via; bool dead
-raw:row.same*: num of
 raw:session.ended*: text reason
 raw:session.started*: num interface; text addon build locale
 raw:social.request*: text area detail kind name
@@ -472,7 +501,6 @@ raw:transmog.slots*:
 raw:travel.taxinodes*: num map
 raw:who.result*: num total
 raw:world.clock*: num hour minute server; text trigger
-raw:world.explored*: num map overlays
 raw:world.itemtext*: num page; text creator material text title
 raw:world.loading*: num anchor ms; text state
 raw:world.poi*: num map
@@ -493,6 +521,7 @@ raw:item.sample*: num container previous size; text mode scope
 raw:journal.offload*: num pinned removed segment through; text archive reason state
 raw:journal.recording*: text reason; bool all
 raw:journal.removed*: num hours pinned removed through; text reason
+raw:row.same*: num of
 ## Fixed choices of the client
 OWNER (query, event or structure): value=choice; $ copper, s seconds, t point in time. Then every choice with its numbers.
 AnimaDiversionNodeInfo: state=AnimaDiversionNodeState
@@ -1188,6 +1217,7 @@ before: Value before the change.
 bid: Size of the bid.
 bind: Whether and when the item binds to you (the game's number).
 bop: Whether the item binds when picked up.
+boss: Name of the boss this fight was about. Empty for ordinary fights.
 bosses: How many bosses the instance has.
 bossesKilled: How many bosses you have already defeated in this instance.
 bound: Whether the item is bound to you.
@@ -1275,6 +1305,7 @@ damage: Damage done.
 data: Densely packed original data. Not readable for people; OmniView and the Companion unpack it.
 date: Day it was reached (year-month-day).
 day: Groups everything by calendar day.
+dayhour: Groups everything by the hour of the day, whatever day it was.
 days: Days until it expires or since the event.
 dead: Whether the unit was dead.
 deaths: How often someone died.
@@ -1447,6 +1478,7 @@ kills.isPlayer: Whether the defeated one was another player.
 kind: Which kind of entry it is.
 label: Caption as the game shows it.
 language: Which language was spoken, such as Orcish.
+lastBoss: Whether this entry belongs to your latest boss fight. Filter for yes to see only that fight.
 lastDK: Your dishonorable kills of last week.
 lastHK: Your honorable kills of last week.
 lastHonor: Your honor of last week.
@@ -1457,6 +1489,7 @@ leaderName: Leader of the listed group.
 left: State of the left side of the display, usually the Alliance.
 level: Level.
 levelDiff: How many levels the enemy was above or below you.
+levelUp: With this experience you reached a new level.
 line: Running number of the chat line.
 link: Exact description of the item including enchantment, as the game stores it.
 list: Which list: reputation, skills, durability or currencies.
@@ -1514,8 +1547,10 @@ mob: Identifier of the enemy the threat was measured on.
 mode: Mode used for this record.
 model: Number of the creature's 3D model.
 money: Money the quest pays. Minus means it costs.
+month: Groups everything by month.
 months: How many months ago it was.
 mounted: Whether you were on a mount.
+mountedYards: This much of the distance you were on a mount, without flight masters.
 moved: Ammunition that was only moved, not fired.
 movement.edge.flags: State of your movement as a number, such as running, swimming or riding.
 movement.edge.state: What changed in your movement, such as started or stopped.
@@ -1562,7 +1597,7 @@ overlays: How many parts of the map you had uncovered.
 own: Which side you played on (the game's number).
 ownAccepted: Whether you had accepted the trade. 1 means yes.
 own_entries.item: The item the entry stands for.
-own_entries.progress: What has been counted since the entry was made.
+own_entries.progress: What has been counted since the entry was made. For an item without a count: how many are there now.
 own_entries.spell: The ability the entry stands for.
 page: Which page of the book or sign.
 parent: Reference to the window or transaction above it.
@@ -1570,7 +1605,7 @@ part: Which part of a long list this is.
 parts: How many parts the list was split into.
 paused: Whether the bar was paused.
 perCharacter: Whether the macro belongs to this character only.
-percent: Progress towards the goal in percent, at most 100.
+percent: Progress in percent, at most 100: towards the goal, the next reputation rank or full.
 pet: Whether your pet did the damage.
 pet.stable.name: Name of the pet.
 petDamage: Share of the damage done by this player's pets.
@@ -1635,7 +1670,7 @@ rank: Rank.
 rankIndex: Guild rank as a number. 0 is the guild master.
 raw: Unscaled threat in percent.
 reached: When the goal was reached.
-reaction: How the unit feels about you: 1 to 3 hostile, 4 neutral, 5 and up friendly.
+reaction: How a unit or faction feels about you: 1 to 3 hostile, 4 neutral, 5 and up friendly, 8 exalted.
 ready: Whether the player was ready at the ready check.
 realm: The player's realm.
 reason: Why this entry was made.
@@ -1724,6 +1759,7 @@ statistic.list.id: Number of the statistic.
 statistic.list.name: Name of the statistic.
 statistic.list.value: Value of the statistic as the game shows it.
 status: Status of the process.
+stock: How many of it you have in bags and bank now.
 string: Exact technical description of the item variant.
 subclass: Finer item group, such as cloth, herbs or daggers.
 subclassName: Item type as a word, as the game calls it.
@@ -1778,6 +1814,7 @@ vendorValue: What a merchant pays for it.
 version: Version of the add-on.
 via: How the rare enemy was found.
 waited: How long you had already waited.
+week: Groups everything by calendar week, named by its Monday.
 weekday: Groups everything by weekday.
 what: What exactly the money was for: the item sold, the quest, the creature or a word like repair, flight, bid.
 who.result.name: Name of the player found.
@@ -1803,5 +1840,5 @@ yesterdayHonor: Your honor of yesterday.
 z: Your height in the world in hundredths of a yard.
 zone: Name of the zone.
 ## Remember
-First answer = only the visible draft, no JSON. After approval the valid import.
+First answer = only the visible draft, no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change ("yes, but yellow"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft.
 ## My wish:

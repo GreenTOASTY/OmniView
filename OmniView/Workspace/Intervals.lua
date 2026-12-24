@@ -25,7 +25,7 @@ local function actor()
     return J and type(J.actor) == "number" and J.actor or nil
 end
 local function clean(text, limit)
-    text = tostring(text or ""):gsub("[%c|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    text = tostring(text or ""):gsub("[\1-\31|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
     if #text > limit then text = text:sub(1, limit) end
     return text
 end
@@ -57,13 +57,13 @@ function I.measure(it, at)
 end
 
 -- key: the stopwatch it belongs to (component id), name/category: free text, auto: optional rules
-function I.Start(key, name, category, auto, at, own)
+function I.Start(key, name, category, auto, at, own, limit, again)
     at = at or now()
     local d = db()
     local running = I.current(key,own)
     if running then return running end
     local it = {id = d.next, key = key, name = clean(name, I.MAX_NAME), category = clean(category, I.MAX_NAME),
-        actor = actor(), start = at, segs = {{at}}, state = "running"}
+        actor = actor(), start = at, segs = {{at}}, state = "running", limit = limit, again = limit and again or nil}
     if type(C_Map)=="table" and type(C_Map.GetBestMapForUnit)=="function" then
         local ok,map=pcall(C_Map.GetBestMapForUnit,"player")
         if ok and type(map)=="number" and type(C_Map.GetMapInfo)=="function" then
@@ -110,6 +110,25 @@ function I.Stop(it, at)
     if it.state == "paused" then it.stop = math.max(it.stop, at) end
     it.state, it.autoPaused = "stopped", nil
     changed()
+    return true
+end
+-- R4-279: a countdown whose time is up ends at that very moment and rings once
+function I.due(it, at)
+    if not it or not it.limit or it.state ~= "running" then return false end
+    at = at or now()
+    local over = (I.measure(it, at)) - it.limit
+    if over < 0 then return false end
+    -- R4-282: it starts over by itself; one ring for each full round, one alone after a long gap
+    if it.again then
+        local rounds = math.floor((over + it.limit) / it.limit)
+        if rounds > (it.rounds or 0) then
+            it.rounds = rounds
+            if ns.WorkspaceConditions then ns.WorkspaceConditions.play("alarm") end
+        end
+        return false
+    end
+    I.Stop(it, at - over)
+    if ns.WorkspaceConditions then ns.WorkspaceConditions.play("alarm") end
     return true
 end
 function I.Rename(it, name, category)
@@ -178,6 +197,7 @@ function I.tick(at, lastActive, inCombat, map)
     at = at or now()
     for _, it in ipairs(db().list) do
         local auto = it.auto
+        if it.limit and it.actor==actor() then I.due(it, at) end
         if auto and it.state ~= "stopped" and it.actor==actor() then
             if auto.zone and it.map and map and map ~= it.map then
                 I.Stop(it, at)

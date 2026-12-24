@@ -3,7 +3,7 @@
 ## Notes: Local journal of your own gameplay with a free workspace and HUD. Beta.
 ## Category: Data Export
 ## Author: GreenTOASTY
-## Version: 0.2.84
+## Version: 0.2.85
 ## X-OmniView-Compat: 2
 ## IconTexture: Interface\AddOns\OmniView\Media\Logo
 ## X-License: GPL-3.0

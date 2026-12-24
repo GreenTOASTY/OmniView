@@ -71,9 +71,21 @@ function S.OpenWhen(entry)
         label(320,271,tr("Beute ab","Loot from"))
         d.over=number(384,266,62,6,tr("Ab welchem Wert Beute zählt. 100 Silber sind 1 Gold. Ohne Preis-Add-on gilt der Händlerpreis.","From which value loot counts. 100 silver are 1 gold. Without a price add-on the merchant price counts."))
         label(452,271,tr("Silber","silver"))
-        d.all=check(14,302,tr("Nur wenn alles Angekreuzte zugleich zutrifft","Only when everything ticked holds at the same time"),
+        -- R4-295: loot from a rarity on
+        label(14,299,tr("Seltenheit der Beute","Rarity of the loot"))
+        function d.setQuality(q)
+            d.rarityMin=q
+            d.rarity:SetLabel(q and tr("mindestens ","at least ")..tr(unpack(Cn.RARITY[q+1])) or tr("jede","any"))
+        end
+        d.rarity=Theme.CreateButton(d,"",150,20,nil,function()
+            local q=rawget(d,"rarityMin")
+            d.setQuality(q==nil and 2 or q<5 and q+1 or nil); d.changed()
+        end)
+        d.rarity:SetPoint("TOPLEFT",150,-296)
+        d.rarity:SetTip(tr("Ab welcher Seltenheit Beute zählt. Jeder Klick wählt die nächste. Der Wert daneben gilt zusätzlich.","From which rarity loot counts. Each click picks the next one. The value above counts as well."))
+        d.all=check(14,320,tr("Nur wenn alles Angekreuzte zugleich zutrifft","Only when everything ticked holds at the same time"),
             tr("Aus: eines davon genügt. An: zum Beispiel nur in einer Gruppe und zugleich in einem Dungeon.","Off: one of them is enough. On: for example only in a group and in a dungeon at once."))
-        d.result=label(14,330,"","accent"); d.result:SetPoint("RIGHT",-14,0); d.result:SetHeight(44); d.result:SetJustifyV("TOP")
+        d.result=label(14,343,"","accent"); d.result:SetPoint("RIGHT",-14,0); d.result:SetHeight(42); d.result:SetJustifyV("TOP")
         local function button(x,width,text,style,fn,tip)
             local b=Theme.CreateButton(d,text,width,24,style,fn)
             b:SetPoint("TOPLEFT",x,-388)
@@ -86,6 +98,7 @@ function S.OpenWhen(entry)
             for id,c in pairs(d.events) do if c:GetChecked() then w.events[id]=true end end
             if not d.forever:GetChecked() then w.seconds=math.max(1,math.min(Tr.MAX_SECONDS,tonumber(d.seconds:GetText()) or 10)) end
             w.over=(tonumber(d.over:GetText()) or 0)*100
+            w.quality=rawget(d,"rarityMin")
             return w
         end
         function d.changed()
@@ -106,6 +119,7 @@ function S.OpenWhen(entry)
             d.forever:SetChecked(next(w.events)~=nil and w.seconds==nil)
             d.seconds:SetText(tostring(w.seconds or 10))
             d.over:SetText(tostring(math.floor((w.over or 5000)/100)))
+            d.setQuality(w.quality)
             d.changed()
         end
         function d.apply()

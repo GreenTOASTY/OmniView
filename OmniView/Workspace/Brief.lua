@@ -38,7 +38,7 @@ end
 -- Keep text on its own line and limit free-form labels without breaking UTF-8.
 local function safeLabel(value)
     if type(value)~="string" or value=="" then return nil end
-    value=ns.AIBrief.cleanText(value):gsub("[%c|]"," ")
+    value=ns.AIBrief.cleanText(value):gsub("[\1-\31|]"," ")
     if #value<=160 then return value end
     local stop=161
     while stop>1 and (value:byte(stop) or 0)>=128 and value:byte(stop)<192 do stop=stop-1 end

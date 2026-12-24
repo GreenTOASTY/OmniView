@@ -179,6 +179,8 @@ progress.change.key|Welcher Ruf, welche Fertigkeit oder welche Währung sich ge�
 loot.rollresult.key|Kennung der Würfelrunde.|Identifier of the loot roll.
 kill|Verweis auf den Kill, zu dem dieser Eintrag gehört.|Reference to the kill this entry belongs to.
 fight|Nummer des Kampfes. Alle Zeilen eines Kampfes tragen dieselbe.|Number of the fight. All rows of one fight share it.
+boss|Name des Bosses, um den es in diesem Kampf ging. Leer bei gewöhnlichen Kämpfen.|Name of the boss this fight was about. Empty for ordinary fights.
+lastBoss|Ob dieser Eintrag zu deinem letzten Bosskampf gehört. Mit dem Filter „Ja“ siehst du nur diesen Kampf.|Whether this entry belongs to your latest boss fight. Filter for yes to see only that fight.
 meterKind|Was gemessen wurde: Schaden, Heilung, erlittener Schaden, Unterbrechungen und so weiter.|What was measured: damage, healing, damage taken, interrupts and so on.
 isPlayer|Ob es ein Spieler war.|Whether it was a player.
 isPet|Ob ein Begleiter oder Diener zugeschlagen hat.|Whether a pet or minion did it.
@@ -287,15 +289,16 @@ postage|Porto für die Post.|Postage for the mail.
 present|Ob dein Begleiter bei dir war.|Whether your pet was with you.
 previous|Verweis auf den vorherigen Eintrag dieser Art. So erkennt OmniView Lücken.|Reference to the previous entry of this kind. OmniView finds gaps that way.
 price|Preis, den das Preis-Add-on für ein Stück nennt.|Price the price add-on gives for one piece.
-own_entries.progress|So viel wurde seit dem Anlegen des Eintrags gezählt.|What has been counted since the entry was made.
+own_entries.progress|So viel wurde seit dem Anlegen gezählt. Beim Gegenstand ohne Zählung: so viele sind jetzt da.|What has been counted since the entry was made. For an item without a count: how many are there now.
 goal|Das Ziel, das du dem Eintrag gegeben hast.|The goal you gave the entry.
-percent|Fortschritt zum Ziel in Prozent, höchstens 100.|Progress towards the goal in percent, at most 100.
+percent|Fortschritt in Prozent, höchstens 100: zum Ziel, zur nächsten Rufstufe oder bis voll.|Progress in percent, at most 100: towards the goal, the next reputation rank or full.
 kills.isPlayer|Ob der Besiegte ein anderer Spieler war.|Whether the defeated one was another player.
 duels.seconds|Dauer des Duells ab dem Ende des Countdowns.|Duration of the duel from the end of the countdown.
 rollChoice|Wofür sich der Spieler entschieden hat: Bedarf, Gier, gepasst oder Entzaubern.|What the player chose: need, greed, passed or disenchant.
 rolled|Die gewürfelte Zahl von 1 bis 100.|The number rolled, from 1 to 100.
 won|Ob dieser Spieler den Wurf gewonnen hat. Das belegt noch nicht, dass der Gegenstand auch angekommen ist.|Whether this player won the roll. That is not yet proof that the item arrived.
 own_entries.item|Der Gegenstand, für den der Eintrag steht.|The item the entry stands for.
+stock|So viele hast du davon jetzt in Taschen und Bank.|How many of it you have in bags and bank now.
 own_entries.spell|Der Zauber, für den der Eintrag steht.|The ability the entry stands for.
 ammo.item|Welche Munition im Munitionsplatz lag.|Which ammunition lay in the ammunition slot.
 reached|Wann das Ziel erreicht wurde.|When the goal was reached.
@@ -312,7 +315,7 @@ profession.recipes.rank|Deine Fertigkeit in diesem Beruf.|Your skill in this pro
 pvp.stats.rank|Dein PvP-Rang als Zahl.|Your PvP rank as a number.
 rankIndex|Gildenrang als Zahl. 0 ist der Gildenmeister.|Guild rank as a number. 0 is the guild master.
 raw|Unverrechnete Bedrohung in Prozent.|Unscaled threat in percent.
-reaction|Wie die Einheit zu dir steht: 1 bis 3 feindlich, 4 neutral, ab 5 freundlich.|How the unit feels about you: 1 to 3 hostile, 4 neutral, 5 and up friendly.
+reaction|Wie eine Einheit oder Fraktion zu dir steht: 1 bis 3 feindlich, 4 neutral, ab 5 freundlich, 8 ehrfürchtig.|How a unit or faction feels about you: 1 to 3 hostile, 4 neutral, 5 and up friendly, 8 exalted.
 ready|Ob der Spieler beim Bereitschaftscheck bereit war.|Whether the player was ready at the ready check.
 realm|Realm des Spielers.|The player's realm.
 reason|Warum dieser Eintrag entstanden ist.|Why this entry was made.
@@ -507,6 +510,8 @@ unpriced|Belegte Plätze, für die kein Preis bekannt ist. Sie fehlen im Wert.|U
 gain|Um wie viel das Questziel vorankam.|How much the quest objective advanced.
 airSeconds|Zeit, in der das Spiel dich als fallend meldete: Sprünge, Stürze und langsames Fallen, ohne Fliegen und Schwimmen.|Time the game reported you as falling: jumps, falls and slow falls, without flying and swimming.
 longFalls|Fallphasen ab 1,5 Sekunden. Ein normaler Sprung dauert höchstens etwa eine Sekunde, hier ging es also tief hinunter oder langsam abwärts.|Falling episodes of 1.5 seconds or more. A normal jump takes about one second at most, so this was a long way down or a slow fall.
+levelUp|Mit dieser Erfahrung hast du eine neue Stufe erreicht.|With this experience you reached a new level.
+mountedYards|So viel der Strecke warst du auf einem Reittier unterwegs, ohne Flugmeister.|This much of the distance you were on a mount, without flight masters.
 glideSeconds|Zeit, in der dein Charakter geglitten ist, laut Spiel.|Time your character was gliding, according to the game.
 healed|Geheilte Lebenspunkte.|Health healed.
 healing|Geleistete Heilung.|Healing done.
@@ -573,7 +578,10 @@ v|Zahl aus einer Spielabfrage.|Number from a game query.
 values|Liste mehrerer Werte.|List of several values.
 variantRef|Genaue Ausführung des Gegenstands mit Zusatz und Verzauberung.|Exact version of the item with suffix and enchantment.
 vendorValue|Was ein Händler dafür bezahlt.|What a merchant pays for it.
+week|Fasst alles nach Kalenderwoche zusammen, benannt nach dem Montag.|Groups everything by calendar week, named by its Monday.
+month|Fasst alles nach Monat zusammen.|Groups everything by month.
 weekday|Fasst alles nach Wochentag zusammen.|Groups everything by weekday.
+dayhour|Fasst alles nach der Stunde des Tages zusammen, egal an welchem Tag.|Groups everything by the hour of the day, whatever day it was.
 yards|Zurückgelegte Strecke in Yards.|Distance covered in yards.
 entry|Platz des Eintrags in der aufgezeichneten Liste, beginnend bei 1.|Position of the entry in the recorded list, starting at 1.
 current|Ob dieser Eintrag zum neuesten bekannten Stand gehört. Mit dem Filter „Ja“ siehst du nur, was zuletzt galt.|Whether this entry belongs to the newest known state. Filter for yes to see only what applied last.

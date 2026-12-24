@@ -39,7 +39,7 @@ Layers.CHOICES={
 local RANGES={false,"session","today","yesterday","week","days30","all"}
 local ALPHAS={1,0.75,0.5,0.25}
 
-local LOOK={label=true,color=true,alpha=true,hidden=true,range=true,icon=true,badge=true,size=true,colors=true}
+local LOOK={label=true,color=true,alpha=true,hidden=true,range=true,icon=true,badge=true,size=true,colors=true,visible=true}
 local function content(layer)
     local out={}
     for k,v in pairs(layer) do if not LOOK[k] then out[k]=v end end
@@ -83,12 +83,13 @@ local function create()
             for _,c in ipairs(Layers.CHOICES) do
                 entries[#entries+1]={L.lang()=="en" and c.en or c.de,function()
                     local made=Spec.copy(c.make)
-                    made.color,made.alpha,made.range=layer.color,layer.alpha,layer.range
+                    made.color,made.alpha,made.range,made.visible=layer.color,layer.alpha,layer.range,layer.visible
                     if made.kind=="points" and layer.icon~=nil then made.icon=layer.icon end
                     d.layers[i]=made
                     redraw()
                 end}
             end
+            entries[#entries+1]={T("CTRL_VISIBLE"),line=true,sub=S.VisibleEntries(d.card.owner or d.card,layer,function(change) change(layer); redraw() end)}
             S.BoardPopup(self,entries)
         end)
         row.range=button(220,110,function(layer)

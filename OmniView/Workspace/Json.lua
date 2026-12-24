@@ -20,6 +20,7 @@ end
 function J.decode(text)
     if type(text)~="string" then return nil,{msg="text"} end
     if #text>J.MAX_BYTES then return nil,{msg="too-large"} end
+    if text:find("\0",1,true) then return nil,{msg="control-character"} end
     local pos,nodes=1,0
     local function fail(msg)
         local line,col=1,1
@@ -55,11 +56,13 @@ function J.decode(text)
                         code=0x10000+(code-0xD800)*1024+(low-0xDC00)
                         pos=pos+6
                     elseif code>=0xDC00 and code<=0xDFFF then fail("bad-escape") end
+                    if code==0 then fail("control-character") end
                     out[#out+1]=utf8char(code)
                 else fail("bad-escape") end
             elseif c:byte()<32 then fail("control-character")
             else
-                local s,e=text:find('^[^"\\%c]+',pos)
+                -- not %c: depending on the system it also counts bytes of characters like the arrow to the left (R4-300)
+                local s,e=text:find('^[^"\\\1-\31]+',pos)
                 out[#out+1]=text:sub(s,e); pos=e+1
             end
         end
@@ -145,7 +148,7 @@ local function isArray(t)
     return true
 end
 local function quote(s)
-    return '"'..s:gsub('[%c"\\]',function(c)
+    return '"'..s:gsub('[\1-\31"\\]',function(c)
         local m={['"']='\\"',["\\"]="\\\\",["\n"]="\\n",["\r"]="\\r",["\t"]="\\t"}
         return m[c] or string.format("\\u%04x",c:byte())
     end)..'"'

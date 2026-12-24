@@ -23,8 +23,25 @@ local function actor()
     local J = ns.ReloadedJournal
     return J and type(J.actor) == "number" and J.actor or nil
 end
+-- R4-271: where the player stood at the click, as a share of the map (0 to 1) like every other place
+local function place()
+    local M = C_Map
+    if not (M and M.GetBestMapForUnit) then return end
+    local function read(fn, ...)
+        if type(fn) ~= "function" then return end
+        local ok, a, b = pcall(fn, ...)
+        if not ok or type(issecretvalue) == "function" and (issecretvalue(a) or issecretvalue(b)) then return end
+        return a, b
+    end
+    local map = read(M.GetBestMapForUnit, "player")
+    if type(map) ~= "number" then return end
+    local pos = read(M.GetPlayerMapPosition, map, "player")
+    local x, y = read(type(pos) == "table" and pos.GetXY, pos)
+    if type(x) ~= "number" or type(y) ~= "number" or x < 0 or y < 0 or x > 1 or y > 1 or x == 0 and y == 0 then return map end
+    return map, math.floor(x * 10000 + 0.5) / 10000, math.floor(y * 10000 + 0.5) / 10000
+end
 function O.clean(text, limit)
-    text = tostring(text or ""):gsub("[%c|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    text = tostring(text or ""):gsub("[\1-\31|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
     if #text > limit then text = text:sub(1, limit) end
     return text
 end
@@ -33,6 +50,15 @@ local function number(v) return type(v) == "number" and v == v and math.abs(v) <
 -- R4-230b (owner 21.12.2026): an entry with a goal counts by itself what a formula finds since the entry was made.
 -- goal: {goal=number, count=FORMULA with all controls put in, actor=character or nil for all}
 local busy
+-- R4-281: an item with a goal but nothing to count: how many are in bags and bank now
+function O.stock(rec)
+    local P = ns.WorkspaceProvider
+    return rec.item and P and P.owned and P.owned(rec.item) or nil
+end
+function O.isDone(rec)
+    if rec.done then return true end
+    return rec.goal ~= nil and rec.count == nil and (O.stock(rec) or 0) >= rec.goal
+end
 local function counted(rec)
     if rec.done and rec.have then return rec.have end
     -- a goal may count own entries too; while it does, entries have no progress of their own
@@ -50,11 +76,11 @@ local function same(rec, list, text, about)
     if about.item or about.spell then return rec.item == about.item and rec.spell == about.spell end
     return not rec.item and not rec.spell and rec.text == text
 end
--- from: only entries made since then
-function O.forget(list, text, about, from)
+-- from: only entries made since then; whole: every entry of the list; done (true/false): only finished or only open ones
+function O.forget(list, text, about, from, whole, done)
     list, text, about = O.clean(list, O.MAX_LIST), O.clean(text, O.MAX_TEXT), about or {}
     local all, any = db().list, false
-    for i = #all, 1, -1 do if same(all[i], list, text, about) and (not from or all[i].t >= from) then table.remove(all, i); any = true end end
+    for i = #all, 1, -1 do if (whole and all[i].list == list or not whole and same(all[i], list, text, about)) and (done == nil or O.isDone(all[i]) == done) and (not from or all[i].t >= from) then table.remove(all, i); any = true end end
     if any then changed() end
     return any
 end
@@ -69,9 +95,10 @@ function O.add(list, text, value, done, at, goal, about, replace)
     local t = at or now()
     local rec = {id = d.next, list = list, text = O.clean(text, O.MAX_TEXT), value = number(value), done = done == true or nil,
         t = t, changed = t, actor = actor(), item = number(about.item), spell = number(about.spell)}
-    if type(goal) == "table" and number(goal.goal) and goal.goal > 0 and type(goal.count) == "table" then
+    if type(goal) == "table" and number(goal.goal) and goal.goal > 0 then
         rec.goal, rec.count, rec.who = goal.goal, goal.count, goal.actor
     end
+    if not at then rec.map, rec.x, rec.y = place() end
     d.next = d.next + 1
     d.list[#d.list + 1] = rec
     changed()
@@ -90,7 +117,7 @@ function O.update(id, fields)
     if fields.toggle then rec.done = not rec.done or nil
     elseif fields.done ~= nil then rec.done = fields.done == true or nil end
     -- ticked by hand: the count stops there; taken back: it goes on, and only the player ends it then
-    if rec.goal and rec.done ~= before then
+    if rec.goal and (rec.count or rec.item) and rec.done ~= before then
         if rec.done then rec.done = nil; rec.have = counted(rec); rec.done = true
         else rec.have = nil; rec.hand = true end
     end
@@ -120,7 +147,10 @@ function O.records()
     local list = db().list
     for i = #list, 1, -1 do
         local rec = list[i]
-        if rec.goal and type(rec.count) == "table" then
+        -- what is in the bags changes without a change of the list
+        if rec.item then open = true end
+        if rec.goal and rec.item and rec.count == nil then have[rec.id] = O.stock(rec)
+        elseif rec.goal and type(rec.count) == "table" then
             if rec.done then have[rec.id] = rec.have
             elseif goals < O.MAX_GOALS then
                 goals, open = goals + 1, true
@@ -136,7 +166,7 @@ function O.records()
     local out = {}
     for _, rec in ipairs(db().list) do
         out[#out + 1] = {t = rec.t, seq = rec.id, id = rec.id, list = rec.list, text = rec.text ~= "" and rec.text or nil, value = rec.value,
-            done = rec.done == true, changed = rec.changed, item = rec.item, spell = rec.spell, goal = rec.goal, progress = have[rec.id], reached = rec.reached,
+            done = O.isDone(rec), stock = O.stock(rec), changed = rec.changed, item = rec.item, spell = rec.spell, map = rec.map, x = rec.x, y = rec.y, goal = rec.goal, progress = have[rec.id], reached = rec.reached,
             percent = rec.goal and have[rec.id] and math.floor(math.min(100, have[rec.id] / rec.goal * 100)) or nil,
             actor = ns.WorkspaceProvider and ns.WorkspaceProvider.character(rec.actor) or rec.actor}
     end

@@ -125,7 +125,7 @@ M.VALUES={
 }
 
 -- Relations. rate: one number; group: one row per key (first key the source knows is used).
-local TIME={day=14,hour=48,minute=60,weekday=7,session=20}
+local TIME={day=14,week=12,month=12,hour=48,minute=60,weekday=7,dayhour=24,session=20}
 M.PER={
     {id="none",de="gesamt",en="in total",kind="total"},
     {id="per_hour",de="pro Stunde",en="per hour",kind="rate"},
@@ -147,9 +147,12 @@ M.PER={
     {id="quest",de="je Quest",en="by quest",kind="group",keys={"questName"}},
     {id="level",de="je Stufe",en="by level",kind="group",keys={"level"}},
     {id="day",de="je Tag",en="by day",kind="group",keys={"day"}},
+    {id="week",de="je Woche",en="by week",kind="group",keys={"week"}},
+    {id="month",de="je Monat",en="by month",kind="group",keys={"month"}},
     {id="hour",de="je Stunde",en="by hour",kind="group",keys={"hour"}},
     {id="minute",de="je Minute",en="by minute",kind="group",keys={"minute"}},
     {id="weekday",de="je Wochentag",en="by weekday",kind="group",keys={"weekday"}},
+    {id="dayhour",de="je Uhrzeit",en="by hour of the day",kind="group",keys={"dayhour"}},
     {id="session",de="je Sitzung",en="by session",kind="group",keys={"session"}},
     {id="channel",de="je Kanal",en="by channel",kind="group",keys={"chatName","channel"}},
     {id="sender",de="je Absender",en="by sender",kind="group",keys={"sender"}},
@@ -378,7 +381,7 @@ local function presetValuation(rule)
     return false
 end
 -- E29: the periods "More …" offers for a single value (optionally shifted back)
-local CALC_RANGE_KEYS={session=true,today=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true,reset=true,weekreset=true,all=true}
+local CALC_RANGE_KEYS={session=true,today=true,yesterday=true,week=true,lastweek=true,month=true,lastmonth=true,reset=true,weekreset=true,all=true,mon=true,tue=true,wed=true,thu=true,fri=true,sat=true,sun=true}
 local function plainRange(r)
     if r==nil then return true end
     if type(r)~="table" then return false end

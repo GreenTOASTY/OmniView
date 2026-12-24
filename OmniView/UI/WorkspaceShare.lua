@@ -118,7 +118,7 @@ function S.shareTarget(raw)
     name=name:gsub("[ \t]+"," ")
     local who,realm=name:match("^([^%-]+)%-(.+)$")
     if who then name=who:gsub(" $","").."-"..realm:gsub(" ","") end
-    if name=="" or #name>48 or name:find("[\t\r\n|%c]") or name:find("^ ") or name:find(" %-") then return nil end
+    if name=="" or #name>48 or name:find("[\t\r\n|\1-\31]") or name:find("^ ") or name:find(" %-") then return nil end
     return name
 end
 -- Returns true or nil, text key.
@@ -374,7 +374,7 @@ local function mine(sender)
 end
 S.IsOwnName=mine
 local function cleanTitle(title)
-    local t=tostring(title or "?"):gsub("[%[%]#|%c]",""):gsub("^ +",""):gsub(" +$","")
+    local t=tostring(title or "?"):gsub("[%[%]#|\1-\31]",""):gsub("^ +",""):gsub(" +$","")
     if #t>60 then t=t:sub(1,60):gsub("[\192-\255][\128-\191]*$","") end
     return t~="" and t or "?"
 end

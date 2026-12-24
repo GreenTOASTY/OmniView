@@ -11,7 +11,7 @@ local L={MAX=6,MAX_POINTS=20000,KINDS={path=true,points=true,cells=true},DISPLAY
 ns.WorkspaceMapLayers=L
 
 local KEYS={kind=true,label=true,color=true,alpha=true,hidden=true,range=true,query=true,display=true,size=true,cells=true,
-    numbers=true,value=true,show=true,icon=true,icons=true,badge=true,colors=true,form=true}
+    numbers=true,value=true,show=true,icon=true,icons=true,badge=true,colors=true,form=true,visible=true}
 local VALUE_KEYS={source=true,field=true,mode=true,where=true,within=true}
 
 local function int(v,a,b) return type(v)=="number" and v%1==0 and v>=a and v<=b end
@@ -32,6 +32,11 @@ function L.validate(list)
         if v.hidden~=nil and type(v.hidden)~="boolean" then return nil,where.."hidden" end
         if v.size~=nil and not int(v.size,1,40) then return nil,where.."size" end
         if v.range~=nil and not Q.checkQuery({source="movement",range=v.range}) then return nil,where.."range" end
+        -- R4-304: a layer that a control shows and hides
+        if v.visible~=nil then
+            local ok,why=ns.WorkspaceConditions.check(v.visible)
+            if not ok then return nil,where.."visible "..tostring(why) end
+        end
         if v.colors~=nil then
             local ok=v.kind=="cells" and type(v.colors)=="table" and #v.colors>=2 and #v.colors<=6
             for k,c in pairs(ok and v.colors or {}) do if type(k)~="number" or not ns.WorkspaceLayout.hex(c) then ok=false end end
@@ -262,6 +267,17 @@ local RANK={ok=0,empty=0,partial=1,indexing=2,error=3}
 -- Returns the maps with data ({id,count,points={},load=function}) and {status,historyMissing,...}.
 -- load() works out the layers for this one map; only the map on screen costs anything. off: layers the
 -- player switched on or off on this card, by position in the list.
+-- The layers switched off by hand, and those whose condition does not hold now.
+function L.offNow(list,off,ctx)
+    local out
+    for i,layer in ipairs(list) do
+        if layer.visible~=nil and not ns.WorkspaceConditions.eval(layer.visible,ctx) then
+            if not out then out={}; for k,v in pairs(type(off)=="table" and off or {}) do out[k]=v end end
+            out[i]=true
+        end
+    end
+    return out or off
+end
 function L.evaluate(list,range,scope,off,timed)
     local timedRows={}
     local P,Q,R=ns.WorkspaceProvider,ns.WorkspaceQuery,ns.WorkspaceRoute
