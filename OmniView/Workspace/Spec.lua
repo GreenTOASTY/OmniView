@@ -2874,7 +2874,7 @@ S.AI_CLIENT="https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC_CLIENT.md
 -- the prompt is one text to paste; optional raw rows are added while it stays below this size
 S.PROMPT_BYTES=31900
 -- journal types most questions need, before the others fill what is left
-local OFTEN={"group.member","player.played","player.status","item.bagspace","player.cast","chat.message","encounter.state","guild.member","friend.member","cooldown.start",
+local OFTEN={"group.member","player.played","player.status","item.bagspace","player.cast","chat.message","guild.member","friend.member","cooldown.start",
     "player.title","player.bind","mail.pending","world.explored","raid.marker","world.holiday","pvp.stats","economy.mail","economy.auction","loot.roll"}
 -- sources few wishes need: the compact text names them, the reference has their fields
 local RARE={craft_materials=true,looks=true,pvp_objective=true,pvp_queue=true,pvp_week=true,key_use=true,key_bindings=true,action_slots=true,
@@ -2940,7 +2940,7 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 - XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max.
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: no clock, unit time, date or datetime. The day N back: {"now":true} less N*86400, unit date.
 - Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown ("time":"elapsed" = calendar days, else play time).
-- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot; bosses = raw:encounter.state), group ["link1.instanceName","link1.start"].
+- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot), group ["link1.instanceName","link1.start"].
 - My notes (to-do): button {"record":LIST,"text":{"var":TEXTFIELD},"value":F}; table on own_entries, where list, group "id" (key = the text), columns key, value, entry_done, delete_entry or a field name ("item", "t": newest value).
 - One of my characters: select over {"source":"wallet","group":"actor"}, filter ["actor","eq",{"var":NAME}]. All together: {"agg":"sum","of":{"agg":"latest","field":"balance","group":"actor"}}.
 - List left, details right: table grouped by ONE field with "select":NAME; details filter [FIELD,"eq",{"var":NAME}]; hint "visible":{"not":{"variable":NAME}}. Runs: dungeon_visits group "start", select with span, details "range":{"run":NAME}.
@@ -2976,7 +2976,7 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
     add([=[## Output
 One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.]=])
     add([=[## Daily loot tracker
-Bosses I killed: raw:encounter.state where state=end, success=true, group name. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.]=])
+Bosses I killed: boss_fights, won=true, group boss; drops = what they dropped. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by encounter, range reset. Without a verified roster, group what was seen.]=])
     if full then add([=[Loot per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss".]=]) end
     add("## Views\n"..VIEWS)
     add([=[## Component
@@ -3037,7 +3037,7 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
     if full then add([=[Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until the next row of the same BY), "spans^pair^SOURCE^BY^FIELD^START^STOP", "spans^gap^SOURCE^BY^N" (rows at most N s apart); fields of the first row plus start, seconds, count, open.]=]) end
     add([=[## FORMULA
 {"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round/floor/ceil","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run; per place or day: the time spent there. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.]=])
-    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: [\"map\",\"eq\",\"Orgrimmar\"]. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
+    add("## DATA\nid: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: [\"map\",\"eq\",\"Orgrimmar\"]. ITEM = "..S.SHORT[1][2]..". PRICE = "..S.SHORT[2][2]..".")
     local ids,lists,raws={},{},{}
     if P.syncRaw then P.syncRaw() end
     for id,src in pairs(P.sources) do
@@ -3060,7 +3060,7 @@ money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-m
 rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
 Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
 loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth.
-dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
+dungeon_visits: instance party/raid, freeAt = when it leaves the 5 per hour, inside = now.
 gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
 - Live: canvas piece "live", "show":"spells" (or done, dps, taken, healing), no filters or math.

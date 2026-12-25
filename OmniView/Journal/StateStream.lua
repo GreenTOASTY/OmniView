@@ -632,7 +632,15 @@ local function flushOne(kind,reason)
     local b=blocks[kind]
     blocks[kind]=nil
     if not b or not J.active then return end
-    return J:Emit(kind,{epoch=b.epoch,count=b.count,names=b.names,dict=b.dict,data=table.concat(b.rows,";"),reason=reason or "flush"},b.epoch)
+    local seq,problem=J:Emit(kind,{epoch=b.epoch,count=b.count,names=b.names,dict=b.dict,data=table.concat(b.rows,";"),reason=reason or "flush"},b.epoch)
+    if not seq then
+        -- a refused block: its answers are not in the journal, so they do not count as known
+        for _,row in ipairs(b.rows) do
+            local q,arg=row:match("^%d+%.(%d+)%.%d+[fe]?(.*)$")
+            if q then last[b.names[tonumber(q)]..arg]=nil end
+        end
+    end
+    return seq,problem
 end
 function S.flush(reason)
     local open={}
@@ -791,9 +799,11 @@ local function write(name,key,out,n,reason,any)
             return
         end
     end
+    -- R4-79 (25.12.2026): remembered only once it can be written; before, an answer given while nothing was recorded
+    -- counted as known and never came again (C_Bank.FetchMaxNumBankTabs)
+    if not (J.active and J.inWorld) or J.loggingOut then return end
     last[name]=key
     if current then changedAt[current]=S.clock() end
-    if not (J.active and J.inWorld) or J.loggingOut then return end
     reason=first and reason~="census" and "first" or (reason or "change")
     local rtype=rowType(name)
     if rtype~="combat.damagemeter@1" then
@@ -1022,11 +1032,22 @@ local function spellbookCount()
 end
 -- The bound of an index: what the entry's count function reports for the arguments in front of the index.
 -- nil = the entry has no count (its index from 1 is proven harmless), false = the count is not readable now.
+-- R4-79 (25.12.2026): counts that stand inside another answer, not in a function of their own
+local function purchase(field)
+    return function(bag,slot)
+        local info=E.table(read(C_Container and C_Container.GetContainerItemPurchaseInfo,bag,slot,false))
+        return info and info[field] or 0
+    end
+end
+S.COUNTERS={
+    purchaseItems=purchase("itemCount"),purchaseCurrencies=purchase("currencyCount"),
+    shortageItems=function(dungeon,shortage) return (select(5,read(rawget(_G,"GetLFGRoleShortageRewards"),dungeon,shortage))) or 0 end,
+}
 function S.limit(entry,...)
     local n=entry and entry.n
     if not n then return nil end
     if n=="spellbook" then return spellbookCount() end
-    local f=resolve(n)
+    local f=S.COUNTERS[n] or resolve(n)
     if not f then return false end
     for i=1,select("#",...) do if secret((select(i,...))) then return false end end
     local ok,v=pcall(f,...)
@@ -1182,7 +1203,69 @@ local function addons()
     end
     return out
 end
+-- R4-79 (25.12.2026): arguments of old queries, taken from the calls of Blizzard's own interface (forever branch)
+local function upTo(count)
+    local out={}
+    for i=1,math.min(tonumber(count) or 0,200) do out[i]=i end
+    return out
+end
+local function global(name,...) return read(rawget(_G,name),...) end
+S.LISTS={
+    no=function() return {false} end,
+    yes=function() return {true} end,
+    assignment=function() return {"MAINTANK","MAINASSIST"} end,
+    trainerFilter=function() return {"available","unavailable","used"} end,
+    lfgRole=function() return {1,2,3} end,
+    shortage=function() return {1,2,3} end,
+    raidPlace=function() return upTo(40) end,
+    quality=function() return upTo(5) end,
+    trainerService=function() return upTo(global("GetNumTrainerServices")) end,
+    archRace=function() return upTo(global("GetNumArchaeologyRaces")) end,
+    -- the open loot window, only while the master looter hands out
+    masterSlot=function()
+        local method=C_PartyInfo and read(C_PartyInfo.GetLootMethod)
+        local master=Enum and Enum.LootMethod and Enum.LootMethod.Masterlooter
+        return method~=nil and method==master and upTo(global("GetNumLootItems")) or {}
+    end,
+    category=function()
+        local out={}
+        for i,id in ipairs(E.table(global("GetCategoryList")) or {}) do out[i]=id end
+        return out
+    end,
+    invite=function() local id=global("GetNextPendingInviteConfirmation"); return {id} end,
+    -- every outfit situation the game offers, as the table its own window hands over
+    situation=function()
+        local out={}
+        for _,c in ipairs(E.table(C_TransmogOutfitInfo and read(C_TransmogOutfitInfo.GetUISituationCategoriesAndOptions)) or {}) do
+            for _,g in ipairs(E.table(c.groupData) or {}) do
+                for _,o in ipairs(E.table(g.optionData) or {}) do if type(o.option)=="table" then out[#out+1]=o.option end end
+            end
+        end
+        return out
+    end,
+}
+-- lists that follow from the arguments in front of them
+S.FOLLOW={
+    questSpell=function(quest)
+        local out={}
+        for _,id in ipairs(E.table(C_QuestInfoSystem and read(C_QuestInfoSystem.GetQuestRewardSpells,quest)) or {}) do
+            if tonumber(id) and id>0 then out[#out+1]=id end
+        end
+        return out
+    end,
+}
+-- an argument inside the recorded name; a table by its numbers
+function S.argText(v)
+    if type(v)~="table" then return tostring(v) end
+    if v.situationID then
+        return table.concat({tostring(v.situationID),tostring(v.specID),tostring(v.loadoutID),tostring(v.equipmentSetID)},".")
+    end
+    local out={}
+    for i,x in ipairs(v) do out[i]=tostring(x) end
+    return table.concat(out,"+")
+end
 local function values(spec)
+    if S.LISTS[spec] then return S.LISTS[spec]() end
     if spec=="unit" then return S.UNITS end
     if spec=="month" then return {0} end
     if spec=="day" then local d={} for i=1,31 do d[i]=i end return d end
@@ -1212,6 +1295,14 @@ local function values(spec)
     if spec=="addonField" then return ADDON_FIELDS end
     if spec=="bool" then return {false,true} end
     if spec=="bag" then return {0,1,2,3,4} end
+    local group=spec:match("^ids:(.+)$")     -- all seen IDs of a kind together, as one list
+    if group then
+        local ids={}
+        for id in pairs(seenId[group] or {}) do ids[#ids+1]=id end
+        table.sort(ids)
+        for i=65,#ids do ids[i]=nil end
+        return #ids>0 and {ids} or {}
+    end
     local kind=spec:match("^id:(.+)$")
     if kind then
         local out={}
@@ -1235,6 +1326,7 @@ function S.askMulti(f,name,reason,specs,entry)
     local bounded
     for i,spec in ipairs(specs) do
         if spec:find("^dmSource:") then lists[i]=false
+        elseif S.FOLLOW[spec] then lists[i]=S.FOLLOW[spec]
         elseif spec~="index" then lists[i]=values(spec)
         elseif entry and entry.n and not bounded then bounded=i end
     end
@@ -1243,7 +1335,7 @@ function S.askMulti(f,name,reason,specs,entry)
         if i>n then
             budget=budget-1
             local parts={}
-            for j=1,n do parts[j]=tostring(args[j]) end
+            for j=1,n do parts[j]=S.argText(args[j]) end
             local key=name.."["..table.concat(parts,",").."]"
             if n==2 then
                 if reason~="event" and S.dmFinished(name,args[1],args[2]) then budget=budget+1; return true end
@@ -1253,6 +1345,8 @@ function S.askMulti(f,name,reason,specs,entry)
                 local cid=tostring(args[3]):match("^c(%d+)$")
                 if cid then return askArgs(f,key,reason,args[1],args[2],nil,tonumber(cid)) end
             end
+            if n==1 then return askArgs(f,key,reason,args[1]) end
+            if n>=4 then return askArgs(f,key,reason,args[1],args[2],args[3],args[4]) end
             return askArgs(f,key,reason,args[1],args[2],args[3])
         end
         local any=false
@@ -1286,7 +1380,9 @@ function S.askMulti(f,name,reason,specs,entry)
                 if budget<=0 then break end
             end
         else
-            for _,v in ipairs(lists[i]) do
+            local list=lists[i]
+            if type(list)=="function" then list=list(args[1]) end
+            for _,v in ipairs(list) do
                 args[i]=v
                 if rec(i+1) then any=true end
                 if budget<=0 then break end
@@ -1302,8 +1398,14 @@ function S.askItems(f,name,reason,as)
     local L=rawget(_G,"ItemLocation")
     if type(L)~="table" then return end
     local exists=C_Item and C_Item.DoesItemExist
+    local enum=as and as:match("^before:(.+)$")
+    enum=enum and values("enum:"..enum)
     local function one(key,loc)
         if not loc or (exists and not read(exists,loc)) then return end
+        if enum then
+            for _,v in ipairs(enum) do askArgs(f,(key:gsub("%[","["..tostring(v)..",",1)),reason,v,loc) end
+            return
+        end
         if as=="guid" then
             loc=C_Item and C_Item.GetItemGUID and read(C_Item.GetItemGUID,loc)
             if not loc then return end

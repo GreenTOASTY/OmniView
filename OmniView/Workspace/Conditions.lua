@@ -19,10 +19,16 @@ local _, ns = ...
 local Cn = {MAX_DEPTH = 6, MAX_LIST = 16, MAX_RULES = 8, MAX_CAPTION = 60}
 ns.WorkspaceConditions = Cn
 
+local function open(v)
+    if type(issecretvalue) == "function" and issecretvalue(v) == true then return nil end
+    return v
+end
+Cn.open = open
+-- A secret answer (UnitIsAFK while chat is locked) counts as unknown: testing or comparing one is a Lua error.
 local function call(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
-    if ok then return a, b, c, d end
+    if ok then return open(a), open(b), open(c), open(d) end
 end
 local function shown(name)
     local f = _G[name]
@@ -71,11 +77,6 @@ Cn.STATE_ORDER = {"combat", "resting", "mounted", "flying", "swimming", "stealth
     "target", "enemy", "auction", "merchant", "mail", "bank", "trade"}
 -- Live game values: name -> {reader, unit}
 -- a value the client keeps secret counts as unknown: it may be neither compared nor calculated with
-local function open(v)
-    if type(issecretvalue) == "function" and issecretvalue(v) == true then return nil end
-    return v
-end
-Cn.open = open
 local function pct(a, b)
     a, b = open(a), open(b)
     if type(a) == "number" and type(b) == "number" and b > 0 then return a / b * 100 end

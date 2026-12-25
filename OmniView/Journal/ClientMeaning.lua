@@ -163,6 +163,7 @@ ns.ClientMeaning={of={
     ["c:C_ChatInfo.GetChannelRulesetForChannelID"]="ruleset=ChatChannelRuleset",
     ["c:C_Commentator.GetMatchDuration"]="seconds=t",
     ["c:C_ContentTracking.GetBestMapForTrackable"]="result=ContentTrackingResult",
+    ["c:C_ContentTracking.GetCurrentTrackingTarget"]="targetType=ContentTrackingTargetType",
     ["c:C_ContentTracking.IsNavigable"]="result=ContentTrackingResult",
     ["c:C_CurrencyInfo.CanTransferCurrency"]="failureReason=AccountCurrencyTransferResult",
     ["c:C_CurrencyInfo.GetCurrencyFilter"]="filterType=CurrencyFilterType",

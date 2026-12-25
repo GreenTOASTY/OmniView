@@ -1909,6 +1909,7 @@ raw:st.C_Bank.FetchNextPurchasableBankTabData: num index nextPurchasableTabData_
 raw:st.C_Bank.FetchNumPurchasedBankTabs: num index numPurchasedBankTabs; text askedFor reason unit; bool current
 raw:st.C_Bank.FetchPurchasedBankTabData: num index; text askedFor purchasedBankTabData reason unit; bool current
 list:st.C_Bank.FetchPurchasedBankTabData: num ID bankType depositFlags icon index keyID parent; text askedFor key list name purchasedBankTabData reason tabCleanupConfirmation tabNameEditBoxHeader unit
+raw:st.C_Bank.IsItemAllowedInBankType: num index; text askedFor reason unit; bool current isItemAllowedInBankType
 raw:st.C_Bank.ShouldUsePlayerBagsInBank: num index; text askedFor reason unit; bool current shouldUsePlayerBagsInBank
 raw:st.C_CVar.AreCVarsLoaded: num index; text askedFor reason unit; bool current loaded
 raw:st.C_CVar.GetCVarInfo: num index; text askedFor defaultValue reason unit value; bool current isLockedFromUser isReadOnly isSecure isStoredServerAccount isStoredServerCharacter
@@ -2098,6 +2099,7 @@ raw:st.C_ContentTracking.GetBestMapForTrackable: num index mapID result; text as
 raw:st.C_ContentTracking.GetCollectableSourceTrackingEnabled: num index; text askedFor reason unit; bool current isEnabled
 raw:st.C_ContentTracking.GetCollectableSourceTypes: num index; text askedFor collectableSourceTypes reason unit; bool current
 list:st.C_ContentTracking.GetCollectableSourceTypes: num index keyID parent value; text askedFor collectableSourceTypes key list reason unit
+raw:st.C_ContentTracking.GetCurrentTrackingTarget: num index targetID targetType; text askedFor reason unit; bool current
 raw:st.C_ContentTracking.GetEncounterTrackingInfo: num index trackingInfo_difficultyID trackingInfo_groupFinderActivityID trackingInfo_journalEncounterID trackingInfo_journalInstanceID trackingInfo_lfgDungeonID; text askedFor reason trackingInfo trackingInfo_encounterName trackingInfo_instanceName trackingInfo_subText unit; bool current
 raw:st.C_ContentTracking.GetObjectiveText: num index; text askedFor objectiveText reason unit; bool current
 raw:st.C_ContentTracking.GetTitle: num index; text askedFor reason title unit; bool current
@@ -2105,6 +2107,8 @@ raw:st.C_ContentTracking.GetTrackedIDs: num index; text askedFor entryIDs reason
 list:st.C_ContentTracking.GetTrackedIDs: num index keyID parent value; text askedFor entryIDs key list reason unit
 raw:st.C_ContentTracking.GetWaypointText: num index; text askedFor reason unit waypointText; bool current
 raw:st.C_ContentTracking.IsNavigable: num index result; text askedFor reason unit; bool current isNavigable
+raw:st.C_ContentTracking.IsTrackable: num index; text askedFor reason unit; bool current isTrackable
+raw:st.C_ContentTracking.IsTracking: num index; text askedFor reason unit; bool current isTracking
 raw:st.C_ContributionCollector.GetActive: num contributionID index; text askedFor reason unit; bool current
 raw:st.C_ContributionCollector.GetContributionCollectorsForMap: num index; text askedFor contributionCollectors reason unit; bool current
 list:st.C_ContributionCollector.GetContributionCollectorsForMap: num areaPoiID collectorCreatureID index keyID parent; text askedFor atlasName contributionCollectors key list name position reason unit
@@ -3447,6 +3451,7 @@ raw:st.C_TradeSkillUI.GetRecipeInfo: num index recipeInfo_categoryID recipeInfo_
 list:st.C_TradeSkillUI.GetRecipeInfo: num index keyID parent value; text askedFor key list reason recipeInfo unit
 raw:st.C_TradeSkillUI.GetRecipeInfoForSkillLineAbility: num index recipeInfo_categoryID recipeInfo_currentRecipeExperience recipeInfo_earnedExperience recipeInfo_icon recipeInfo_itemLevel recipeInfo_maxQuality recipeInfo_maxTrivialLevel recipeInfo_nextLevelRecipeExperience recipeInfo_nextRecipeID recipeInfo_numSkillUps recipeInfo_previousRecipeID recipeInfo_recipeID recipeInfo_relativeDifficulty recipeInfo_skillLineAbilityID recipeInfo_sourceType recipeInfo_unlockedRecipeLevel; text askedFor reason recipeInfo recipeInfo_abilityAllVerb recipeInfo_abilityVerb recipeInfo_alternateVerb recipeInfo_disabledReason recipeInfo_hyperlink recipeInfo_name unit; bool current recipeInfo_alwaysUsesLowestQuality recipeInfo_canCreateMultiple recipeInfo_canSkillUp recipeInfo_craftable recipeInfo_disabled recipeInfo_favorite recipeInfo_firstCraft recipeInfo_hasSingleItemOutput recipeInfo_isDummyRecipe recipeInfo_isEnchantingRecipe recipeInfo_isGatheringRecipe recipeInfo_isRecraft recipeInfo_isSalvageRecipe recipeInfo_learned recipeInfo_supportsCraftingStats recipeInfo_supportsQualities
 list:st.C_TradeSkillUI.GetRecipeInfoForSkillLineAbility: num index keyID parent value; text askedFor key list reason recipeInfo unit
+raw:st.C_TradeSkillUI.GetRecipeItemQualityInfo: num index info_quality; text askedFor info info_barBackground info_barBackgroundCap info_barFill info_barHighlight info_icon info_iconAppear info_iconChat info_iconDissolve info_iconInventory info_iconMixed info_iconQuestObjective info_iconSmall reason unit; bool current
 raw:st.C_TradeSkillUI.GetRecipeOutputItemData: num index outputInfo_icon outputInfo_itemID; text askedFor outputInfo outputInfo_hyperlink reason unit; bool current
 raw:st.C_TradeSkillUI.GetRecipeQualityItemIDs: num index; text askedFor qualityItemIDs reason unit; bool current
 list:st.C_TradeSkillUI.GetRecipeQualityItemIDs: num index keyID parent value; text askedFor key list qualityItemIDs reason unit
@@ -3492,6 +3497,8 @@ list:st.C_Traits.GetConfigInfo: num index keyID parent value; text askedFor conf
 raw:st.C_Traits.GetDefinitionInfo: num definitionInfo_overriddenSpellID definitionInfo_overrideIcon definitionInfo_spellID definitionInfo_subType index; text askedFor definitionInfo definitionInfo_overrideDescription definitionInfo_overrideName definitionInfo_overrideSubtext reason unit; bool current
 raw:st.C_Traits.GetEntryInfo: num entryInfo_definitionID entryInfo_maxRanks entryInfo_subTreeID entryInfo_type index; text askedFor entryInfo reason unit; bool current entryInfo_isAvailable entryInfo_isDisplayError
 list:st.C_Traits.GetEntryInfo: num index keyID parent value; text askedFor entryInfo key list reason unit
+raw:st.C_Traits.GetGroupCurrencyInfo: num index; text askedFor groupCurrencyInfos reason unit; bool current
+list:st.C_Traits.GetGroupCurrencyInfo: num index keyID maxQuantity parent quantity spent spentInTree traitCurrencyID traitNodeGroupID; text askedFor groupCurrencyInfos key list reason unit
 raw:st.C_Traits.GetGroupDisplayInfoByTreeID: num index; text askedFor displayInfos reason unit; bool current
 list:st.C_Traits.GetGroupDisplayInfoByTreeID: num groupID icon index keyID orderIndex parent skillLineID treeID; text askedFor displayInfos displayName key list reason unit
 raw:st.C_Traits.GetIncreasedTraitData: num index; text askedFor itemName reason unit; bool current
@@ -3583,6 +3590,7 @@ raw:st.C_TransmogOutfitInfo.GetOptionsForSlot: num index; text artifactOptions a
 list:st.C_TransmogOutfitInfo.GetOptionsForSlot: num index keyID parent type; text artifactOptions askedFor key list name options reason unit; bool enabled
 raw:st.C_TransmogOutfitInfo.GetOutfitInfo: num index outfitInfo_icon outfitInfo_outfitID outfitInfo_playerFacingOutfitIndex; text askedFor outfitInfo outfitInfo_name reason unit; bool current outfitInfo_isDisabled outfitInfo_isEventOutfit
 list:st.C_TransmogOutfitInfo.GetOutfitInfo: num index keyID parent; text askedFor key list outfitInfo reason unit value
+raw:st.C_TransmogOutfitInfo.GetOutfitSituation: num index; text askedFor reason unit; bool current value
 raw:st.C_TransmogOutfitInfo.GetOutfitSituationsEnabled: num index; text askedFor reason unit; bool current enabled
 raw:st.C_TransmogOutfitInfo.GetOutfitsInfo: num index; text askedFor outfitsInfo reason unit; bool current
 list:st.C_TransmogOutfitInfo.GetOutfitsInfo: num icon index keyID outfitID parent playerFacingOutfitIndex; text askedFor key list name outfitsInfo reason unit value; bool isDisabled isEventOutfit
@@ -3885,7 +3893,6 @@ raw:st.GetFirstBagBankSlotIndex: num firstBagBankSlotIndex index; text askedFor 
 raw:st.GetFollowerTypeIDFromSpell: num followerTypeIDFromSpell index; text askedFor reason unit; bool current
 raw:st.GetFonts: num index; text askedFor fontNames reason unit; bool current
 list:st.GetFonts: num index keyID parent; text askedFor fontNames key list reason unit value
-raw:st.GetFunctionCPUUsage: num call_count call_time index; text askedFor reason unit; bool current
 raw:st.GetGameMessageInfo: num index soundKitID voiceID; text askedFor errorName reason unit; bool current
 raw:st.GetGameTime: num hour index minute; text askedFor reason unit; bool current
 raw:st.GetGlyphClearInfo: num cost count index spellID texture; text askedFor name reason unit; bool current
@@ -3942,11 +3949,9 @@ raw:st.GetInventoryItemID: num index inventoryItemID; text askedFor reason unit;
 raw:st.GetInventoryItemLink: num index; text askedFor inventoryItemLink reason unit; bool current
 raw:st.GetInventoryItemQuality: num index inventoryItemQuality; text askedFor reason unit; bool current
 raw:st.GetInventoryItemTexture: num index inventoryItemTexture; text askedFor reason unit; bool current
-raw:st.GetInventoryItemsForSlot: num index; text askedFor items reason unit; bool current
 raw:st.GetInviteConfirmationInfo: num index itemLevel level spec; text askedFor confirmationType guid localizedFaction name playerFactionGroup reason unit; bool current isCrossFaction rolesInvalid willConvertToRaid
 raw:st.GetItemLevelColor: num blue green index red; text askedFor reason unit; bool current
 raw:st.GetJournalInfoForSpellConfirmation: num encounterID index instanceID; text askedFor reason unit; bool current
-raw:st.GetKeysArray: num index; text askedFor keys reason unit; bool current
 raw:st.GetLFDChoiceCollapseState: num index; text askedFor collapsed reason unit; bool current
 raw:st.GetLFDChoiceEnabledState: num index; text askedFor enabled reason unit; bool current
 raw:st.GetLFDChoiceOrder: num index; text askedFor lFDChoiceOrder reason unit; bool current
@@ -4178,7 +4183,6 @@ raw:st.GetQuestLogSelection: num index selection; text askedFor reason unit; boo
 raw:st.GetQuestLogSpecialItemInfo: num charges index item; text askedFor link reason unit; bool current showItemWhenComplete
 raw:st.GetQuestLogTitle: num displayQuestID frequency index isComplete level questID startEvent; text askedFor questTag reason title unit; bool current hasLocalPOI isBounty isCollapsed isHeader isHidden isOnMap isScaling isStory isTask
 raw:st.GetQuestMoneyToGet: num index questMoneyToGet; text askedFor reason unit; bool current
-raw:st.GetQuestObjectiveInfo: num index numFulfilled numRequired; text askedFor objectiveText objectiveType reason unit; bool current finished
 raw:st.GetQuestPOIBlobCount: num index questPOIBlobCount; text askedFor reason unit; bool current
 raw:st.GetQuestPOILeaderBoard: num index; text askedFor objectiveType reason text unit; bool current finished
 raw:st.GetQuestPortraitGiver: num index questPortrait questPortraitModelSceneID questPortraitMount; text askedFor questPortraitName questPortraitText reason unit; bool current
@@ -4313,7 +4317,6 @@ raw:st.GetUnitSpeed: num currentSpeed flightSpeed index runSpeed swimSpeed; text
 raw:st.GetUnitTotalModifiedMaxHealthPercent: num index result; text askedFor reason unit; bool current
 raw:st.GetUnspentTalentPoints: num index unspentTalentPoints; text askedFor reason unit; bool current
 raw:st.GetUpgradeExpansionLevel: num index upgradeExpansionLevel; text askedFor reason unit; bool current
-raw:st.GetValuesArray: num index; text askedFor reason unit values; bool current
 raw:st.GetVehicleUIIndicator: num backgroundTextureID index numSeatIndicators; text askedFor reason unit; bool current
 raw:st.GetVehicleUIIndicatorSeat: num index virtualSeatIndex xPos yPos; text askedFor reason unit; bool current
 raw:st.GetVersatilityBonus: num index result; text askedFor reason unit; bool current
@@ -4329,7 +4332,6 @@ raw:st.HasCompletedAnyAchievement: num index; text askedFor reason unit; bool cu
 raw:st.HasDualWieldPenalty: num index; text askedFor reason unit; bool current result
 raw:st.HasFullControl: num index; text askedFor reason unit; bool current result
 raw:st.HasIgnoreDualWieldWeapon: num index; text askedFor reason unit; bool current result
-raw:st.HasInboxItem: num index; text askedFor reason unit; bool current hasInboxItem
 raw:st.HasKey: num index; text askedFor reason unit; bool current hasKey
 raw:st.HasLFGRestrictions: num index; text askedFor reason unit; bool current hasLFGRestrictions
 raw:st.HasLootSpecializations: num index; text askedFor reason unit; bool current hasLootSpecializations

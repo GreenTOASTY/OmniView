@@ -300,6 +300,11 @@ function D.check(reason,at)
     c.size=st and st.size or 0
     c.base=st and st.base or 0
     c.errors=J and J.errors or 0
+    -- 25.12.2026: size 0 in a report could not be told apart from an empty journal
+    if J and J.status and J.status~="ready" then
+        c.status=J.status
+        warn("journal-not-ready","journal is still %s, %s step(s), %s signal(s) not recorded",J.status,tostring(J.startSteps or 0),tostring(J.droppedEarly or 0))
+    end
     if prev and c.errors>(prev.errors or 0) and c.size>=(prev.size or 0) then
         warn("journal-errors","%d new journal error(s), last %s",c.errors-(prev.errors or 0),tostring(J.lastError))
     end
@@ -379,7 +384,7 @@ end
 local function checkLine(c)
     local parts={"@check "..iso(c.t),"why="..tostring(c.why)}
     for _,k in ipairs({"size","base","values","share","stage","guardDev","bytes","bph","quality","next","nextDays",
-        "forecastDev","worst","worstUs","indexMs","goldUnknown","memoryKB","errors"}) do
+        "forecastDev","worst","worstUs","indexMs","goldUnknown","memoryKB","errors","status"}) do
         if c[k]~=nil then parts[#parts+1]=k.."="..tostring(c[k]) end
     end
     if #c.warn>0 then parts[#parts+1]="warn="..table.concat(c.warn,",") end

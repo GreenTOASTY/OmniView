@@ -293,6 +293,13 @@ own_entries.progress|So viel wurde seit dem Anlegen gezählt. Beim Gegenstand oh
 goal|Das Ziel, das du dem Eintrag gegeben hast.|The goal you gave the entry.
 percent|Fortschritt in Prozent, höchstens 100: zum Ziel, zur nächsten Rufstufe oder bis voll.|Progress in percent, at most 100: towards the goal, the next reputation rank or full.
 kills.isPlayer|Ob der Besiegte ein anderer Spieler war.|Whether the defeated one was another player.
+boss_fights.won|Ob der Boss besiegt wurde.|Whether the boss was defeated.
+boss_fights.seconds|Dauer des Bosskampfs.|Duration of the boss fight.
+boss_fights.size|Wie viele Spieler am Bosskampf teilnehmen können.|How many players the boss fight is made for.
+drops|Namen der Gegenstände, um die nach diesem Bosskampf gewürfelt wurde.|Names of the items rolled for after this boss fight.
+dropCount|Um wie viele verschiedene Gegenstände nach diesem Bosskampf gewürfelt wurde.|How many different items were rolled for after this boss fight.
+encounter|Nummer des Bosskampfs im Spiel. Sie ist in jeder Sprache gleich.|The game's number of the boss fight. It is the same in every language.
+rolls.boss|Boss, von dem dieser Gegenstand stammt. Leer bei Beute gewöhnlicher Gegner.|Boss this item came from. Empty for loot of ordinary enemies.
 duels.seconds|Dauer des Duells ab dem Ende des Countdowns.|Duration of the duel from the end of the countdown.
 rollChoice|Wofür sich der Spieler entschieden hat: Bedarf, Gier, gepasst oder Entzaubern.|What the player chose: need, greed, passed or disenchant.
 rolled|Die gewürfelte Zahl von 1 bis 100.|The number rolled, from 1 to 100.

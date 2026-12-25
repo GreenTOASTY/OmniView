@@ -49,7 +49,13 @@ for lang,t in pairs(TEXT) do for k,v in pairs(t) do L.TEXT[lang][k]=v end end
 local function call(fn,...)
     if type(fn)~="function" then return nil end
     local ok,a,b=pcall(fn,...)
-    if ok then return a,b end
+    if not ok then return nil end
+    -- a secret answer counts as unknown: comparing one is a Lua error
+    if type(issecretvalue)=="function" then
+        if issecretvalue(a) then a=nil end
+        if issecretvalue(b) then b=nil end
+    end
+    return a,b
 end
 local function api() return type(C_ChatInfo)=="table" and type(C_ChatInfo.SendAddonMessage)=="function" end
 local function lang() return L.lang and L.lang() or "de" end

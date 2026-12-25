@@ -8,12 +8,17 @@ local MAX_INT = 9007199254740991
 local kinds = {text=true, bool=true, int=true, number=true, ref=true, refs=true, ints=true, texts=true}
 local elementKind = {refs="ref", ints="int", texts="text"}
 
+-- 25.12.2026: only while Store.Open checks a row of the save file. What the game read from a file is never secret
+-- (it does not save such values), and asking for every value several times took most of the time of opening.
+local fromFile = false
 local function restricted(value)
+    if fromFile then return false end
     return (type(issecretvalue) == "function" and issecretvalue(value))
         or (type(canaccessvalue) == "function" and not canaccessvalue(value))
 end
 
 local function plain(value)
+    if fromFile then return type(value) == "table" and getmetatable(value) == nil end
     return not restricted(value) and type(value) == "table"
         and (type(canaccesstable) ~= "function" or canaccesstable(value))
         and (type(issecrettable) ~= "function" or not issecrettable(value))
@@ -246,7 +251,10 @@ function Store.Open(account, stream, progress, pause)
         if not count or count == 0 or (index < segments and count ~= SEGMENT) then return nil, "segments" end
         for i = 1, count do
             local row = segment[i]
-            if not checkRow(self, row, self.size) then return nil, "invalid-row" end
+            fromFile = true      -- checkRow never yields, so nothing else runs meanwhile
+            local fine, valid = pcall(checkRow, self, row, self.size)
+            fromFile = false
+            if not fine or not valid then return nil, "invalid-row" end
             indexRow(self, row[1], row, type(data.segments[index]) == "string")
             if row[1] == SAME then
                 if self.full[row[5]] then self.held[row[5]] = self.full[row[5]] end

@@ -206,6 +206,9 @@ function Runtime:Open()
     -- Ü1.65: signals before "ready" are lost, so startup must be short. While the loading screen is up
     -- nothing is drawn and a large slice costs no smoothness; afterwards a few milliseconds per frame.
     -- Without a clock the old fixed 256-row step stays.
+    -- 25.12.2026: 40 -> 250 ms behind the loading screen; every signal before "ready" is lost (measured: up to 1,568).
+    -- Not more: a single run of 284 ms is proven to be fine in the game.
+    local HIDDEN, SHOWN = 250, 4
     local started = measure and measure()
     self.startSteps = 0
     local worker = coroutine.create(function()
@@ -213,7 +216,7 @@ function Runtime:Open()
         -- 14.12.2026 (Orgrimmar, first 30 s at 20-30 FPS): a packed segment (2,000 rows) was decoded in one
         -- frame, some 40 times in a row. The decoder now asks here every 32 rows whether the frame is used up.
         local function pause()
-            if timer and measure and measure()-slice >= (self.inWorld and 4 or 40) then
+            if timer and measure and measure()-slice >= (self.inWorld and SHOWN or HIDDEN) then
                 if ns.Economy and ns.Economy.cost then ns.Economy.cost("journal-open",slice,measure()) end
                 coroutine.yield()
                 slice = measure()
@@ -223,7 +226,7 @@ function Runtime:Open()
             remember(self,seq,kind,journal)
             if ns.ItemJournal then ns.ItemJournal.index(seq,kind,journal) end
             if timer and seq % 16 == 0 then
-                local budget = self.inWorld and 4 or 40
+                local budget = self.inWorld and SHOWN or HIDDEN
                 if (measure and measure()-slice >= budget) or (not measure and seq % 256 == 0) then
                     if measure and ns.Economy and ns.Economy.cost then ns.Economy.cost("journal-open",slice,measure()) end
                     coroutine.yield()

@@ -5,7 +5,7 @@ Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Com
 2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows, each number as its line says, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.
 Answer me in the language of my wish, in simple words, titles too.
-Add-on version 0.2.86. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
+Add-on version 0.2.87. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
 ## On this page
 Up to "Free surface" this page repeats the text of the game. New is what stands below; search the page for a name:
 - "raw:TYPE" or "list:TYPE" = the fields of a recorded kind of data ("Registered raw schemas").
@@ -26,7 +26,7 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 - XP of the level (bar): {"source":"raw:player.xp","range":{"last":"all"},"measure":{"agg":"latest","field":"xp"}}, barMax the same with field max.
 - How long ago: {"source":"life","where":[["state","eq","dead"]],"measure":{"agg":"max","field":"t","clock":"since"}}. At what time: no clock, unit time, date or datetime. The day N back: {"now":true} less N*86400, unit date.
 - Time left at my pace: {"op":"div","args":[{"op":"mul","args":[MISSING,{"const":3600}]},{"op":"per_hour","args":[GAIN]}]}, unit countdown ("time":"elapsed" = calendar days, else play time).
-- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot; bosses = raw:encounter.state), group ["link1.instanceName","link1.start"].
+- Per dungeon run: join dungeon_visits with "time":"during" (kills, loot), group ["link1.instanceName","link1.start"].
 - My notes (to-do): button {"record":LIST,"text":{"var":TEXTFIELD},"value":F}; table on own_entries, where list, group "id" (key = the text), columns key, value, entry_done, delete_entry or a field name ("item", "t": newest value).
 - One of my characters: select over {"source":"wallet","group":"actor"}, filter ["actor","eq",{"var":NAME}]. All together: {"agg":"sum","of":{"agg":"latest","field":"balance","group":"actor"}}.
 - List left, details right: table grouped by ONE field with "select":NAME; details filter [FIELD,"eq",{"var":NAME}]; hint "visible":{"not":{"variable":NAME}}. Runs: dungeon_visits group "start", select with span, details "range":{"run":NAME}.
@@ -61,7 +61,7 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 ## Output
 One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.
 ## Daily loot tracker
-Bosses I killed: raw:encounter.state where state=end, success=true, group name. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by id, range reset. Without a verified roster, group what was observed.
+Bosses I killed: boss_fights, won=true, group boss; drops = what they dropped. Still missing: grouped query + "list":{"rows":[[KEY,NAME,PART],...],"show":"open/done/all","part":TEXT or {"var":NAME}}, value = rows shown; daily bosses: by encounter, range reset. Without a verified roster, group what was seen.
 Loot per confirmed kill: "joins":[{"source":"kills","left":"killSeq","right":"seq","mode":"left"}],"group":"link1.npc","missingGroup":"Unknown boss".
 ## Views
 metric, list, bar, line, table, timeline, map, heatmap, histogram, scatter, boxplot, sankey, network, pie, canvas, timer, model
@@ -135,7 +135,7 @@ Derived spans (write ^ as \u007c): "spans^next^SOURCE^BY" (a state lasts until t
 ## FORMULA
 {"query":QUERY without group}, {"const":N}, {"var":NAME}, {"now":true} (like t), {"ref":"name"}, {"op":"add/add_available/sub/mul/div/min/max","args":[A,B]}, {"op":"neg/abs/round/floor/ceil","args":[A]}, {"op":"rate","args":[A,SECONDS_FORMULA]} = A per that many seconds of active time; time:"elapsed" uses the wall-clock range. Accepts range, span or run; per place or day: the time spent there. per_hour, per_minute too. add/add_available/sub/min/max need equal units; add_available uses the known part when only one part exists, div of equal units = ratio; no data or division by zero shows a dash, never 0.
 ## DATA
-id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = time, seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: ["map","eq","Orgrimmar"]. ITEM = num item itemClass itemSubclass quality quantity text className subclassName. PRICE = copper auctionValue marketValue vendorValue text priceSource.
+id: type fields. num, copper (1 gold = 10000), sec and xp are numbers. * = also actor seq session t (t = seconds since 1970). + = a row per entry of a recorded list, also entry (its place) and current (true = newest known state). Numbers for a thing (item, spell, map, class, states) show their name; filter by number or name: ["map","eq","Orgrimmar"]. ITEM = num item itemClass itemSubclass quality quantity text className subclassName. PRICE = copper auctionValue marketValue vendorValue text priceSource.
 achievements*: num id points; text name; bool again
 action_slots*: num actionID slot spell; text actionKind trigger
 activity: num actor
@@ -144,6 +144,7 @@ attackers*: num class damage fight level spell; sec seconds; text boss name; boo
 auras*: num endsAt spell stacks; sec duration; text harmful state
 bag_items*: ITEM PRICE; num usedSlots; text bagPlace name; bool bound
 bag_value*: num pieces unpriced usedSlots; copper auctionValue marketValue vendorValue; text bagPlace
+boss_fights*: num difficulty dropCount encounter instanceId size start; sec seconds; text boss drops instanceName; bool won
 collection*: num id item; text kind name state
 combat_damage: num abilityID actor criticalHits damage hits map t; text ability instanceName zone; bool pet
 combat_deaths: num actor amount map overkill t x y; text instanceName killer killerType spell zone; bool melee
@@ -184,7 +185,7 @@ pvp_week*: num lastDK lastHK lastHonor lastStanding progress rank thisHK thisHon
 quest_items*: ITEM PRICE; num quest; text name questName; bool bound
 quest_objectives*: num gain have index need quest; text kill questName text; bool current done
 quests*: num id level; copper money; xp xp; text name state; bool complete current
-rolls*: num item quality rollID rolled; text player rollChoice; bool own won
+rolls*: num item quality rollID rolled; text boss player rollChoice; bool own won
 span_time: num actor
 standings*: num gain item maximum percent reaction value; text key list name; bool current
 wallet*: copper balance
@@ -196,7 +197,7 @@ money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-m
 rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
 Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
 loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth.
-dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
+dungeon_visits: instance party/raid, freeAt = when it leaves the 5 per hour, inside = now.
 gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
 - Live: canvas piece "live", "show":"spells" (or done, dps, taken, healing), no filters or math.
@@ -249,7 +250,7 @@ list:item.reagent: num action itemID quantity slot; bool required
 list:item.sample: num container previous quantity size slot variantRef; text guid mode scope; bool bound
 list:item.tooltip: num item slot; text line link
 list:journal.recording: text reason type; bool all
-list:loot.rollresult: num itemID roll; text item key kind player source state winner; bool done
+list:loot.rollresult: num itemID roll state; text item key kind player source winner; bool done
 list:mail.pending: text sender; bool new
 list:merchant.offer: num available itemID npc stack; copper price; text merchant; bool extended
 list:minimap.tracking: text icon name
@@ -329,7 +330,6 @@ raw:player.status*: bool afk combat dead dnd ffa ghost mounted pvp resting
 raw:item.bagspace*: num bags free specialFree specialTotal total
 raw:player.cast*: num anchor ms spell; text bar by cast state
 raw:chat.message*: num channelNumber line; text channel channelName chatName flags guid language message sender target
-raw:encounter.state*: num anchor difficulty ms size; text id name source state; bool success
 raw:guild.member*: num level rankIndex; text class guid name rank state zone; bool current online
 raw:friend.member*: num level; text area class guid name note state; bool current online
 raw:cooldown.start*: num duration endsAt id itemID remaining slot spell; text kind
@@ -394,6 +394,7 @@ raw:economy.receipt*: num basis context counterparty itemID quantity quest slot 
 raw:economy.stock*: num context; copper after before delta; text item
 raw:economy.stockcheck*: num context slots variants; text state
 raw:economy.trade*: num context counterparty offer ownAccepted theirAccepted; copper incoming outgoing; text state
+raw:encounter.state*: num anchor difficulty ms size; text id name source state; bool success
 raw:event.addon*: num anchor count epoch n skipped start; text data event reason
 raw:event.block*: num anchor count epoch start; text data event reason
 raw:event.character*: num anchor count epoch n skipped start; text data event reason
@@ -695,6 +696,7 @@ C_ChatInfo.GetChannelRuleset: ruleset=ChatChannelRuleset
 C_ChatInfo.GetChannelRulesetForChannelID: ruleset=ChatChannelRuleset
 C_Commentator.GetMatchDuration: seconds=t
 C_ContentTracking.GetBestMapForTrackable: result=ContentTrackingResult
+C_ContentTracking.GetCurrentTrackingTarget: targetType=ContentTrackingTargetType
 C_ContentTracking.IsNavigable: result=ContentTrackingResult
 C_CurrencyInfo.CanTransferCurrency: failureReason=AccountCurrencyTransferResult
 C_CurrencyInfo.GetCurrencyFilter: filterType=CurrencyFilterType
@@ -1228,6 +1230,9 @@ bid: Size of the bid.
 bind: Whether and when the item binds to you (the game's number).
 bop: Whether the item binds when picked up.
 boss: Name of the boss this fight was about. Empty for ordinary fights.
+boss_fights.seconds: Duration of the boss fight.
+boss_fights.size: How many players the boss fight is made for.
+boss_fights.won: Whether the boss was defeated.
 bosses: How many bosses the instance has.
 bossesKilled: How many bosses you have already defeated in this instance.
 bound: Whether the item is bound to you.
@@ -1332,6 +1337,8 @@ difficulty: Difficulty of the instance (the game's number).
 dk: Your dishonorable kills in total.
 dnd: Whether you were set to "Do not disturb".
 done: Whether it was finished.
+dropCount: How many different items were rolled for after this boss fight.
+drops: Names of the items rolled for after this boss fight.
 duel.state.stage: Stage of the duel: requested, out of bounds or finished.
 duels.seconds: Duration of the duel from the end of the countdown.
 duration: Total duration.
@@ -1360,6 +1367,7 @@ effect: Line with an effect of the item.
 elapsed: Seconds since the combat log file began.
 elite: Whether the enemy was elite.
 enchant: Enchantment on the item.
+encounter: The game's number of the boss fight. It is the same in every language.
 encounter.state.id: Number of the boss encounter.
 encounter.state.size: How many players the boss encounter is made for.
 ends: When the holiday ends.
@@ -1704,6 +1712,7 @@ roll: Number rolled.
 rollChoice: What the player chose: need, greed, passed or disenchant.
 rollID: Number of the roll in the loot history.
 rolled: The number rolled, from 1 to 100.
+rolls.boss: Boss this item came from. Empty for loot of ordinary enemies.
 row.same.of: Number of the earlier row whose content still holds unchanged.
 running: Whether the time span is still running.
 s: Text from a game query.

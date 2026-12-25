@@ -86,7 +86,9 @@ end
 E.memory={}
 function E.measureMemory()
     if type(UpdateAddOnMemoryUsage)~="function" or type(GetAddOnMemoryUsage)~="function" then return end
-    if journal.inWorld and E.read(UnitIsAFK,"player")~=true or E.read(InCombatLockdown)==true then return end
+    -- 25.12.2026 (report of a player): while the client locks chat (boss fights), UnitIsAFK answers with a secret
+    -- value, and comparing one is a Lua error. E.bool gives nil for it: not known to be away, so nothing is measured.
+    if journal.inWorld and E.bool(E.read(UnitIsAFK,"player"))~=true or E.read(InCombatLockdown)==true then return end
     local a=E.read(debugprofilestop)
     E.read(UpdateAddOnMemoryUsage)
     local b=E.read(debugprofilestop)

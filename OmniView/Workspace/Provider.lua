@@ -105,7 +105,14 @@ P.sources={
     rolls={types={"loot.message@1","loot.message@2","loot.message@3"},label={"Würfelrunden","Loot rolls"},
         tip={"Wer um welchen Gegenstand gewürfelt hat: Bedarf, Gier oder gepasst, die gewürfelte Zahl und der Gewinner. Ein gewonnener Wurf ist noch kein Beleg, dass der Gegenstand auch angekommen ist.",
             "Who rolled for which item: need, greed or passed, the number rolled and the winner. A won roll is not yet proof that the item arrived."},unit="count",
-        fields={rollID={"int"},item={"int"},quality={"int"},player={"text"},own={"bool"},rollChoice={"text"},rolled={"int"},won={"bool"},actor={"int"}}},
+        fields={rollID={"int"},item={"int"},quality={"int"},player={"text"},own={"bool"},rollChoice={"text"},rolled={"int"},won={"bool"},boss={"text"},actor={"int"}}},
+    -- R4-267: one row per finished boss fight. In dungeons the client hides which creature died and what a corpse held;
+    -- its list of rolls names the fight instead, so only what was rolled for can be told for certain.
+    boss_fights={types={"encounter.state@1","loot.roll@1","loot.rollresult@1","loot.rollresult@2"},label={"Bosskämpfe","Boss fights"},
+        tip={"Jeder beendete Bosskampf: welcher Boss, ob besiegt, wie lange, in welcher Instanz und um welche Beute danach gewürfelt wurde. Beute ohne Würfeln nennt das Spiel nicht zu einem Boss.",
+            "Every finished boss fight: which boss, whether defeated, how long, in which instance and which loot was rolled for afterwards. The game does not say which boss loot without a roll came from."},unit="count",
+        fields={boss={"text"},won={"bool"},start={"int"},seconds={"int","seconds"},drops={"text"},dropCount={"int"},instanceName={"text"},instanceId={"int"},
+            encounter={"int"},difficulty={"int"},size={"int"},actor={"int"}}},
     -- A17.01/A19.02: one record per nameplate sighting of another player, with the last seen details (local only)
     players={types={"combat.presence@1","combat.player@1","combat.player@2"},label={"Spielerbegegnungen","Player encounters"},unit="count",
         fields={name={"text"},guid={"text"},faction={"text"},class={"int"},race={"text"},sex={"int"},level={"int"},guild={"text"},map={"int"},
@@ -1143,7 +1150,7 @@ local generation=0
 local function fresh()
     generation=generation+1
     local s={upto=0,first=nil,last=nil,version=0,common=0,revision={},generation=generation,visitCopies={},auctionItems={},standing={},worn={},questNow={},objectiveNow={},members={},records={},seen={},bodies={},killsByGuid={},killOrder={},npcNames={},sessions={},spans={},
-        mailFrom={},mailSent={},mailOrder={},xp={},place={},own={},ownGuid={},duel={},bosses={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawLast={},nowRows={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},traces={},talentPoints={},offers={},mails={},evidence={},signals={},building=false,ready=false}
+        mailFrom={},mailSent={},mailOrder={},xp={},place={},own={},ownGuid={},duel={},bosses={},rollSeen={},dropBoss={},characters=ns.JournalStore.Characters(),bindings={},players={},playerNames={},lootAt={},lootXY={},lootXYOrder={},lootMoney={},lootOrder={},lootSrc={},lootSrcOrder={},questNames={},objectiveHave={},prices={},sellByItem={},craftByItem={},craftedItems={},craftedNames={},craftActions={},invoices={},invoiceOrder={},lootByItem={},lootByVariant={},classNames={},itemNames={},lootFish={},lootFishOrder={},lootAtOrder={},variants={},rawKey={},rawSeq={},rawUsed={},shelf={},rawRec={},rawFirst={},rawLast={},nowRows={},rawFrom={},rawJobs={},rawMissing={},segLast={},nameLevels={},units={},unitOrder={},npcLevels={},combatOpen={},interactions={},windows={},ammo={},ammoWait={},combatEnd={},castStart={},castTarget={},gatherLast={},stock={},samples={},claims={},pending={},traces={},talentPoints={},offers={},mails={},evidence={},signals={},building=false,ready=false}
     for id in pairs(P.sources) do s.records[id]={} end
     s.records.combat_events=logSelection
     s.records.combat_time=s.records.combat_intervals
@@ -2611,7 +2618,47 @@ end
 -- A duel begins with the countdown of the client. It ended without a result when no winner is named within a few
 -- seconds; a request that was turned down never began and gets no result at all.
 P.DUEL_LAG=5
-readers["encounter.state@1"]=function(_,f,at)
+-- R4-267: the list of rolls names the encounter of an item. It is read again after a reload, so an item belongs to a
+-- fight only if a roll for it began after the fight.
+P.DROP_SECONDS=600
+function P.bossDrop(item,at,encounter,link)
+    local s=P.state
+    local who=s.actor or 0
+    local d=s.dropBoss[item]
+    if encounter then
+        local all,fight=s.bosses[who],nil
+        for i=all and #all or 0,1,-1 do if all[i].id==encounter and all[i].rec then fight=all[i]; break end end
+        if not fight or at-fight.stop>P.DROP_SECONDS then return end
+        if not d or d.fight~=fight then d={fight=fight}; s.dropBoss[item]=d end
+        d.name=d.name or type(link)=="string" and link:match("|h%[(.-)%]|h") or nil
+    end
+    if not d or d.fight.rec.actor~=s.actor or at-d.fight.stop>P.DROP_SECONDS or (s.rollSeen[item] or 0)<d.fight.stop-5 then return end
+    local rec=d.fight.rec
+    if not d.done then
+        d.done=true
+        rec.dropCount=(rec.dropCount or 0)+1
+        local name=d.name or s.itemNames[item]
+        if name then rec.drops=(rec.drops and rec.drops..", " or "")..name end
+        local list=s.records.rolls
+        for i=#list,1,-1 do
+            local r=list[i]
+            if r.t<d.fight.stop-5 then break end
+            if r.item==item and r.actor==s.actor then r.boss=rec.boss end
+        end
+        touch(s)
+    end
+    return rec.boss
+end
+readers["loot.roll@1"]=function(_,f,at)
+    local item=num(f.itemID)
+    if item then P.state.rollSeen[item]=at; P.bossDrop(item,at) end
+end
+readers["loot.rollresult@1"]=function(_,f,at)
+    local item,encounter=num(f.itemID),f.source=="encounter" and type(f.key)=="string" and tonumber(f.key:match("^(%d+):")) or 0
+    if item and encounter>0 then P.bossDrop(item,at,encounter,f.item) end
+end
+readers["loot.rollresult@2"]=readers["loot.rollresult@1"]
+readers["encounter.state@1"]=function(seq,f,at)
     local s=P.state
     local who=s.actor or 0
     local all=s.bosses[who]
@@ -2623,7 +2670,20 @@ readers["encounter.state@1"]=function(_,f,at)
         last=all[#all]
         last.name=last.name or f.name
     elseif last and not last.stop then last.stop,last.name=at,last.name or f.name
-    elseif not last or at-last.stop>10 then all[#all+1]={name=f.name,start=at,stop=at} end
+    elseif not last or at-last.stop>10 then last={name=f.name,start=at,stop=at}; all[#all+1]=last end
+    -- boss add-ons number their fights differently; only the client's number is also the one of its rolls
+    if f.source=="client" then last.id=tonumber(f.id) or last.id; last.client=last.stop~=nil end
+    if not last.stop then return end
+    local rec=last.rec
+    if not rec then
+        local visit=s.visit and s.visit.actor==s.actor and s.visit or nil
+        rec={t=last.stop,seq=seq,start=last.start,seconds=last.stop>last.start and last.stop-last.start or nil,won=false,dropCount=0,
+            instanceName=visit and visit.instanceName,instanceId=visit and visit.instanceId}
+        last.rec=rec
+        push("boss_fights",rec)
+    end
+    rec.boss,rec.encounter,rec.difficulty,rec.size=last.name,last.id,num(f.difficulty) or rec.difficulty,num(f.size) or rec.size
+    if f.source=="client" or not last.client then rec.won=f.success==true or f.state=="kill" end
 end
 readers["duel.state@1"]=function(seq,f,at)
     local s=P.state
@@ -2662,6 +2722,7 @@ local function lootRoll(seq,f,at)
     local id,rolled=num(f.rollID),num(f.roll)
     if rolled and rolled>1000 then id,rolled=id or rolled,nil end
     if not (player or own) or not (item or id) then return end
+    if item then s.rollSeen[item]=at end
     local list=s.records.rolls
     local rec
     for i=#list,math.max(1,#list-400),-1 do
@@ -2679,6 +2740,7 @@ local function lootRoll(seq,f,at)
     rec.rollChoice=ROLL_CHOICE[what] or rec.rollChoice
     rec.rolled=rolled or rec.rolled
     if what:find("WON",1,true) then rec.won=true end
+    if rec.item then rec.boss=rec.boss or P.bossDrop(rec.item,at) end
 end
 readers["loot.message@1"],readers["loot.message@2"],readers["loot.message@3"]=lootRoll,lootRoll,lootRoll
 -- DUEL_WINNER, DUEL_WINNER_KNOCKOUT, DUEL_WINNER_RETREAT: values = winner, loser
@@ -4319,7 +4381,7 @@ P.FIELD_LABELS={
     lastHonor={"Ehre (letzte Woche)","Honor (last week)"},lastStanding={"Platz (letzte Woche)","Standing (last week)"},
     left={"Verlassen","Left"},level={"Stufe","Level"},levelDiff={"Stufenabstand","Level difference"},map={"Gebiet","Zone"},
     matched={"Passender Datensatz","Matching record"},offset={"Zeitabstand","Time offset"},running={"Läuft noch","Still running"},marketValue={"Marktwert","Market value"},max={"Höchstwert","Maximum"},money={"Gold","Money"},name={"Name","Name"},
-    fight={"Kampf","Fight"},boss={"Boss","Boss"},lastBoss={"Letzter Bosskampf","Latest boss fight"},meterKind={"Messart","Kind of amount"},isPlayer={"Ist ein Spieler","Is a player"},isPet={"Ist ein Begleiter","Is a pet"},
+    fight={"Kampf","Fight"},boss={"Boss","Boss"},drops={"Gewürfelte Beute","Loot rolled for"},dropCount={"Anzahl gewürfelter Beute","Number of items rolled for"},encounter={"Nummer des Bosskampfs","Number of the boss fight"},lastBoss={"Letzter Bosskampf","Latest boss fight"},meterKind={"Messart","Kind of amount"},isPlayer={"Ist ein Spieler","Is a player"},isPet={"Ist ein Begleiter","Is a pet"},
     npc={"Gegner","Creature"},objectId={"Vorkommen","Node"},opponent={"Gegner","Opponent"},points={"Punkte","Points"},
     priceSource={"Preisquelle","Price source"},progress={"Fortschritt","Progress"},goal={"Ziel","Goal"},stock={"Vorhanden (jetzt)","In stock (now)"},percent={"Fortschritt (%)","Progress (%)"},reached={"Geschafft am","Reached at"},quality={"Seltenheit","Quality"},
     quantity={"Stück","Pieces"},quest={"Quest","Quest"},questName={"Quest","Quest"},rank={"Rang","Rank"},result={"Ergebnis","Result"},
@@ -4430,7 +4492,7 @@ local RAW_LABELS={
 for k,v in pairs(RAW_LABELS) do if not P.FIELD_LABELS[k] then P.FIELD_LABELS[k]=v end end
 P.RECORD_NOUNS={craft_materials={"Rezeptplätze","Recipe slots"},gather={"Funde","Finds"},bag_value={"Stände","States"},bag_items={"Gegenstände","Items"},ammo={"Änderungen","Changes"},wallet={"Kontostände","Balances"},kills={"Kills","Kills"},money={"Buchungen","Entries"},loot={"Plünderungen","Loots"},xp={"Gutschriften","Gains"},
     xp_kills={"Kills","Kills"},quests={"Ereignisse","Events"},fishing={"Fänge","Catches"},crafts={"Herstellungen","Crafts"},
-    attackers={"Treffer","Hits"},fight_spells={"Zauber","Spells"},fight_stats={"Einträge","Entries"},looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},rolls={"Würfe","Rolls"},item_use={"Benutzungen","Uses"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
+    attackers={"Treffer","Hits"},fight_spells={"Zauber","Spells"},fight_stats={"Einträge","Entries"},looks={"Aussehen","Looks"},players={"Begegnungen","Encounters"},duels={"Duelle","Duels"},rolls={"Würfe","Rolls"},boss_fights={"Bosskämpfe","Boss fights"},item_use={"Benutzungen","Uses"},life={"Ereignisse","Events"},dungeon_visits={"Besuche","Visits"},standings={"Stände","Values"},zones={"Wechsel","Changes"}}
 local CHAT_WORDS={say={"Sagen","Say"},yell={"Schreien","Yell"},emote={"Emote","Emote"},text_emote={"Emote (/winken …)","Emote (/wave …)"},
     party={"Gruppe","Party"},party_leader={"Gruppe (Anführer)","Party (leader)"},raid={"Schlachtzug","Raid"},
     raid_leader={"Schlachtzug (Anführer)","Raid (leader)"},raid_warning={"Schlachtzugwarnung","Raid warning"},
@@ -4850,7 +4912,7 @@ end
 -- Third field (R4-113, owner 14.12.2026): the data set categories whose recorded types are offered nested in
 -- the topic as well ("most used"); everything stays in "All recorded data" too.
 P.SOURCE_GROUPS={
-    {{"Kampf","Combat"},{"kills","xp_kills","combat_intervals","combat_time","life","auras","combat_deaths","combat_minutes","combat_events","ammo","key_use"},
+    {{"Kampf","Combat"},{"kills","xp_kills","boss_fights","combat_intervals","combat_time","life","auras","combat_deaths","combat_minutes","combat_events","ammo","key_use"},
         {"combat.kills","combat.units","combat.encounters","character.state"},
         {{"Kampfmesser","Combat meter"},{"fight_stats","fight_spells","attackers","combat_sessions","combat_damage","combat_group"}}},
     {{"Gold und Beute","Gold and loot"},{"money","wallet","bag_value","bag_items","loot","rolls","item_use","gather","farm_values","fishing","crafts"},
