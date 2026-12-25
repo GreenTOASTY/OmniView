@@ -117,5 +117,6 @@ end
 
 SLASH_OMNIVIEW1="/omniview"
 SLASH_OMNIVIEW2="/ov"
-SlashCmdList=SlashCmdList or {}
-SlashCmdList.OMNIVIEW=Launcher.Command
+-- Only add the own entry, never assign the client's table itself: every macro line like /tm reads that name, and once
+-- an add-on has written it the client blocks SetRaidTarget() and blames the add-on (reports of 21. and 25.12.2026).
+if type(SlashCmdList)=="table" then SlashCmdList.OMNIVIEW=Launcher.Command end

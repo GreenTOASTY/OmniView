@@ -5,7 +5,7 @@ Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Com
 2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows, each number as its line says, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.
 Answer me in the language of my wish, in simple words, titles too.
-Add-on version 0.2.87. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
+Add-on version 0.2.88. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
 ## On this page
 Up to "Free surface" this page repeats the text of the game. New is what stands below; search the page for a name:
 - "raw:TYPE" or "list:TYPE" = the fields of a recorded kind of data ("Registered raw schemas").
