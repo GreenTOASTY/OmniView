@@ -386,8 +386,8 @@ X.LIST={
                 "Copy the plan to ChatGPT, Claude or Gemini and add your wish, for example: \"Show me gold per hour and the three best zones below.\" It shows you a draft first. Tell it whether it fits."}),
             hint({"Nach deinem Ja schickt die KI einen Codeblock. Kopiere ihn ganz, öffne in der Bibliothek „{LIB_IMPORT}“ und füge ihn ein. OmniView prüft ihn und zeigt, was entsteht.",
                 "After your yes the AI sends a block of code. Copy all of it, open \"{LIB_IMPORT}\" in the library and paste it. OmniView checks it and shows what comes out."},libraryButton),
-            hint({"Meldet OmniView einen Fehler, kopiere die Meldung zurück an die KI, sie bessert nach. Den Feinschliff machst du mit der Maus.",
-                "If OmniView reports an error, copy the message back to the AI and it corrects the block. You do the finishing touches with the mouse."})} end},
+            hint({"Meldet OmniView einen Fehler oder stimmt eine Zahl nicht, klicke nach dem Prüfen auf „{IMP_ASK}“ und füge den Text in denselben Chat ein. Deine KI bessert nach. Den Feinschliff machst du mit der Maus.",
+                "If OmniView reports an error or a number is not right, click \"{IMP_ASK}\" after checking and paste the text into the same chat. Your AI corrects the block. You do the finishing touches with the mouse."})} end},
     {id="ai_export",group="more",types=ALL,de={"Frag die KI nach deinen Daten","Womit verdiene ich am meisten?"},en={"Ask the AI about your data","What earns me the most?"},
         steps=function() return {
             page("export",{"Öffne „{NAV_EXPORT}“. Das ist ein anderer Weg als das Bauen: Hier bekommt die KI deine Daten, nicht den Bauplan.",

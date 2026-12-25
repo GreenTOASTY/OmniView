@@ -141,7 +141,7 @@ movement.edge.flags|Zustand deiner Bewegung als Zahl, etwa laufen, schwimmen ode
 form|Nummer deiner Gestalt oder Haltung. 0 bedeutet keine.|Number of your form or stance. 0 means none.
 format|Technisches Format dieses Eintrags.|Technical format of this entry.
 forms|Wie viele Gestalten oder Haltungen du hast.|How many forms or stances you have.
-fps|Wie flüssig das Spiel lief, in Bildern je Sekunde mal 100.|How smoothly the game ran, in frames per second times 100.
+fps|Wie flüssig das Spiel lief, in Bildern je Sekunde mal 100. Der laufende Wert „fps“ ist die einfache Zahl.|How smoothly the game ran, in frames per second times 100. The live game value "fps" is the plain number.
 free|Freie Plätze in deinen normalen Taschen.|Free slots in your normal bags.
 from|Beginn des schnellen Hin und Her, in Millisekunden.|Start of the quick back and forth, in milliseconds.
 ghost|Ob du als Geist unterwegs warst.|Whether you were running as a ghost.

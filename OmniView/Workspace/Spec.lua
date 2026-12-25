@@ -651,6 +651,22 @@ function S.mendSurface(items)
                 end
                 if type(c)=="table" then reach(c.formula,1) end
             end
+            -- R4-326: per area, and a column's source knows only the map: then all of them go by the map
+            if q and q.group=="zone" and q.joins==nil then
+                local all,lacks=true,false
+                local function look(x,deep)
+                    if type(x)~="table" or deep>12 then return end
+                    if type(x.query)=="table" and x.query.group==nil then
+                        local name=type(x.query.source)=="string" and x.query.source or ""
+                        local fields=(ns.WorkspaceProvider.sources[name:match("^spans[/|]next[/|]([%w_]+)") or name] or {}).fields or {}
+                        all,lacks=all and fields.map~=nil and x.query.joins==nil,lacks or fields.zone==nil
+                    end
+                    for _,a in pairs(type(x.args)=="table" and x.args or {}) do look(a,deep+1) end
+                end
+                look({query={source=q.source}},1)
+                for _,c in pairs(type(p.columns)=="table" and p.columns or {}) do if type(c)=="table" then look(c.formula,1) end end
+                if all and lacks then q.group="map" end
+            end
             -- R4-321: the other way round: rows of a joined source (gold per run), a column of that source itself (how long the run took)
             local n,own=(q and type(q.group)=="string" and q.group or ""):match("^link(%d+)%.(.+)$")
             local far=n and type(q.joins)=="table" and q.joins[tonumber(n)]
@@ -693,9 +709,14 @@ function S.mendSurface(items)
                     if type(c.formula)=="table" then c.show="formula"
                     elseif field and field==q.group then c.show="key"
                     elseif field then
-                        c.show,c.formula="formula",{query={source=q.source,measure={agg="latest",field=field}}}
+                        c.show,c.formula="formula",{query={source=q.source,range=S.copy(q.range),measure={agg="latest",field=field}}}
                         if field=="t" and c.unit==nil then c.unit="datetime" end
                     end
+                end
+                -- a bar of percent is full at 100, not at the largest row
+                if q and type(c)=="table" and c.bar==true then
+                    local m=c.show=="value" and q.measure or c.show=="formula" and type(c.formula)=="table" and type(c.formula.query)=="table" and c.formula.query.measure
+                    if type(m)=="table" and m.agg=="latest" and m.field=="percent" then c.bar=100 end
                 end
             end
             -- a list of own entries with goals says how much of what: "12" alone does not
@@ -935,6 +956,21 @@ function S.mend(v,depth)
     if v.source=="activity" and (v.group=="map" or v.group=="zone" or v.group=="subzone") and v.span==nil then
         v.source,v.measure="spans|next|zones|actor",{agg="sum",field="seconds"}
     end
+    -- R4-326: a long label loses its remark in brackets, then its last words
+    if v.type=="control" and type(v.label)=="string" and #v.label>40 then
+        local s=v.label:gsub("%s*%b()","")
+        if #s>40 then s=s:sub(1,41):match("^(.*)%s%S*$") or "" end
+        s=s:gsub("[%s,;:%-]+$","")
+        if #s>=3 then v.label=s end
+    end
+    -- R4-326: coins and the worth of the loot belong together; where one of them has no rows, the other is the sum
+    if v.op=="add" and type(v.args)=="table" and #v.args==2 then
+        local function of(n,source) return type(n)=="table" and type(n.query)=="table" and n.query.source==source end
+        local a,b=v.args[1],v.args[2]
+        if of(a,"money") and of(b,"loot") or of(a,"loot") and of(b,"money") then v.op="add_available" end
+    end
+    -- choosing "" means no restriction
+    if type(v.set)=="string" and v.value=="" then v.value=nil end
     -- a colour for a whole control: its writing and its rim
     if v.type=="control" and type(v.style)=="table" and v.style.accent~=nil then
         local st=v.style
@@ -947,9 +983,9 @@ function S.mend(v,depth)
     end
     -- the guide names both ways to go on after a break in one string
     if type(v.auto)=="table" and v.auto.resume=="activity/combat" then v.auto.resume="activity" end
-    -- R4-317: a column with a formula is a formula column
+    -- R4-317: a column with a formula is a formula column (also as "check": those boxes are ticked by hand)
     for _,c in pairs(type(v.columns)=="table" and v.columns or {}) do
-        if type(c)=="table" and c.show==nil and type(c.formula)=="table" then c.show="formula" end
+        if type(c)=="table" and (c.show==nil or c.show=="check") and type(c.formula)=="table" then c.show="formula" end
     end
     -- whose data count is said once for the whole element
     if type(v.canvas)=="table" and type(v.canvas.items)=="table" then
@@ -980,7 +1016,7 @@ function S.mend(v,depth)
         end
     end
     -- time played already is a length of time, not a row that lasts until the next one
-    if type(v.source)=="string" and v.source:find("^spans[/|]next[/|]activity") then
+    if type(v.source)=="string" and (v.source:find("^spans[/|]next[/|]activity") or v.source:find("^spans[/|]gap[/|]activity")) then
         v.source="activity"
         if type(v.measure)=="table" and v.measure.field=="seconds" then v.measure=nil end
     end
@@ -999,6 +1035,86 @@ function S.mend(v,depth)
     if (v.type=="chart" or v.view=="line" or v.view=="bar" or v.view=="area") and type(v.query)=="table" and v.query.sort=="newest" then v.query.sort="key" end
     -- the reasons of money, named but not asked for as groups
     if (v.view=="pie" or v.view=="bar" or v.view=="list" or v.view=="table") and v.labels=="cause" and type(v.query)=="table" and v.query.source=="money" and v.query.group==nil then v.query.group="cause" end
+    -- R4-323: time played, asked for as a set of times made of time played
+    if v.source=="span_time" and type(v.span)=="table" and v.span.minus==nil and type(v.span.of)=="table" and #v.span.of==1
+        and type(v.span.of[1])=="table" and v.span.of[1].where==nil
+        and type(v.span.of[1].source)=="string" and (v.span.of[1].source=="activity" or v.span.of[1].source:find("^spans[/|]%a+[/|]activity")) then
+        v.source,v.span="activity",nil
+    end
+    -- a sum of one thing is that thing
+    if (v.op=="add" or v.op=="mul") and type(v.args)=="table" and #v.args==1 and type(v.args[1])=="table" then
+        local only=v.args[1]
+        v.op,v.args=nil,nil
+        for k,x in pairs(only) do v[k]=x end
+    end
+    -- a measure standing alone as a formula: the balance is known to one source only
+    if type(v.formula)=="table" and v.formula.op==nil and v.formula.query==nil and v.formula.const==nil and type(v.formula.agg)=="string" then
+        local m=v.formula
+        if (type(m.of)=="table" and m.of.field or m.field)=="balance" then v.formula={query={source="wallet",measure=m}} end
+    end
+    -- (the guide explains the words in brackets: "value (largest first)")
+    if type(v.source)=="string" and type(v.sort)=="string" then v.sort=v.sort:match("^(%l+) %(.*%)$") or v.sort end
+    if type(v.source)=="string" and v.sort=="desc" then v.sort="value" end
+    -- a unit nobody knows: what is counted or measured has one already
+    if type(v.formula)=="table" and v.formula.op=="mul" and (v.unit=="%" or v.unit=="percent" or v.unit=="ratio" and v.colors==nil) then
+        local a=type(v.formula.args)=="table" and #v.formula.args==2 and v.formula.args
+        local at=a and (type(a[1])=="table" and a[1].const==100 and 2 or type(a[2])=="table" and a[2].const==100 and 1)
+        -- a share is written in percent by itself
+        if at and v.colors==nil and type(a[at])=="table" and a[at].op=="div" then v.formula,v.unit=a[at],"ratio"
+        elseif v.unit~="ratio" then v.unit="number" end
+    end
+    if type(v.unit)=="string" and not S.UNITS[v.unit] and (type(v.formula)=="table" or type(v.query)=="table") then v.unit=nil end
+    -- a menu shows the names behind the numbers by itself
+    if v.type=="control" and v.control=="select" and v.unit=="text" then v.unit=nil end
+    -- the pieces of a surface written beside it instead of inside
+    if v.view=="canvas" and v.canvas==nil and type(v.items)=="table" then v.canvas,v.items={items=v.items},nil end
+    -- R4-324: life, mana and other live values of the game have a piece of their own
+    if v.type=="value" and type(v.formula)=="table" and type(v.formula.game)=="string" and next(v.formula,next(v.formula))==nil
+        and ns.WorkspaceLive and ns.WorkspaceLive.GAME[v.formula.game] then
+        v.type,v.show,v.formula,v.unit,v.empty="live",v.formula.game,nil,nil,nil
+    end
+    -- a goal typed in gold: the field shows gold, its formulas count in copper
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" then
+        for _,p in ipairs(v.canvas.items) do
+            if type(p)=="table" and p.type=="control" and p.control=="number" and p.unit~=nil then
+                local whole=p.unit=="copper" and type(p.var)=="string"
+                for _,k in ipairs({"value","min","max","step"}) do if p[k]~=nil and (type(p[k])~="number" or p[k]%10000~=0) then whole=false end end
+                local refs={}
+                local function walk(n,depth)
+                    for k,x in pairs(n) do
+                        if type(x)=="table" and x~=p then
+                            if x.var==p.var and next(x,next(x))==nil then
+                                if type(k)=="number" and depth>0 or k=="barMax" or k=="formula" then refs[#refs+1]={n,k} else whole=false end
+                            elseif x.variable==p.var then whole=false
+                            elseif depth<16 then walk(x,depth+1) end
+                        end
+                    end
+                end
+                if whole then walk(v,0) end
+                if whole then
+                    for _,k in ipairs({"value","min","max","step"}) do if p[k] then p[k]=p[k]/10000 end end
+                    for _,r in ipairs(refs) do r[1][r[2]]={op="mul",args={{var=p.var},{const=10000}}} end
+                end
+                p.unit=nil
+            end
+        end
+    end
+    -- a heading on one piece of a surface becomes a text above it, in the space of the piece
+    if type(v.canvas)=="table" and type(v.canvas.items)=="table" then
+        local heads={}
+        for _,p in ipairs(v.canvas.items) do
+            if type(p)=="table" and (p.type=="value" or p.type=="table") then
+                local name=type(p.title)=="string" and p.title or type(p.label)=="string" and p.label
+                if name and type(p.x)=="number" and type(p.y)=="number" and type(p.w)=="number" and type(p.h)=="number" then
+                    local h=math.floor(math.min(90,p.h*0.35))
+                    if name~="" then heads[#heads+1]={type="text",x=p.x,y=p.y,w=p.w,h=h,text=name,align=p.align,visible=S.copy(p.visible)} end
+                    if name~="" then p.y,p.h=p.y+h,p.h-h end
+                    p.title,p.label=nil,nil
+                end
+            end
+        end
+        for _,t in ipairs(heads) do v.canvas.items[#v.canvas.items+1]=t end
+    end
     -- the title of an element has a place of its own
     local head=v.omniview==S.FORMAT2 and type(v.parts)=="table" and v.parts.title
     if type(head)=="table" and type(head.text)=="string" then
@@ -1148,6 +1264,17 @@ function S.mend(v,depth)
         end
         if #v.where==0 then v.where=nil end
     end
+    -- R4-325: an auction carries the name of its item; "sale" and "purchase" say which way the money went
+    if v.source=="money" and type(v.where)=="table" then
+        local auction=false
+        for _,w in pairs(v.where) do auction=auction or type(w)=="table" and w[1]=="cause" and w[2]=="eq" and w[3]=="auction" end
+        for i,w in pairs(auction and v.where or {}) do
+            if type(w)=="table" and w[1]=="what" and w[2]=="eq" then
+                if w[3]=="sale" or w[3]=="sold" then v.where[i]={"income","gt",0}
+                elseif w[3]=="purchase" then v.where[i]={"expense","gt",0}; v.where[#v.where+1]={"what","ne","deposit"}; break end
+            end
+        end
+    end
     -- what holds now, and own lists, do not end with the period of the workspace
     if type(v.source)=="string" and v.range==nil and type(v.where)=="table" then
         for _,w in pairs(v.where) do
@@ -1240,6 +1367,25 @@ function S.mend(v,depth)
         S.mendSurface(v.canvas.items)
     end
     return v
+end
+
+-- R4-328: what I own, carry or have reached now does not end with the session, and a menu of my characters names all of
+-- them. Only where neither the query nor its element speaks of a period; runs last, so that no neighbour borrows it.
+local STANDS={wallet=true,bag_items=true,bag_value=true,standings=true,gear=true}
+function S.mendNow(v)
+    for _,c in ipairs(type(v.components)=="table" and v.components or {v}) do
+        local function look(n,depth)
+            if type(n)~="table" or depth>24 then return end
+            if type(n.source)=="string" and n.range==nil and n.span==nil then
+                local m=type(n.measure)=="table" and n.measure or {}
+                local newest=m.agg=="latest" or type(m.of)=="table" and m.of.agg=="latest"
+                if n.source=="bag_items" or STANDS[n.source] and newest then n.range={last="all"} end
+            end
+            if n.control=="select" and type(n.query)=="table" and n.query.group=="actor" and n.query.range==nil and n.query.span==nil then n.query.range={last="all"} end
+            for k,x in pairs(n) do if k~="range" then look(x,depth+1) end end
+        end
+        if type(c)=="table" and c.range==nil then look(c,0) end
+    end
 end
 
 -- R4-270: "select" belongs to a table on a canvas. On a table element it means the same as a click that others listen to:
@@ -1373,7 +1519,7 @@ function S.ready(v)
     local left={}
     if type(v)~="table" then return left end
     S.mendRoot=v
-    local ok,err=pcall(function() S.mend(v); S.mendLinks(v) end)
+    local ok,err=pcall(function() S.mend(v); S.mendNow(v); S.mendLinks(v) end)
     S.mendRoot=nil
     if not ok then error(err,0) end
     for _,c in ipairs(type(v.components)=="table" and v.components or v.view~=nil and {v} or {}) do S.forgive(c,left) end
@@ -2512,10 +2658,97 @@ local function sentenceFormula(node,i,depth)
         local r=sentenceRange(node.range,i)
         return r and t.." ("..sw("period",i,r)..")" or t
     end
-    local map={add="add",sub="sub",mul="mul",div="div",min="minOf",max="maxOf"}
+    local map={add="add",add_available="add",sub="sub",mul="mul",div="div",min="minOf",max="maxOf"}
     if map[node.op] then return sw(map[node.op],i,inner(a[1]),inner(a[2])) end
     if node.op=="neg" or node.op=="abs" or node.op=="round" or node.op=="floor" or node.op=="ceil" then return sw(node.op,i,inner(a[1])) end
     return "?"
+end
+-- R4-327: what every number of an imported element counts, line by line: {{piece,text},...}. The player and the AI
+-- compare it with the wish. "+" marks what the element's own period adds.
+function S.readBack(def,lang)
+    local i=lang=="en" and 2 or 1
+    local en=i==2
+    local out={}
+    local function add(piece,text) out[#out+1]={tostring(piece),tostring(text)} end
+    local whole=sentenceRange(def.range,i)
+    local function own(node,deep)  -- does one of its queries name a period of its own?
+        if type(node)~="table" or deep>14 then return false end
+        if node.source~=nil and (node.range~=nil or node.span~=nil) or node.op~=nil and node.range~=nil then return true end
+        for _,x in pairs(node) do if own(x,deep+1) then return true end end
+        return false
+    end
+    local function reads(node,deep)
+        if type(node)~="table" or deep>14 then return false end
+        if node.source~=nil then return true end
+        for _,x in pairs(node) do if reads(x,deep+1) then return true end end
+        return false
+    end
+    local function period(node)
+        if not reads(node,1) or own(node,1) then return "" end
+        return ", "..sw("period",i,whole or (en and "the period of the workspace (usually this session only)" or "der Zeitraum des Workspace (meist nur diese Sitzung)"))
+    end
+    local function formula(node) return sentenceFormula(node,i)..period(node) end
+    local function query(q) return sentenceQuery(q,i)..period(q) end
+    local function piece(p,name)
+        local title=type(p.label)=="string" and p.label or type(p.title)=="string" and p.title~="" and p.title or name
+        if p.type=="table" then
+            add(en and "table" or "Tabelle",query(p.query))
+            for _,c in ipairs(type(p.columns)=="table" and p.columns or {}) do
+                if type(c.formula)=="table" then add((en and "  column " or "  Spalte ")..(c.title or "?"),formula(c.formula)) end
+            end
+        elseif p.type=="stack" then
+            for _,part in ipairs(p.parts or {}) do add(part.title or title,formula(part.formula)) end
+        elseif p.type=="control" then
+            if type(p.query)=="table" then add((en and "choice " or "Auswahl ")..title,query(p.query))
+            else add((en and "control " or "Bedienelement ")..title,tostring(p.control)..(p.var and " ["..p.var.."]" or "")) end
+        else
+            if type(p.query)=="table" then add(title,query(p.query)) end
+            if type(p.formula)=="table" then add(title,formula(p.formula)) end
+            for _,s in ipairs(type(p.series)=="table" and p.series or {}) do add(s.title or title,formula(s.formula)) end
+        end
+    end
+    if type(def.canvas)=="table" then
+        local before
+        for _,p in ipairs(def.canvas.items or {}) do
+            if p.type=="text" then before=p.text
+            elseif p.type=="live" then add(before or p.show,(en and "live: " or "live: ")..tostring(p.show))
+            elseif p.type~="shape" and p.type~="icon" then piece(p,before or (en and "number" or "Zahl")) end
+        end
+    elseif def.query or def.formula then piece({query=def.query,formula=def.formula},def.title or "?")
+    else add(def.title or "?",S.sentence(def,lang)) end
+    local who=def.scope=="all" and (en and "all characters" or "alle Charaktere") or type(def.scope)=="table" and (en and "one or all characters, by choice" or "ein oder alle Charaktere, je nach Auswahl")
+        or (en and "the current character only (whatever is grouped by character covers all)" or "nur der aktuelle Charakter (was „je Charakter“ zählt, umfasst alle)")
+    add(en and "characters" or "Charaktere",who)
+    return out
+end
+-- R4-327: the message for the AI after a check of its answer: what was understood, or what stopped the import
+function S.checkText(components,problems,lang)
+    local en=lang=="en"
+    if not components then
+        return (en and "OmniView could not import your JSON. It reports:\n" or "OmniView konnte dein JSON nicht importieren. Es meldet:\n")..tostring(problems)
+            ..(en and "\nRepair it and send the complete JSON again." or "\nBehebe das und schick das ganze JSON noch einmal.")
+    end
+    local out={en and "I checked your JSON in OmniView. It reads your definition back like this, one line per number:" or "Ich habe dein JSON in OmniView geprüft. Es liest deine Definition so zurück, eine Zeile je Zahl:"}
+    for _,def in ipairs(components) do
+        out[#out+1]=(en and "Element \"" or "Element „")..tostring(S.titleOf(def,nil,lang))..(en and "\"" or "“")
+        for _,row in ipairs(S.readBack(def,lang)) do out[#out+1]="- "..row[1]..": "..row[2] end
+    end
+    out[#out+1]=en and [=[
+
+Compare this with my wish and my replies word by word, as if somebody else had built it:
+- Is something I asked for missing? Is there a line for every number I named?
+- Does a line count something else than I meant (rows instead of pieces, income instead of what is left, only coins without loot, only a part)?
+- Is the period right, and are all characters in it if I meant all?
+- Does a filter let too much in or too little?
+If everything is right, answer only "OK". Otherwise say in one sentence what was wrong and send the complete corrected JSON.]=] or [=[
+
+Vergleiche das Wort für Wort mit meinem Wunsch und meinen Antworten, als hätte es jemand anderes gebaut:
+- Fehlt etwas, das ich wollte? Gibt es eine Zeile für jede Zahl, die ich genannt habe?
+- Zählt eine Zeile etwas anderes, als ich meinte (Zeilen statt Stück, Einnahmen statt was übrig bleibt, nur Münzen ohne Beute, nur einen Teil)?
+- Stimmt der Zeitraum, und sind alle Charaktere dabei, falls ich alle meinte?
+- Lässt ein Filter zu viel oder zu wenig durch?
+Stimmt alles, antworte nur „OK“. Sonst sag in einem Satz, was falsch war, und schick das ganze berichtigte JSON.]=]
+    return table.concat(out,"\n")
 end
 function S.sentence(def,lang)
     local i=lang=="en" and 2 or 1
@@ -2643,6 +2876,9 @@ S.PROMPT_BYTES=31900
 -- journal types most questions need, before the others fill what is left
 local OFTEN={"group.member","player.played","player.status","item.bagspace","player.cast","chat.message","encounter.state","guild.member","friend.member","cooldown.start",
     "player.title","player.bind","mail.pending","world.explored","raid.marker","world.holiday","pvp.stats","economy.mail","economy.auction","loot.roll"}
+-- sources few wishes need: the compact text names them, the reference has their fields
+local RARE={craft_materials=true,looks=true,pvp_objective=true,pvp_queue=true,pvp_week=true,key_use=true,key_bindings=true,action_slots=true,
+    ammo=true,farm_values=true,combat_events=true,combat_minutes=true,combat_group=true,combat_sessions=true,collection=true,gear=true,pets=true}
 -- lists about the recording itself: only in the reference
 local TECHNICAL={["diag"]=true,["client"]=true,["item.batch"]=true,["item.sample"]=true,["journal"]=true,["economy.delta"]=true,["row.same"]=true}
 local function technical(id)
@@ -2678,8 +2914,8 @@ function S.describe(lang,full)
     add("Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Component library > Import, where it draws from my data.")
     -- R4-210 (owner 20.12.2026): always a visible draft first. It stands at the very front and once more at the end.
     add([=[## ALWAYS a visible draft first, JSON only after my yes
-1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk.
-2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows: every tab, button, list and number of my wish is there and filled, no empty tab; close gaps by your own choice.
+1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk. Under it "What counts": for each thing my wish names one line in plain words: what is counted (pieces or times, income or what is left), period, characters, what is left out, order.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows, each number as its line says, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.]=])
     add("Answer me in the language of my wish"..(lang=="de" and " (else German)" or "")..", in simple words, titles too.")
     add("Add-on version "..tostring(ns.constants and ns.constants.VERSION or "?")..". Full reference with every field: "..S.AI_REFERENCE..". Open it for missing fields; this text wins.")
@@ -2726,6 +2962,17 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 - Time spent moving: span_time with "spans|pair|raw:movement.edge|actor|state|start|stop".
 - My replies to emotes within 9 s (raw:chat.message): where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
 - New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".]=]) end
+    -- R4-329: the traps most answers of small models fell into (test series 25.12.2026)
+    add([=[## What my words mean
+- gold I have = wallet, latest; yesterday's stand = now minus sum money.amount of today. earned = income, spent = expense; profit, left, saved, pace to a goal = amount.
+- Gold of a farm, run, round, place, mob = add_available of money.income (cause loot) and loot.marketValue; mobs only: loot sourceKind creature.
+- how many items = sum quantity; count = kills, deaths, runs. Average per run or day = "of" + avg.
+- ever, so far, last 5, history, a menu of names: range all on the component. All my characters: also "scope":"all".
+- vendor = cause merchant, what ne repair; repair = what eq repair. Auction fees = cause auction, what deposit, plus raw:economy.invoice commission.
+- still missing = max of 0 and goal - have; XP missing = max - xp. A sum without rows is a dash; add_available with const 0 makes it 0 (warning "below 5").
+- price of one item = auctionValue / quantity. Best, most = sort value.
+- who killed me = every killerType. My professions = standings list skill.
+- how long still = a piece of its own, never left out. red below N = "colors", also on a stopwatch with countdown.]=])
     add([=[## Output
 One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.]=])
     add([=[## Daily loot tracker
@@ -2801,16 +3048,18 @@ accent, colors (1..12), border, borderWidth 1..8, cornerRadius 0..24, outline (3
         elseif not src.derived then ids[#ids+1]=id end
     end
     table.sort(ids); table.sort(lists); table.sort(raws)
+    local rare={}
     for _,id in ipairs(ids) do
         local f=Q.sourceFields(id)
         local common=f.actor and f.seq and f.session and f.t
-        add(id..(common and "*" or "")..": "..fieldList(f,common,nil,true))
+        if RARE[id] and not full then rare[#rare+1]=id else add(id..(common and "*" or "")..": "..fieldList(f,common,nil,true)) end
     end
+    if #rare>0 then add("Also there, their fields only in the reference: "..table.concat(rare," ")) end
     add([=[quests: a row per change; current = in my log now (also quest_objectives), else state turned-in.
-money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or word (sale, outbid, purchase, deposit = fee, repair, flight ...); sold to a vendor: merchant, income gt 0.
+money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = name of the item (sales and purchases too), quest, creature or word (deposit = fee, outbid, repair, flight ...); sold: income gt 0.
 rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
 Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
-loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Gold from mobs (per hour, kill, npc) = sum money.income of cause loot + sum loot.marketValue.
+loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth.
 dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
 gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
@@ -2858,7 +3107,7 @@ raw:TYPE (journal), raw:st.FUNCTION (client queries: raw:st.GetRestState), raw:e
     end
     add(full and "## Registered raw schemas" or "## Selected raw schemas")
     local ending=lang=="de" and "## Mein Wunsch:" or "## My wish:"
-    local reminder="## Remember\nFirst answer = only the visible draft, no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change (\"yes, but yellow\"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft."
+    local reminder="## Remember\nFirst answer = only the visible draft with \"What counts\", no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change (\"yes, but yellow\"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft."
     local bytes=#table.concat(out,"\n")+#reminder+1+#ending+2
     local shown={}
     local function raw(id)

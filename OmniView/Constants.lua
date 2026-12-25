@@ -1,6 +1,6 @@
 local _,ns=...
 -- R4-27: the add-on's version; release tools update this line together with both TOC files.
-ns.constants={VERSION="0.2.85"}
+ns.constants={VERSION="0.2.86"}
 -- 22.12.2026: the finished index is kept from one start to the next (Workspace/Snapshot.lua). It is built anew only
 -- when a file that takes part in building it has changed, not with every version. tools/index_stamp.py writes this
 -- line; tools/test_index_stamp.py fails while it does not fit the files.

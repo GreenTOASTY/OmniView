@@ -1,11 +1,11 @@
 # OmniView component specification
 Build a JSON display for OmniView (WoW Forever). I import it via Workspace > Component library > Import, where it draws from my data.
 ## ALWAYS a visible draft first, JSON only after my yes
-1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk.
-2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows: every tab, button, list and number of my wish is there and filled, no empty tab; close gaps by your own choice.
+1. Show a draft with sample values. No images? Sketch it in text. No sign-in or plan talk. Under it "What counts": for each thing my wish names one line in plain words: what is counted (pieces or times, income or what is left), period, characters, what is left out, order.
+2. Ask once if it fits. On approval or a direct request, give valid JSON immediately, with everything the draft shows, each number as its line says, no empty tab; close gaps by your own choice.
 3. When data is missing, import the supported parts and state the limit. No invented keys, values or lists.
 Answer me in the language of my wish, in simple words, titles too.
-Add-on version 0.2.85. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
+Add-on version 0.2.86. Full reference with every field: https://github.com/GreenTOASTY/OmniView/blob/main/AI_SPEC.md. Open it for missing fields; this text wins.
 ## On this page
 Up to "Free surface" this page repeats the text of the game. New is what stands below; search the page for a name:
 - "raw:TYPE" or "list:TYPE" = the fields of a recorded kind of data ("Registered raw schemas").
@@ -48,6 +48,16 @@ Never ask for my data: DATA has it. Elements never cast, buy, move or send.
 - Time spent moving: span_time with "spans/pair/raw:movement.edge/actor/state/start/stop".
 - My replies to emotes within 9 s (raw:chat.message): where [["target","eq",{"var":"me"}],["channel","eq","emote"],["link1.channel","eq","emote"]], joins [{"source":"raw:chat.message","time":"after","within":9,"on":[["sender","target"],["target","sender"]]}], measure distinct seq.
 - New instances in the last hour (max 5, "scope":"all"): {"source":"dungeon_visits","range":{"last":"all"},"measure":{"agg":"count","field":"freeAt","clock":"until"}}; next free place: agg "min".
+## What my words mean
+- gold I have = wallet, latest; yesterday's stand = now minus sum money.amount of today. earned = income, spent = expense; profit, left, saved, pace to a goal = amount.
+- Gold of a farm, run, round, place, mob = add_available of money.income (cause loot) and loot.marketValue; mobs only: loot sourceKind creature.
+- how many items = sum quantity; count = kills, deaths, runs. Average per run or day = "of" + avg.
+- ever, so far, last 5, history, a menu of names: range all on the component. All my characters: also "scope":"all".
+- vendor = cause merchant, what ne repair; repair = what eq repair. Auction fees = cause auction, what deposit, plus raw:economy.invoice commission.
+- still missing = max of 0 and goal - have; XP missing = max - xp. A sum without rows is a dash; add_available with const 0 makes it 0 (warning "below 5").
+- price of one item = auctionValue / quantity. Best, most = sort value.
+- who killed me = every killerType. My professions = standings list skill.
+- how long still = a piece of its own, never left out. red below N = "colors", also on a stopwatch with countdown.
 ## Output
 One JSON object in one code block. Only keys and fields named here; no comments or null. A canvas chart groups by time; categories need a table, bar or pie. Formula queries have no group (except with list). Join keys: same type and meaning.
 ## Daily loot tracker
@@ -182,10 +192,10 @@ xp*: num level map; xp amount max rested; text trigger zone; bool levelUp
 xp_kills*: num levelDiff targetLevel; xp amount; text target
 zones*: num difficulty map; text instance instanceName subzone zone
 quests: a row per change; current = in my log now (also quest_objectives), else state turned-in.
-money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = item, quest, creature or word (sale, outbid, purchase, deposit = fee, repair, flight ...); sold to a vendor: merchant, income gt 0.
+money: cause (reason) merchant/auction/mail/trade/trainer/taxi/quest/loot/loot-model/service/guildbank/early/unknown; what = name of the item (sales and purchases too), quest, creature or word (deposit = fee, outbid, repair, flight ...); sold: income gt 0.
 rolls: rollChoice need/greed/pass/disenchant. duels: count stage=result; result won/lost/fled.
 Words: chat.message.channel say/party/guild/whisper/channel, sender = who; loot.fishing fishing/other; killerType npc/other-player/group-player/environment; classification normal/elite/rare/rareelite/worldboss.
-loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth. Gold from mobs (per hour, kill, npc) = sum money.income of cause loot + sum loot.marketValue.
+loot: a row per stack, pieces = sum quantity; sourceKind creature/object/item. vendorValue/auctionValue = price * quantity, marketValue = auction else vendor. loot.value follows "valuation" of the query. itemClass/itemSubclass: 7/9 herb, 7/7 metal and stone, 7/5 cloth.
 dungeon_visits: a row per stay; instance party/raid, freeAt = when it stops counting towards 5 per hour, inside = still there.
 gather: own collection, herb/ore/skin/open; node = name. bag_value: value per bagPlace carried/bank/warband after each change. wallet.balance: gold now. bag_items: contents now, a row per stack (sum quantity), bank too; in my bags = ["bagPlace","eq","carried"].
 ## Combat intent
@@ -1380,7 +1390,7 @@ flags: Additional flags as the game's number.
 form: Number of your form or stance. 0 means none.
 format: Technical format of this entry.
 forms: How many forms or stances you have.
-fps: How smoothly the game ran, in frames per second times 100.
+fps: How smoothly the game ran, in frames per second times 100. The live game value "fps" is the plain number.
 free: Free slots in your normal bags.
 freeAt: Point in time from which this instance no longer counts towards the five per hour.
 fresh: Whether it was a new instance. Going back into the same one does not count as new.
@@ -1840,5 +1850,5 @@ yesterdayHonor: Your honor of yesterday.
 z: Your height in the world in hundredths of a yard.
 zone: Name of the zone.
 ## Remember
-First answer = only the visible draft, no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change ("yes, but yellow"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft.
+First answer = only the visible draft with "What counts", no JSON. After approval the valid import, also after a mere thanks or when my yes brings a change ("yes, but yellow"): put it in, no second draft, no further question: choose and say what you chose. A different wish instead = its own draft.
 ## My wish:

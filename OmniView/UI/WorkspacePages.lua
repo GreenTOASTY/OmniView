@@ -56,15 +56,15 @@ local TEXT={
         SPEC_COMPACT="Kompakt",SPEC_FULL="Vollständig",
         SPEC_COMPACT_TIP="Vor allem für kostenlose KI-Chats. Die Zeichenzahl ist begrenzt, damit du die Spezifikation auf einmal einfügen kannst.",
         SPEC_FULL_TIP="Alle Funktionen, Quellen, Felder, Regeln und Beispiele. Am besten für einen Chat, der längere Texte oder Dateien annimmt.",
-        SPEC_FULL_LINK="Die vollständige Fassung ist für das Kopierfeld zu groß. Hier stehen die Links zur vollständigen Spezifikation und zu allen Client-Feldern.",
+        SPEC_FULL_LINK="Die vollständige Fassung ist für das Kopierfeld zu groß. Hier steht die kompakte mit dem Link zur vollständigen: Eine KI mit Internetzugriff schlägt dort selbst nach. Strg+C drücken, in die KI einfügen und darunter deinen Wunsch schreiben.",
         SPEC_NOTE="Alles ist markiert (%s Zeichen): Strg+C drücken, in die KI einfügen und darunter deinen Wunsch schreiben. Ein Stück, keine zweite Nachricht.",
         -- R4-31 (owner 13.12.2026): building components can be left to any AI, explained step by step
         AI_GUIDE_INTRO="Beschreib einer KI wie ChatGPT, Claude oder Gemini in normalen Worten, was du sehen möchtest. Sie zeigt dir erst einen Entwurf und schreibt dann eine Komponente, die du hier einfügst.",
-        AI_GUIDE_S1="„{SPEC_COMPACT}“ ist vor allem für kostenlose KI-Chats gedacht und hat eine begrenzte Zeichenzahl. „{SPEC_FULL}“ enthält alle Funktionen, Quellen und Felder. Strg+C kopiert den markierten Text.",
+        AI_GUIDE_S1="„{SPEC_COMPACT}“ passt in fast jeden KI-Chat und reicht meistens. „{SPEC_FULL}“ enthält alle Funktionen, Quellen und Felder, ist aber sehr lang. Strg+C kopiert den markierten Text.",
         AI_GUIDE_S2="Öffne die KI deiner Wahl und starte einen neuen Chat.",
         AI_GUIDE_S3="Strg+V ins Eingabefeld, darunter dein Wunsch, z. B. „Zeig mir mein Gold pro Stunde.“ Du kannst auch ein Bild oder eine Skizze mitschicken.",
         AI_GUIDE_S4="Die KI zeigt dir zuerst einen Entwurf als Bild. Sag ihr, ob er passt. Erst dann schickt sie den Code: Kopiere ihn ganz, von { bis } (Kopierknopf oder Strg+C).",
-        AI_GUIDE_S5="Klick unten rechts auf „Antwort einfügen“, Strg+V, dann „Prüfen“ und „In aktuellen Workspace“.",
+        AI_GUIDE_S5="Klick unten rechts auf „Antwort einfügen“, Strg+V, dann „Prüfen“ und „{IMP_CURRENT}“. Bei einem Fehler hilft „{IMP_ASK}“.",
         AI_GUIDE_S6="Fertig: Die Komponente steht im Workspace und unter „Eigene“. Passt etwas nicht, sag der KI, was anders sein soll.",
         AI_GUIDE_WHERE="Auch ohne diese Anleitung: Ganz unten in der Bibliothek kopiert „Spezifikation für KI“ die Spezifikation, „Importieren“ darüber fügt die Antwort ein.",
         AI_GUIDE_SAFE="Die KI sieht nichts aus deinem Spiel, nur deine Beschreibung. Keine Passwörter oder Kontodaten hineinschreiben.",
@@ -132,7 +132,7 @@ local TEXT={
         B_TITLE="Komponente bearbeiten",B_NAME="Titel",B_PERIOD="Zeitraum",B_SCOPE="Charaktere",B_RANGE_WS="Wie Workspace",
         B_SAVE="Übernehmen",B_HINT="Gilt nur für diese Karte; die Definition in der Bibliothek bleibt unverändert.",
         IMP_TITLE="Komponente importieren",IMP_HINT="Definition (JSON) oder die ganze Antwort deiner KI einfügen. Erst prüfen, dann speichern. Es wird nichts ausgeführt.",
-        IMP_TARGET="In anderen Workspace …",IMP_CURRENT="In aktuellen Workspace",IMP_WORKSPACE_SAVE="Workspace importieren",IMP_SPACE="Nicht genug Platz. Ziel oder Bibliothek prüfen.",IMP_CHECK="Prüfen",IMP_SAVE="Speichern und hinzufügen",IMP_DONE="%d Komponente(n) gespeichert und hinzugefügt.",
+        IMP_TARGET="In anderen Workspace …",IMP_CURRENT="In aktuellen Workspace",IMP_WORKSPACE_SAVE="Workspace importieren",IMP_SPACE="Nicht genug Platz. Ziel oder Bibliothek prüfen.",IMP_CHECK="Prüfen",IMP_ASK="KI nachprüfen lassen",IMP_ASK_TIP="Kopiert, was OmniView verstanden hat oder welcher Fehler gemeldet wird. Füge es in denselben Chat ein: Deine KI vergleicht es mit deinem Wunsch und bessert nach.",IMP_ASK_NOTE="Alles ist markiert: Strg+C drücken und in denselben Chat mit deiner KI einfügen. Schickt sie ein neues JSON, füge es hier ein. Schreibt sie „OK“, kannst du speichern.",IMP_SAVE="Speichern und hinzufügen",IMP_DONE="%d Komponente(n) gespeichert und hinzugefügt.",
         IMP_PACKAGE="Paket „%s“ mit %d Komponente(n):",ROWS_WINDOW="%d–%d von %d",IMP_ROWS="%d Zeilen",IMP_PIECES="%d Stücke",
         E_IN_PACKAGE="Komponente %d",E_JSON_AT="Zeile %d, Spalte %d: %s",E_NOT_OBJECT="Kein JSON-Objekt",
         E_UNKNOWN_KEY="Unbekannter Schlüssel",E_FORMAT="„omniview“ muss „component/1“, „component/2“ oder „package/1“ sein",
@@ -223,14 +223,14 @@ local TEXT={
         SPEC_COMPACT="Compact",SPEC_FULL="Complete",
         SPEC_COMPACT_TIP="Primarily for free AI chats. The character count is limited so you can paste the specification in one message.",
         SPEC_FULL_TIP="All functions, sources, fields, rules and examples. Best for chats that accept longer texts or files.",
-        SPEC_FULL_LINK="The complete edition is too long for the copy field. These links open the full specification and all client fields.",
+        SPEC_FULL_LINK="The complete edition is too long for the copy field. This is the compact one with the link to the complete one: an AI with internet access looks things up there itself. Press Ctrl+C, paste it into the AI and write your wish below it.",
         SPEC_NOTE="Everything is selected (%s characters): press Ctrl+C, paste it into the AI and write your wish below it. One piece, no second message.",
         AI_GUIDE_INTRO="Tell an AI such as ChatGPT, Claude or Gemini in plain words what you want to see. It shows you a draft first and then writes a component that you paste in here.",
-        AI_GUIDE_S1="\"{SPEC_COMPACT}\" is mainly for free AI chats and limits the character count. \"{SPEC_FULL}\" includes all functions, sources and fields. Ctrl+C copies the selected text.",
+        AI_GUIDE_S1="\"{SPEC_COMPACT}\" fits into almost every AI chat and is usually enough. \"{SPEC_FULL}\" includes all functions, sources and fields, but is very long. Ctrl+C copies the selected text.",
         AI_GUIDE_S2="Open the AI of your choice and start a new chat.",
         AI_GUIDE_S3="Ctrl+V into the input field, your wish below it, e.g. \"Show me my gold per hour.\" You can also attach a picture or sketch.",
         AI_GUIDE_S4="The AI first shows you a draft as a picture. Tell it whether it fits. Only then it sends the code: copy all of it, from { to } (use the code copy button or Ctrl+C).",
-        AI_GUIDE_S5="Click \"Paste answer\" bottom right, Ctrl+V, then \"Check\" and \"Into current workspace\".",
+        AI_GUIDE_S5="Click \"Paste answer\" bottom right, Ctrl+V, then \"Check\" and \"{IMP_CURRENT}\". \"{IMP_ASK}\" helps with an error.",
         AI_GUIDE_S6="Done: the component is in your workspace and under \"Own\". If something is off, tell the AI what to change.",
         AI_GUIDE_WHERE="Also without this guide: at the very bottom of the library, \"Specification for AI\" copies the specification and \"Import\" above it pastes the answer.",
         AI_GUIDE_SAFE="The AI sees nothing from your game, only your description. Never put passwords or account data into it.",
@@ -298,7 +298,7 @@ local TEXT={
         B_TITLE="Edit component",B_NAME="Title",B_PERIOD="Period",B_SCOPE="Characters",B_RANGE_WS="As workspace",
         B_SAVE="Apply",B_HINT="Applies to this card only; the definition in the library stays as it is.",
         IMP_TITLE="Import component",IMP_HINT="Paste a definition (JSON) or your AI's whole answer. Check first, then save. Nothing is executed.",
-        IMP_TARGET="Into another workspace …",IMP_CURRENT="Into current workspace",IMP_WORKSPACE_SAVE="Import workspace",IMP_SPACE="Not enough space. Check destination and library.",IMP_CHECK="Check",IMP_SAVE="Save and add",IMP_DONE="%d component(s) saved and added.",
+        IMP_TARGET="Into another workspace …",IMP_CURRENT="Into current workspace",IMP_WORKSPACE_SAVE="Import workspace",IMP_SPACE="Not enough space. Check destination and library.",IMP_CHECK="Check",IMP_ASK="Let the AI check it",IMP_ASK_TIP="Copies what OmniView understood, or the error it reports. Paste it into the same chat: your AI compares it with your wish and corrects it.",IMP_ASK_NOTE="Everything is selected: press Ctrl+C and paste it into the same chat with your AI. If it sends a new JSON, paste that here. If it writes \"OK\", you can save.",IMP_SAVE="Save and add",IMP_DONE="%d component(s) saved and added.",
         IMP_PACKAGE="Package \"%s\" with %d component(s):",ROWS_WINDOW="%d–%d of %d",IMP_ROWS="%d rows",IMP_PIECES="%d pieces",
         E_IN_PACKAGE="Component %d",E_JSON_AT="Line %d, column %d: %s",E_NOT_OBJECT="Not a JSON object",
         E_UNKNOWN_KEY="Unknown key",E_FORMAT="\"omniview\" must be \"component/1\", \"component/2\" or \"package/1\"",
@@ -7639,14 +7639,15 @@ function S.ShowSpec(full)
     local title=T("LIB_SPEC_TITLE").." · "..T(full and "SPEC_FULL" or "SPEC_COMPACT")
     copy:ShowText(text,title,T("SPEC_NOTE",ns.Locale.number(count)))
     if full and copy.lost then
-        copy:ShowText(Spec.AI_REFERENCE.."\n"..Spec.AI_CLIENT,title,T("SPEC_FULL_LINK"))
+        -- R4-322: links alone left two of three wishes unanswered; the compact text works by itself and names the link
+        copy:ShowText(Spec.describe(lang(),false),title,T("SPEC_FULL_LINK"))
     end
 end
 function S.OpenImport(fromBuilder)
     local Theme=ns.Theme
     local d=S.importDialog
     if not d then
-        d=dialog(T("IMP_TITLE"),660,440)
+        d=dialog(T("IMP_TITLE"),660,470)
         -- R2-04: opened from the builder, the same tabs lead back to Simple and Advanced
         d.tabs=ns.WorkspaceChrome.seg(d,{{"simple",T("CREATE_SIMPLE")},{"advanced",T("CREATE_ADVANCED")},{"import",T("CREATE_IMPORT")}},function(id)
             if id~="import" then S.OpenComponentBuilder(id) end
@@ -7693,7 +7694,23 @@ function S.OpenImport(fromBuilder)
         d.check=Theme.CreateButton(d,T("IMP_CHECK"),92,24,"default",function()
             local result,text=S.CheckImport(d.edit:GetText() or "")
             d:SetResult(result,text)
+            -- R4-327: what was understood goes back to the AI, or the error it has to repair
+            d.answer=not (result and result.look) and (d.edit:GetText() or "")~="" and ns.WorkspaceSpec.checkText(result and result.components,text,lang()) or nil
+            if d.answer then d.ask:Show() end
         end)
+        d.ask=Theme.CreateButton(d,T("IMP_ASK"),190,24,"default",function()
+            local copy,answer=ns.UI.CopyWindow,rawget(d,"answer")
+            if not answer or not (copy and copy.ShowText) then return end
+            -- the copy window lies below dialogs: step aside and come back when it closes
+            d:Hide(); copy:ShowText(answer,T("IMP_ASK"),T("IMP_ASK_NOTE"))
+            local window=_G.OmniViewCopyWindow
+            if window and window.HookScript and not rawget(d,"hooked") then
+                d.hooked=true
+                window:HookScript("OnHide",function() if rawget(d,"back") then d.back=nil; d:Show() end end)
+            end
+            d.back=true
+        end)
+        d.ask:SetPoint("BOTTOMLEFT",14,42); d.ask:SetTip(T("IMP_ASK_TIP"))
         d.save:SetPoint("BOTTOMRIGHT",-14,12)
         d.other:SetPoint("RIGHT",d.save,"LEFT",-8,0)
         d.check:SetPoint("RIGHT",d.other,"LEFT",-8,0)
@@ -7701,7 +7718,8 @@ function S.OpenImport(fromBuilder)
         d.fromChat=Theme.CreateButton(d,T("CHAT_OFFERS"),150,24,"default",function() if S.OpenChatOffers then S.OpenChatOffers(d.fromChat) end end)
         d.fromChat:SetPoint("BOTTOMLEFT",14,12)
         function d:SetResult(result,text)
-            self.result=result
+            self.result,self.answer=result,nil
+            self.ask:Hide()
             self.status:SetText(text or "")
             self.status:SetTextColor(Theme.Color(result and "text" or "accent"))
             self.save:SetLabel(T(result and (result.look and "LOOK_APPLY" or result.workspace and "IMP_WORKSPACE_SAVE") or "IMP_CURRENT"))
